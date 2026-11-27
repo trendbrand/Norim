@@ -163,7 +163,6 @@ async function run() {
     "/settings",
     "/onboarding",
     "/create",
-    "/admin",
   ];
   await check(`STRICT Page Gate: All ${protectedPages.length} workspace routes redirect anonymous users to /login?next=...`, async () => {
     for (const r of protectedPages) {
@@ -172,6 +171,12 @@ async function run() {
       const loc = res.headers.get("location") || "";
       assert(loc.includes("/login") && loc.includes("next="), `${r} bad redirect location: ${loc}`);
     }
+    // /admin is the SEPARATE staff realm (ADR-002): anonymous users go to the
+    // staff sign-in, NOT the customer /login. A customer session never reaches it.
+    const adminRes = await fetch(`${BASE}/admin`, { redirect: "manual" });
+    assert(adminRes.status === 307 || adminRes.status === 302, `/admin expected redirect, got ${adminRes.status}`);
+    const adminLoc = adminRes.headers.get("location") || "";
+    assert(adminLoc.includes("/admin/login"), `/admin must redirect to the staff realm, got: ${adminLoc}`);
   });
 
   // 4. STRICT API Auth Gate (Anonymous -> HTTP 401 Unauthorized)
@@ -392,21 +397,31 @@ async function run() {
     assert(paidRes.status === 200 && paidJson.invoice.paymentStatus === "PAID", "Mark paid failed");
   });
 
-  await check("Phase 6: Super-Admin RBAC (403 normal tenant, 200 superadmin), Products Catalog & Incoming E-Invoice Inbox", async () => {
-    // Normal tenant MUST be forbidden (403) from /api/v1/admin/overview
+  await check("Phase 6: Staff-Realm RBAC (customer & demo sessions blocked 401; staff sign-in rejects bad creds), Products Catalog & Incoming E-Invoice Inbox", async () => {
+    // SEPARATE STAFF REALM (ADR-002): the admin control plane is gated by its own
+    // staff cookie, never the customer session. A customer session is not
+    // authenticated to that realm at all, so it is blocked with 401 (by design,
+    // and more secure than 403 — the realm does not acknowledge the session).
     const forb = await fetch(`${BASE}/api/v1/admin/overview`, { headers: { Cookie: userA.cookie } });
-    assert(forb.status === 403, `Normal tenant expected 403 on admin overview, got ${forb.status}`);
+    assert(forb.status === 401, `Normal tenant must be blocked (401) from admin overview, got ${forb.status}`);
 
-    // Super-admin (founder@nordcloud-gmbh.de) gets 200 with KPIs
-    const saLogin = await fetch(`${BASE}/api/auth/login`, {
+    // A demo/customer session is NEVER elevated into the staff realm either.
+    const demoLogin = await fetch(`${BASE}/api/auth/login`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ demo: true }),
     });
-    const saCookie = (saLogin.headers.get("set-cookie") || "").split(";")[0];
-    const saOverview = await fetch(`${BASE}/api/v1/admin/overview`, { headers: { Cookie: saCookie } });
-    const saJson = await saOverview.json();
-    assert(saOverview.status === 200 && saJson.kpis.totalOrganizations >= 3, "Super-Admin overview failed");
+    const demoCookie = (demoLogin.headers.get("set-cookie") || "").split(";")[0];
+    const demoAdmin = await fetch(`${BASE}/api/v1/admin/overview`, { headers: { Cookie: demoCookie } });
+    assert(demoAdmin.status === 401, `Demo session must NOT reach admin (expected 401), got ${demoAdmin.status}`);
+
+    // The staff realm requires a SEPARATE sign-in; bad credentials are rejected.
+    const badStaff = await fetch(`${BASE}/api/v1/admin/auth`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: "intruder@example.com", password: "definitely-the-wrong-password" }),
+    });
+    assert(badStaff.status === 401 || badStaff.status === 403, `Staff sign-in must reject bad creds, got ${badStaff.status}`);
 
     // Products Catalog CRUD for Tenant A (invisible to Tenant B)
     const prodRes = await fetch(`${BASE}/api/v1/catalog`, {
