@@ -138,6 +138,7 @@ export default function SuperAdminPage() {
   const [detailLoading, setDetailLoading] = useState<string | null>(null);
   const [system, setSystem] = useState<SystemHealth | null>(null);
   const [systemLoading, setSystemLoading] = useState(false);
+  const [emailTesting, setEmailTesting] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -290,6 +291,19 @@ export default function SuperAdminPage() {
       setSystemLoading(false);
     }
   }, []);
+
+  async function sendTestEmail() {
+    setEmailTesting(true);
+    setToast(null);
+    try {
+      const r = await apiJson<{ sent: boolean; provider: string; to: string }>("/api/v1/admin/system", { method: "POST" });
+      setToast(`Test email sent via ${r.provider} to ${r.to}.`);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Failed to send test email");
+    } finally {
+      setEmailTesting(false);
+    }
+  }
 
   useEffect(() => {
     if (tab === "system" && !system && !systemLoading) void loadSystem();
@@ -810,6 +824,18 @@ export default function SuperAdminPage() {
                     <p>App URL: <span className="font-mono">{system.app.appUrl || "—"}</span></p>
                     <p>Uptime: <span className="font-mono">{Math.floor(system.app.uptimeSeconds / 3600)}h {Math.floor((system.app.uptimeSeconds % 3600) / 60)}m</span></p>
                     <p>Email provider: <span className="font-mono font-bold text-navy-900">{system.emailProvider}</span></p>
+                    <button
+                      type="button"
+                      disabled={emailTesting}
+                      onClick={() => void sendTestEmail()}
+                      className="mt-1 inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-bold text-navy-900 hover:bg-slate-50 disabled:opacity-50"
+                    >
+                      {emailTesting ? <Loader2 className="h-3 w-3 animate-spin" /> : <Mail className="h-3 w-3" />}
+                      Send test email to me
+                    </button>
+                    {system.emailProvider === "sandbox-log" && (
+                      <p className="text-[11px] text-amber-700">No SMTP/Resend configured — a test will only log, not deliver.</p>
+                    )}
                   </div>
                 </Card>
               </div>

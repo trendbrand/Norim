@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getPlatformSystemStats } from "@/lib/db-store";
+import { getPlatformSystemStats, recordPlatformAdminAudit } from "@/lib/db-store";
+import { dispatchTransactionalEmail } from "@/lib/email-dispatcher";
 import { isRecurringSchedulerRunning } from "@/lib/recurring-scheduler";
 import { isBillingSchedulerRunning } from "@/lib/billing-lifecycle";
 import { requireStaffAuth } from "@/lib/staff-auth";
@@ -66,4 +67,32 @@ export async function GET(req: NextRequest) {
     },
     ...stats,
   });
+}
+
+// Send a test transactional email to the signed-in operator, so SMTP/Resend
+// delivery can be verified right after a deploy. Returns the chosen provider.
+export async function POST(req: NextRequest) {
+  const access = await requireStaffAuth(req);
+  if (!access.ok) return access.response;
+
+  const to = access.ctx.staffEmail;
+  const now = new Date().toISOString();
+  try {
+    const result = await dispatchTransactionalEmail({
+      to,
+      subject: "NormInvoice — email delivery test",
+      html: `<div style="font-family:system-ui,sans-serif;max-width:520px">
+        <h2 style="color:#0f172a">Email delivery is working ✅</h2>
+        <p>This is a test message sent from the NormInvoice platform control plane.</p>
+        <p style="color:#64748b;font-size:13px">Requested by <b>${to}</b> at ${now}.</p>
+      </div>`,
+    });
+    recordPlatformAdminAudit(to, "TEST_EMAIL_SENT", null, `provider=${result.provider}, to=${to}`);
+    return NextResponse.json({ sent: result.dispatched, provider: result.provider, to });
+  } catch (err) {
+    return NextResponse.json(
+      { error: err instanceof Error ? err.message : "Failed to send test email" },
+      { status: 500 }
+    );
+  }
 }
