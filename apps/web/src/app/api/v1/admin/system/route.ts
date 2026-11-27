@@ -65,8 +65,32 @@ export async function GET(req: NextRequest) {
       stripeWebhookSecret: present(process.env.STRIPE_WEBHOOK_SECRET),
       demoLoginEnabled: process.env.ENABLE_DEMO_LOGIN === "true",
     },
+    paddle: buildPaddleStatus(present),
     ...stats,
   });
+}
+
+// Reports whether each Paddle subscription price ID is configured from the
+// environment (live) or falling back to a placeholder, so an operator can see
+// exactly what remains before switching on real subscription revenue.
+function buildPaddleStatus(present: (v: string | undefined) => boolean) {
+  const prices = {
+    starter: present(process.env.PADDLE_PRICE_STARTER),
+    starterAnnual: present(process.env.PADDLE_PRICE_STARTER_ANNUAL),
+    solo: present(process.env.PADDLE_PRICE_SOLO),
+    soloAnnual: present(process.env.PADDLE_PRICE_SOLO_ANNUAL),
+    business: present(process.env.PADDLE_PRICE_BUSINESS),
+    businessAnnual: present(process.env.PADDLE_PRICE_BUSINESS_ANNUAL),
+    agency: present(process.env.PADDLE_PRICE_AGENCY),
+    agencyAnnual: present(process.env.PADDLE_PRICE_AGENCY_ANNUAL),
+  };
+  const env = process.env.NEXT_PUBLIC_PADDLE_ENV || "sandbox";
+  const clientToken = present(process.env.NEXT_PUBLIC_PADDLE_CLIENT_TOKEN);
+  const webhookSecret = present(process.env.PADDLE_WEBHOOK_SECRET);
+  // "Ready for live payments" = production env + token + webhook + every monthly price set.
+  const monthlyPricesSet = prices.starter && prices.solo && prices.business && prices.agency;
+  const readyForLive = env === "production" && clientToken && webhookSecret && monthlyPricesSet;
+  return { env, clientToken, webhookSecret, prices, readyForLive };
 }
 
 // Send a test transactional email to the signed-in operator, so SMTP/Resend

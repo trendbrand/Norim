@@ -117,6 +117,7 @@ interface SystemHealth {
   engine: { reachable: boolean; url: string | null };
   emailProvider: string;
   config: Record<string, boolean | string>;
+  paddle: { env: string; clientToken: boolean; webhookSecret: boolean; prices: Record<string, boolean>; readyForLive: boolean };
   db: { organizations: number; users: number; invoices: number; incomingInvoices: number; subscriptions: number; webhookLogs: number; fileBytes: number | null; lastWebhookAt: string | null };
   counts: { suspendedOrgs: number; trialingOrgs: number; pastDueOrgs: number; unverifiedUsers: number; twoFaUsers: number };
 }
@@ -855,6 +856,36 @@ export default function SuperAdminPage() {
                 <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-slate-500">
                   <span>Paddle env: <span className="font-mono font-bold">{String(system.config.paddleEnv)}</span></span>
                   <span>Demo login: <span className="font-mono font-bold">{system.config.demoLoginEnabled ? "ENABLED" : "off"}</span></span>
+                </div>
+              </Card>
+
+              <Card
+                title="Billing (Paddle)"
+                description="Subscription revenue configuration. 'Ready for live payments' needs production env + client token + webhook secret + every monthly price ID."
+              >
+                <div className="mb-3 flex items-center gap-2">
+                  {system.paddle.readyForLive ? (
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-800">
+                      <CheckCircle2 className="h-3.5 w-3.5" /> Ready for live payments
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-800">
+                      <ShieldAlert className="h-3.5 w-3.5" /> Not live yet — {system.paddle.env} mode
+                    </span>
+                  )}
+                </div>
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                  <HealthRow ok={system.paddle.env === "production"} label={`Environment: ${system.paddle.env}`} warnNotErr={system.paddle.env !== "production"} />
+                  <HealthRow ok={system.paddle.clientToken} label="Client token" />
+                  <HealthRow ok={system.paddle.webhookSecret} label="Webhook secret" />
+                  <HealthRow ok={system.paddle.prices.starter} label="Price: Starter (€12/mo)" />
+                  <HealthRow ok={system.paddle.prices.solo} label="Price: Solo (€29/mo)" />
+                  <HealthRow ok={system.paddle.prices.business} label="Price: Business (€49/mo)" />
+                  <HealthRow ok={system.paddle.prices.agency} label="Price: Agency (€129/mo)" />
+                  <HealthRow ok={system.paddle.prices.starterAnnual} label="Price: Starter annual" warnNotErr />
+                  <HealthRow ok={system.paddle.prices.soloAnnual} label="Price: Solo annual" warnNotErr />
+                  <HealthRow ok={system.paddle.prices.businessAnnual} label="Price: Business annual" warnNotErr />
+                  <HealthRow ok={system.paddle.prices.agencyAnnual} label="Price: Agency annual" warnNotErr />
                 </div>
               </Card>
 
