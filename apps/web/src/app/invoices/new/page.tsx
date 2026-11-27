@@ -537,11 +537,11 @@ function BuilderInner() {
                       <option value="S:10">10 % (FR/AT)</option>
                       <option value="S:21">21 % (BE/NL)</option>
                       <option value="S:5.5">5.5 % (FR)</option>
-                      <option value="AE:0">Reverse charge (AE)</option>
-                      <option value="E:0">Exempt § 19 UStG (E)</option>
-                      <option value="G:0">Export non-EU (G)</option>
-                      <option value="K:0">Intra-EU goods (K)</option>
-                      <option value="O:0">Out of scope (O)</option>
+                      <option value="AE:0">{t.vatReverseCharge}</option>
+                      <option value="E:0">{t.vatExempt}</option>
+                      <option value="G:0">{t.vatExport}</option>
+                      <option value="K:0">{t.vatIntraEu}</option>
+                      <option value="O:0">{t.vatOutOfScope}</option>
                     </select>
                   </label>
                   <div className="flex items-center justify-end gap-2 sm:col-span-1">

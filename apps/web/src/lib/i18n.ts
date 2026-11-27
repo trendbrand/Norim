@@ -2328,6 +2328,12 @@ export interface InvoiceFormStrings {
   cancel: string;
   warnSellerIncomplete: string;
   completeSettings: string;
+  // VAT category labels (code kept in parentheses)
+  vatReverseCharge: string;
+  vatExempt: string;
+  vatExport: string;
+  vatIntraEu: string;
+  vatOutOfScope: string;
   // validation errors
   errAddress: string;
   errLineDesc: string;
@@ -2401,6 +2407,11 @@ export const INVOICE_FORM_STRINGS: Record<AppLocale, InvoiceFormStrings> = {
     cancel: "Cancel",
     warnSellerIncomplete: "Your company address or tax ID is incomplete — invoices will fail validation.",
     completeSettings: "Complete settings →",
+    vatReverseCharge: "Reverse charge (AE)",
+    vatExempt: "Exempt § 19 UStG (E)",
+    vatExport: "Export non-EU (G)",
+    vatIntraEu: "Intra-EU goods (K)",
+    vatOutOfScope: "Out of scope (O)",
     errAddress: "Customer name and full address are required.",
     errLineDesc: "Every line item needs a description.",
     errCreditRef: "Credit notes must reference the original invoice number (BT-25).",
@@ -2467,6 +2478,11 @@ export const INVOICE_FORM_STRINGS: Record<AppLocale, InvoiceFormStrings> = {
     cancel: "Abbrechen",
     warnSellerIncomplete: "Ihre Firmenadresse oder Steuernummer ist unvollständig — Rechnungen schlagen bei der Validierung fehl.",
     completeSettings: "Einstellungen vervollständigen →",
+    vatReverseCharge: "Reverse-Charge (AE)",
+    vatExempt: "Steuerbefreit § 19 UStG (E)",
+    vatExport: "Ausfuhr Nicht-EU (G)",
+    vatIntraEu: "Innergem. Lieferung (K)",
+    vatOutOfScope: "Nicht steuerbar (O)",
     errAddress: "Kundenname und vollständige Adresse sind erforderlich.",
     errLineDesc: "Jede Position benötigt eine Beschreibung.",
     errCreditRef: "Gutschriften müssen die ursprüngliche Rechnungsnummer referenzieren (BT-25).",
@@ -2533,6 +2549,11 @@ export const INVOICE_FORM_STRINGS: Record<AppLocale, InvoiceFormStrings> = {
     cancel: "Annuler",
     warnSellerIncomplete: "L'adresse ou le numéro fiscal de votre entreprise est incomplet — les factures échoueront à la validation.",
     completeSettings: "Compléter les paramètres →",
+    vatReverseCharge: "Autoliquidation (AE)",
+    vatExempt: "Exonéré (E)",
+    vatExport: "Export hors UE (G)",
+    vatIntraEu: "Livraison intra-UE (K)",
+    vatOutOfScope: "Hors champ (O)",
     errAddress: "Le nom du client et l'adresse complète sont requis.",
     errLineDesc: "Chaque ligne doit avoir une description.",
     errCreditRef: "Les avoirs doivent référencer le numéro de la facture d'origine (BT-25).",
