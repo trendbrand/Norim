@@ -5118,3 +5118,240 @@ export const AUTH_STRINGS: Record<AppLocale, AuthStrings> = {
     errDemoFailed: "Échec de la connexion démo",
   },
 };
+
+// ── Onboarding (first-run workspace setup) translations ──
+export interface OnboardingStrings {
+  welcome: (name: string) => string;
+  title: string;
+  subtitle: string;
+  steps: [string, string, string];
+  // Step 1 — company & tax
+  legalName: string;
+  managingDirector: string;
+  registrationId: string;
+  street: string;
+  postalCode: string;
+  city: string;
+  country: string;
+  vatId: string;
+  checkVies: string;
+  taxNumber: string;
+  kleinunternehmer: string;
+  contactName: string;
+  contactPhone: string;
+  contactEmail: string;
+  continue: string;
+  // Step 2 — banking & numbering
+  iban: string;
+  ibanValid: string;
+  ibanInvalid: string;
+  bic: string;
+  accountHolder: string;
+  invoicePrefix: string;
+  creditNotePrefix: string;
+  nextSeq: string;
+  firstInvoice: string;
+  paymentTerms: string;
+  defaultFormat: string;
+  fmtZugferd: string;
+  fmtFacturx: string;
+  fmtXrechnungCii: string;
+  fmtXrechnungUbl: string;
+  fmtPeppol: string;
+  back: string;
+  saveFinish: string;
+  saving: string;
+  // Step 3 — connect & start
+  ready: string;
+  chooseFirst: string;
+  cardInvoiceTitle: string;
+  cardInvoiceText: string;
+  cardStripeTitle: string;
+  cardStripeText: string;
+  cardWooTitle: string;
+  cardWooText: string;
+  auditNote: string;
+  goDashboard: string;
+  // validation + errors
+  vLegalName: string;
+  vAddress: string;
+  vVatOrTax: string;
+  vContactEmail: string;
+  vIbanChecksum: string;
+  vPrefix: string;
+  saveError: string;
+}
+
+export const ONBOARDING_STRINGS: Record<AppLocale, OnboardingStrings> = {
+  en: {
+    welcome: (n) => (n ? `Welcome, ${n}` : "Welcome"),
+    title: "Set up your e-invoicing workspace",
+    subtitle: "These details appear on every invoice and are required by EN 16931. You can change them later in Settings.",
+    steps: ["Company & tax", "Banking & numbering", "Connect & start"],
+    legalName: "Company legal name (BT-27) *",
+    managingDirector: "Managing director (Geschäftsführer)",
+    registrationId: "Commercial register (e.g. HRB 12345 B)",
+    street: "Street & number *",
+    postalCode: "Postal code *",
+    city: "City *",
+    country: "Country *",
+    vatId: "EU VAT ID (BT-31)",
+    checkVies: "Check VIES",
+    taxNumber: "Tax number / Steuernummer (BT-32)",
+    kleinunternehmer: "Small business exemption (Kleinunternehmer § 19 UStG) — invoices without VAT",
+    contactName: "Billing contact name (BG-6)",
+    contactPhone: "Contact phone",
+    contactEmail: "Contact email *",
+    continue: "Continue →",
+    iban: "IBAN (BT-84)",
+    ibanValid: "✓ Valid IBAN checksum (ISO 13616)",
+    ibanInvalid: "✗ Invalid IBAN checksum",
+    bic: "BIC (BT-86)",
+    accountHolder: "Account holder",
+    invoicePrefix: "Invoice number prefix",
+    creditNotePrefix: "Credit note prefix",
+    nextSeq: "Next sequence number",
+    firstInvoice: "First invoice:",
+    paymentTerms: "Payment terms (days)",
+    defaultFormat: "Default e-invoice format",
+    fmtZugferd: "ZUGFeRD 2.3 — PDF + XML (Germany B2B)",
+    fmtFacturx: "Factur-X 1.07 — PDF + XML (France)",
+    fmtXrechnungCii: "XRechnung 3.0.2 CII (German public sector)",
+    fmtXrechnungUbl: "XRechnung 3.0.2 UBL (German public sector)",
+    fmtPeppol: "Peppol BIS 3.0 (Belgium / EU network)",
+    back: "← Back",
+    saveFinish: "Save & finish setup",
+    saving: "Saving…",
+    ready: "Your workspace is ready",
+    chooseFirst: "Choose how you want to create your first compliant e-invoice:",
+    cardInvoiceTitle: "Create an invoice",
+    cardInvoiceText: "Manual invoice builder with live validation.",
+    cardStripeTitle: "Connect Stripe",
+    cardStripeText: "Auto-convert Stripe invoices via webhook.",
+    cardWooTitle: "Connect WooCommerce",
+    cardWooText: "Install our plugin & paste your secret.",
+    auditNote: "Setup recorded in your GoBD audit trail.",
+    goDashboard: "Go to dashboard",
+    vLegalName: "Company legal name is required.",
+    vAddress: "Full business address is required (EN 16931 BG-5).",
+    vVatOrTax: "Provide a VAT ID or a national tax number (BT-31 / BT-32).",
+    vContactEmail: "Contact email is required.",
+    vIbanChecksum: "This IBAN fails the ISO 13616 checksum. Please check for typos.",
+    vPrefix: "Invoice number prefix is required.",
+    saveError: "Could not save",
+  },
+  de: {
+    welcome: (n) => (n ? `Willkommen, ${n}` : "Willkommen"),
+    title: "Richten Sie Ihren E-Rechnungs-Workspace ein",
+    subtitle: "Diese Angaben erscheinen auf jeder Rechnung und sind nach EN 16931 erforderlich. Sie können sie später in den Einstellungen ändern.",
+    steps: ["Unternehmen & Steuer", "Bank & Nummernkreis", "Verbinden & starten"],
+    legalName: "Gesetzlicher Firmenname (BT-27) *",
+    managingDirector: "Geschäftsführer",
+    registrationId: "Handelsregister (z. B. HRB 12345 B)",
+    street: "Straße & Hausnummer *",
+    postalCode: "PLZ *",
+    city: "Stadt *",
+    country: "Land *",
+    vatId: "USt-IdNr. (BT-31)",
+    checkVies: "VIES prüfen",
+    taxNumber: "Steuernummer (BT-32)",
+    kleinunternehmer: "Kleinunternehmerregelung (§ 19 UStG) — Rechnungen ohne USt.",
+    contactName: "Name des Rechnungskontakts (BG-6)",
+    contactPhone: "Telefon",
+    contactEmail: "Kontakt-E-Mail *",
+    continue: "Weiter →",
+    iban: "IBAN (BT-84)",
+    ibanValid: "✓ Gültige IBAN-Prüfsumme (ISO 13616)",
+    ibanInvalid: "✗ Ungültige IBAN-Prüfsumme",
+    bic: "BIC (BT-86)",
+    accountHolder: "Kontoinhaber",
+    invoicePrefix: "Rechnungsnummer-Präfix",
+    creditNotePrefix: "Gutschrift-Präfix",
+    nextSeq: "Nächste laufende Nummer",
+    firstInvoice: "Erste Rechnung:",
+    paymentTerms: "Zahlungsziel (Tage)",
+    defaultFormat: "Standard-E-Rechnungsformat",
+    fmtZugferd: "ZUGFeRD 2.3 — PDF + XML (Deutschland B2B)",
+    fmtFacturx: "Factur-X 1.07 — PDF + XML (Frankreich)",
+    fmtXrechnungCii: "XRechnung 3.0.2 CII (deutscher öffentlicher Sektor)",
+    fmtXrechnungUbl: "XRechnung 3.0.2 UBL (deutscher öffentlicher Sektor)",
+    fmtPeppol: "Peppol BIS 3.0 (Belgien / EU-Netzwerk)",
+    back: "← Zurück",
+    saveFinish: "Speichern & Einrichtung abschließen",
+    saving: "Speichern…",
+    ready: "Ihr Workspace ist bereit",
+    chooseFirst: "Wählen Sie, wie Sie Ihre erste konforme E-Rechnung erstellen möchten:",
+    cardInvoiceTitle: "Rechnung erstellen",
+    cardInvoiceText: "Manueller Rechnungs-Builder mit Live-Validierung.",
+    cardStripeTitle: "Stripe verbinden",
+    cardStripeText: "Stripe-Rechnungen automatisch per Webhook umwandeln.",
+    cardWooTitle: "WooCommerce verbinden",
+    cardWooText: "Unser Plugin installieren & Ihr Geheimnis einfügen.",
+    auditNote: "Einrichtung in Ihrem GoBD-Audit-Trail erfasst.",
+    goDashboard: "Zum Dashboard",
+    vLegalName: "Der gesetzliche Firmenname ist erforderlich.",
+    vAddress: "Die vollständige Geschäftsadresse ist erforderlich (EN 16931 BG-5).",
+    vVatOrTax: "Geben Sie eine USt-IdNr. oder eine nationale Steuernummer an (BT-31 / BT-32).",
+    vContactEmail: "Die Kontakt-E-Mail ist erforderlich.",
+    vIbanChecksum: "Diese IBAN besteht die ISO-13616-Prüfsumme nicht. Bitte auf Tippfehler prüfen.",
+    vPrefix: "Das Rechnungsnummer-Präfix ist erforderlich.",
+    saveError: "Konnte nicht gespeichert werden",
+  },
+  fr: {
+    welcome: (n) => (n ? `Bienvenue, ${n}` : "Bienvenue"),
+    title: "Configurez votre espace de facturation électronique",
+    subtitle: "Ces informations figurent sur chaque facture et sont requises par la norme EN 16931. Vous pourrez les modifier plus tard dans les Paramètres.",
+    steps: ["Entreprise & TVA", "Banque & numérotation", "Connecter & démarrer"],
+    legalName: "Raison sociale (BT-27) *",
+    managingDirector: "Gérant / Directeur général",
+    registrationId: "Registre du commerce (ex. RCS 123 456 789)",
+    street: "Rue & numéro *",
+    postalCode: "Code postal *",
+    city: "Ville *",
+    country: "Pays *",
+    vatId: "N° de TVA intracommunautaire (BT-31)",
+    checkVies: "Vérifier VIES",
+    taxNumber: "Numéro fiscal / SIRET (BT-32)",
+    kleinunternehmer: "Franchise en base de TVA — factures sans TVA",
+    contactName: "Nom du contact de facturation (BG-6)",
+    contactPhone: "Téléphone",
+    contactEmail: "E-mail de contact *",
+    continue: "Continuer →",
+    iban: "IBAN (BT-84)",
+    ibanValid: "✓ Somme de contrôle IBAN valide (ISO 13616)",
+    ibanInvalid: "✗ Somme de contrôle IBAN invalide",
+    bic: "BIC (BT-86)",
+    accountHolder: "Titulaire du compte",
+    invoicePrefix: "Préfixe de numéro de facture",
+    creditNotePrefix: "Préfixe d'avoir",
+    nextSeq: "Prochain numéro séquentiel",
+    firstInvoice: "Première facture :",
+    paymentTerms: "Délai de paiement (jours)",
+    defaultFormat: "Format d'e-facture par défaut",
+    fmtZugferd: "ZUGFeRD 2.3 — PDF + XML (Allemagne B2B)",
+    fmtFacturx: "Factur-X 1.07 — PDF + XML (France)",
+    fmtXrechnungCii: "XRechnung 3.0.2 CII (secteur public allemand)",
+    fmtXrechnungUbl: "XRechnung 3.0.2 UBL (secteur public allemand)",
+    fmtPeppol: "Peppol BIS 3.0 (Belgique / réseau UE)",
+    back: "← Retour",
+    saveFinish: "Enregistrer & terminer la configuration",
+    saving: "Enregistrement…",
+    ready: "Votre espace est prêt",
+    chooseFirst: "Choisissez comment créer votre première e-facture conforme :",
+    cardInvoiceTitle: "Créer une facture",
+    cardInvoiceText: "Générateur de factures manuel avec validation en direct.",
+    cardStripeTitle: "Connecter Stripe",
+    cardStripeText: "Convertir automatiquement les factures Stripe via webhook.",
+    cardWooTitle: "Connecter WooCommerce",
+    cardWooText: "Installez notre plugin & collez votre secret.",
+    auditNote: "Configuration enregistrée dans votre piste d'audit GoBD.",
+    goDashboard: "Aller au tableau de bord",
+    vLegalName: "La raison sociale est requise.",
+    vAddress: "L'adresse complète de l'entreprise est requise (EN 16931 BG-5).",
+    vVatOrTax: "Indiquez un n° de TVA ou un numéro fiscal national (BT-31 / BT-32).",
+    vContactEmail: "L'e-mail de contact est requis.",
+    vIbanChecksum: "Cet IBAN échoue à la somme de contrôle ISO 13616. Vérifiez les fautes de frappe.",
+    vPrefix: "Le préfixe de numéro de facture est requis.",
+    saveError: "Enregistrement impossible",
+  },
+};

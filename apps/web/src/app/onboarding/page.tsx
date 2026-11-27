@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { CheckCircle2, Loader2, ShieldCheck, ShoppingCart, Webhook, FilePlus2 } from "lucide-react";
 import { Alert, apiJson, btnPrimary, btnSecondary, inputCls, labelCls } from "@/components/ui";
 import { useAppSession } from "@/components/AppShell";
+import { useLocale } from "@/components/LocaleProvider";
+import { ONBOARDING_STRINGS } from "@/lib/i18n";
 import { validateIbanClient } from "@/lib/iban";
 
 interface OnboardingForm {
@@ -36,6 +38,8 @@ interface OnboardingForm {
 export default function OnboardingPage() {
   const router = useRouter();
   const { session, reload } = useAppSession();
+  const { locale } = useLocale();
+  const t = ONBOARDING_STRINGS[locale];
   const [step, setStep] = useState(1);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -102,16 +106,16 @@ export default function OnboardingPage() {
   }
 
   function validateStep1(): string | null {
-    if (!f.legalName.trim()) return "Company legal name is required.";
-    if (!f.street.trim() || !f.postalCode.trim() || !f.city.trim()) return "Full business address is required (EN 16931 BG-5).";
-    if (!f.vatId.trim() && !f.taxNumber.trim()) return "Provide a VAT ID or a national tax number (BT-31 / BT-32).";
-    if (!f.contactEmail.trim()) return "Contact email is required.";
+    if (!f.legalName.trim()) return t.vLegalName;
+    if (!f.street.trim() || !f.postalCode.trim() || !f.city.trim()) return t.vAddress;
+    if (!f.vatId.trim() && !f.taxNumber.trim()) return t.vVatOrTax;
+    if (!f.contactEmail.trim()) return t.vContactEmail;
     return null;
   }
 
   function validateStep2(): string | null {
-    if (f.iban && !validateIbanClient(f.iban)) return "This IBAN fails the ISO 13616 checksum. Please check for typos.";
-    if (!f.invoicePrefix.trim()) return "Invoice number prefix is required.";
+    if (f.iban && !validateIbanClient(f.iban)) return t.vIbanChecksum;
+    if (!f.invoicePrefix.trim()) return t.vPrefix;
     return null;
   }
 
@@ -137,20 +141,20 @@ export default function OnboardingPage() {
       await reload();
       setStep(3);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not save");
+      setError(e instanceof Error ? e.message : t.saveError);
     } finally {
       setSaving(false);
     }
   }
 
-  const steps = ["Company & tax", "Banking & numbering", "Connect & start"];
+  const steps = t.steps;
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-10">
-      <p className="text-xs font-semibold uppercase tracking-wide text-brand-700">Welcome{session ? `, ${session.user.fullName.split(" ")[0]}` : ""}</p>
-      <h1 className="mt-1 text-2xl font-extrabold text-slate-900">Set up your e-invoicing workspace</h1>
+      <p className="text-xs font-semibold uppercase tracking-wide text-brand-700">{t.welcome(session ? session.user.fullName.split(" ")[0] : "")}</p>
+      <h1 className="mt-1 text-2xl font-extrabold text-slate-900">{t.title}</h1>
       <p className="mt-1 text-sm text-slate-600">
-        These details appear on every invoice and are required by EN 16931. You can change them later in Settings.
+        {t.subtitle}
       </p>
 
       <ol className="mt-6 grid grid-cols-3 gap-2">
@@ -175,43 +179,43 @@ export default function OnboardingPage() {
         {step === 1 && (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <label className={`${labelCls} sm:col-span-2`}>
-              Company legal name (BT-27) *
+              {t.legalName}
               <input className={inputCls} value={f.legalName} onChange={(e) => set("legalName", e.target.value)} placeholder="Schmidt Consulting GmbH" />
             </label>
             <label className={labelCls}>
-              Managing director (Geschäftsführer)
+              {t.managingDirector}
               <input className={inputCls} value={f.managingDirector} onChange={(e) => set("managingDirector", e.target.value)} />
             </label>
             <label className={labelCls}>
-              Commercial register (e.g. HRB 12345 B)
+              {t.registrationId}
               <input className={inputCls} value={f.registrationId} onChange={(e) => set("registrationId", e.target.value)} />
             </label>
             <label className={`${labelCls} sm:col-span-2`}>
-              Street & number *
+              {t.street}
               <input className={inputCls} value={f.street} onChange={(e) => set("street", e.target.value)} />
             </label>
             <div className="grid grid-cols-3 gap-2 sm:col-span-2">
               <label className={labelCls}>
-                Postal code *
+                {t.postalCode}
                 <input className={inputCls} value={f.postalCode} onChange={(e) => set("postalCode", e.target.value)} />
               </label>
               <label className={labelCls}>
-                City *
+                {t.city}
                 <input className={inputCls} value={f.city} onChange={(e) => set("city", e.target.value)} />
               </label>
               <label className={labelCls}>
-                Country *
+                {t.country}
                 <select className={inputCls} value={f.countryCode} onChange={(e) => set("countryCode", e.target.value)}>
                   {["DE", "AT", "FR", "BE", "NL", "LU", "IT", "ES"].map((c) => <option key={c}>{c}</option>)}
                 </select>
               </label>
             </div>
             <label className={labelCls}>
-              EU VAT ID (BT-31)
+              {t.vatId}
               <div className="flex gap-2">
                 <input className={`${inputCls} font-mono uppercase`} value={f.vatId} onChange={(e) => set("vatId", e.target.value)} placeholder="DE123456789" />
                 <button type="button" onClick={() => void checkVies()} className="mt-1 whitespace-nowrap rounded-lg border border-slate-300 px-3 text-xs font-bold text-slate-700 hover:bg-slate-50">
-                  {viesState.loading ? <Loader2 className="h-4 w-4 animate-spin" /> : "Check VIES"}
+                  {viesState.loading ? <Loader2 className="h-4 w-4 animate-spin" /> : t.checkVies}
                 </button>
               </div>
               {viesState.status && (
@@ -221,23 +225,23 @@ export default function OnboardingPage() {
               )}
             </label>
             <label className={labelCls}>
-              Tax number / Steuernummer (BT-32)
+              {t.taxNumber}
               <input className={`${inputCls} font-mono`} value={f.taxNumber} onChange={(e) => set("taxNumber", e.target.value)} placeholder="143/123/45678" />
             </label>
             <label className="flex items-center gap-2 text-xs font-semibold text-slate-700 sm:col-span-2">
               <input type="checkbox" checked={f.isKleinunternehmer} onChange={(e) => set("isKleinunternehmer", e.target.checked)} />
-              Small business exemption (Kleinunternehmer § 19 UStG) — invoices without VAT
+              {t.kleinunternehmer}
             </label>
             <label className={labelCls}>
-              Billing contact name (BG-6)
+              {t.contactName}
               <input className={inputCls} value={f.contactName} onChange={(e) => set("contactName", e.target.value)} />
             </label>
             <label className={labelCls}>
-              Contact phone
+              {t.contactPhone}
               <input className={inputCls} value={f.contactPhone} onChange={(e) => set("contactPhone", e.target.value)} placeholder="+49 30 1234567" />
             </label>
             <label className={`${labelCls} sm:col-span-2`}>
-              Contact email *
+              {t.contactEmail}
               <input type="email" className={inputCls} value={f.contactEmail} onChange={(e) => set("contactEmail", e.target.value)} />
             </label>
             <div className="flex justify-end sm:col-span-2">
@@ -250,7 +254,7 @@ export default function OnboardingPage() {
                   if (!err) setStep(2);
                 }}
               >
-                Continue →
+                {t.continue}
               </button>
             </div>
           </div>
@@ -259,55 +263,55 @@ export default function OnboardingPage() {
         {step === 2 && (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <label className={`${labelCls} sm:col-span-2`}>
-              IBAN (BT-84)
+              {t.iban}
               <input className={`${inputCls} font-mono uppercase`} value={f.iban} onChange={(e) => set("iban", e.target.value)} placeholder="DE89 3704 0044 0532 0130 00" />
               {f.iban && (
                 <span className={`mt-1 block text-[11px] font-semibold ${validateIbanClient(f.iban) ? "text-emerald-700" : "text-red-700"}`}>
-                  {validateIbanClient(f.iban) ? "✓ Valid IBAN checksum (ISO 13616)" : "✗ Invalid IBAN checksum"}
+                  {validateIbanClient(f.iban) ? t.ibanValid : t.ibanInvalid}
                 </span>
               )}
             </label>
             <label className={labelCls}>
-              BIC (BT-86)
+              {t.bic}
               <input className={`${inputCls} font-mono uppercase`} value={f.bic} onChange={(e) => set("bic", e.target.value)} />
             </label>
             <label className={labelCls}>
-              Account holder
+              {t.accountHolder}
               <input className={inputCls} value={f.accountHolder} onChange={(e) => set("accountHolder", e.target.value)} placeholder={f.legalName} />
             </label>
             <label className={labelCls}>
-              Invoice number prefix
+              {t.invoicePrefix}
               <input className={`${inputCls} font-mono`} value={f.invoicePrefix} onChange={(e) => set("invoicePrefix", e.target.value)} />
             </label>
             <label className={labelCls}>
-              Credit note prefix
+              {t.creditNotePrefix}
               <input className={`${inputCls} font-mono`} value={f.creditNotePrefix} onChange={(e) => set("creditNotePrefix", e.target.value)} />
             </label>
             <label className={labelCls}>
-              Next sequence number
+              {t.nextSeq}
               <input type="number" min={1} className={`${inputCls} font-mono`} value={f.nextInvoiceSeq} onChange={(e) => set("nextInvoiceSeq", Math.max(1, Number(e.target.value) || 1))} />
               <span className="mt-1 block text-[11px] text-slate-500">
-                First invoice: <span className="font-mono font-bold">{f.invoicePrefix}{String(f.nextInvoiceSeq).padStart(4, "0")}</span>
+                {t.firstInvoice} <span className="font-mono font-bold">{f.invoicePrefix}{String(f.nextInvoiceSeq).padStart(4, "0")}</span>
               </span>
             </label>
             <label className={labelCls}>
-              Payment terms (days)
+              {t.paymentTerms}
               <input type="number" min={0} className={inputCls} value={f.defaultDueDays} onChange={(e) => set("defaultDueDays", Number(e.target.value) || 0)} />
             </label>
             <label className={`${labelCls} sm:col-span-2`}>
-              Default e-invoice format
+              {t.defaultFormat}
               <select className={inputCls} value={f.defaultFormat} onChange={(e) => set("defaultFormat", e.target.value)}>
-                <option value="ZUGFERD_EN16931">ZUGFeRD 2.3 — PDF + XML (Germany B2B)</option>
-                <option value="FACTURX_EN16931">Factur-X 1.07 — PDF + XML (France)</option>
-                <option value="XRECHNUNG_CII">XRechnung 3.0.2 CII (German public sector)</option>
-                <option value="XRECHNUNG_UBL">XRechnung 3.0.2 UBL (German public sector)</option>
-                <option value="PEPPOL_BIS_3">Peppol BIS 3.0 (Belgium / EU network)</option>
+                <option value="ZUGFERD_EN16931">{t.fmtZugferd}</option>
+                <option value="FACTURX_EN16931">{t.fmtFacturx}</option>
+                <option value="XRECHNUNG_CII">{t.fmtXrechnungCii}</option>
+                <option value="XRECHNUNG_UBL">{t.fmtXrechnungUbl}</option>
+                <option value="PEPPOL_BIS_3">{t.fmtPeppol}</option>
               </select>
             </label>
             <div className="flex justify-between sm:col-span-2">
-              <button type="button" className={btnSecondary} onClick={() => setStep(1)}>← Back</button>
+              <button type="button" className={btnSecondary} onClick={() => setStep(1)}>{t.back}</button>
               <button type="button" className={btnPrimary} disabled={saving} onClick={() => void finish()}>
-                {saving ? "Saving…" : "Save & finish setup"}
+                {saving ? t.saving : t.saveFinish}
               </button>
             </div>
           </div>
@@ -317,14 +321,14 @@ export default function OnboardingPage() {
           <div>
             <div className="flex items-center gap-2 text-emerald-700">
               <CheckCircle2 className="h-6 w-6" />
-              <h2 className="text-lg font-bold">Your workspace is ready</h2>
+              <h2 className="text-lg font-bold">{t.ready}</h2>
             </div>
-            <p className="mt-1 text-sm text-slate-600">Choose how you want to create your first compliant e-invoice:</p>
+            <p className="mt-1 text-sm text-slate-600">{t.chooseFirst}</p>
             <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
               {[
-                { href: "/invoices/new", icon: FilePlus2, title: "Create an invoice", text: "Manual invoice builder with live validation." },
-                { href: "/settings?tab=integrations", icon: Webhook, title: "Connect Stripe", text: "Auto-convert Stripe invoices via webhook." },
-                { href: "/settings?tab=integrations", icon: ShoppingCart, title: "Connect WooCommerce", text: "Install our plugin & paste your secret." },
+                { href: "/invoices/new", icon: FilePlus2, title: t.cardInvoiceTitle, text: t.cardInvoiceText },
+                { href: "/settings?tab=integrations", icon: Webhook, title: t.cardStripeTitle, text: t.cardStripeText },
+                { href: "/settings?tab=integrations", icon: ShoppingCart, title: t.cardWooTitle, text: t.cardWooText },
               ].map((c) => (
                 <button key={c.title} type="button" onClick={() => router.push(c.href)} className="rounded-xl border border-slate-200 p-4 text-left hover:border-brand-300 hover:bg-brand-50/40">
                   <c.icon className="h-5 w-5 text-brand-600" />
@@ -334,8 +338,8 @@ export default function OnboardingPage() {
               ))}
             </div>
             <div className="mt-5 flex items-center justify-between border-t border-slate-100 pt-4">
-              <p className="flex items-center gap-1.5 text-[11px] text-slate-500"><ShieldCheck className="h-3.5 w-3.5 text-emerald-600" /> Setup recorded in your GoBD audit trail.</p>
-              <button type="button" className={btnSecondary} onClick={() => router.push("/dashboard")}>Go to dashboard</button>
+              <p className="flex items-center gap-1.5 text-[11px] text-slate-500"><ShieldCheck className="h-3.5 w-3.5 text-emerald-600" /> {t.auditNote}</p>
+              <button type="button" className={btnSecondary} onClick={() => router.push("/dashboard")}>{t.goDashboard}</button>
             </div>
           </div>
         )}
