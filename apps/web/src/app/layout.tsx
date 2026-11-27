@@ -20,21 +20,38 @@ const jetbrainsMono = JetBrains_Mono({
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || "https://norminvoice.eu"),
-  title: "NormInvoice — Product of Trend&Brand | European E-Invoicing Software",
+  title: "E-Invoicing Software for the EU — XRechnung, ZUGFeRD & Factur-X | NormInvoice",
   description:
-    "Create, validate, send, receive, and manage European electronic invoices (EN 16931, ZUGFeRD 2.3, Factur-X 1.07, XRechnung 3.0.2 & Peppol BIS 3.0) in one secure workspace.",
+    "Issue, validate, send and receive EU-compliant electronic invoices — XRechnung 3.0.2, ZUGFeRD 2.3, Factur-X 1.07 and Peppol BIS 3.0 (EN 16931) — in one secure workspace. Built for Germany's 2025–2027 e-invoicing mandate and France's 2026 reform. Free plan + 15-day trial.",
+  keywords: [
+    "e-invoicing software",
+    "e-rechnung software",
+    "XRechnung",
+    "ZUGFeRD",
+    "Factur-X",
+    "EN 16931",
+    "Peppol BIS 3.0",
+    "GoBD",
+    "DATEV export",
+    "electronic invoicing EU",
+    "e-invoicing Germany",
+    "facturation électronique France",
+    "ViDA e-invoicing",
+    "e-invoice validator",
+  ],
+  alternates: { canonical: "/" },
   openGraph: {
     type: "website",
-    siteName: "NormInvoice — Product of Trend&Brand",
-    title: "NormInvoice — European E-Invoicing & Financial Automation Platform",
+    siteName: "NormInvoice",
+    title: "EU E-Invoicing Software — XRechnung, ZUGFeRD, Factur-X & Peppol",
     description:
-      "Free zero-retention ZUGFeRD, Factur-X & XRechnung dual validator plus complete EU e-invoicing workspace with 15-day free trial.",
+      "Free zero-retention ZUGFeRD, Factur-X & XRechnung validator plus a complete EN 16931 e-invoicing workspace. Ready for Germany 2025–2027 and France 2026. 15-day free trial.",
   },
   twitter: {
     card: "summary_large_image",
-    title: "NormInvoice — Product of Trend&Brand",
+    title: "EU E-Invoicing Software — XRechnung, ZUGFeRD & Factur-X",
     description:
-      "Create, validate, send, and manage compliant European e-invoices with a free plan and 15-day free trial.",
+      "Create, validate, send and manage compliant European e-invoices (EN 16931). Free plan and 15-day free trial.",
   },
 };
 

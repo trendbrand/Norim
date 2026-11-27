@@ -19,7 +19,7 @@ import { FEATURES_STRINGS } from "@/lib/i18n";
 import { resolveLocale } from "@/lib/website-content";
 
 export const metadata = {
-  title: "Features Overview | NormInvoice — Product of Trend&Brand",
+  title: "E-Invoicing Features — Create & Validate XRechnung, ZUGFeRD & Factur-X | NormInvoice",
   description:
     "Explore NormInvoice's production capabilities: EN 16931 creation & validation, incoming supplier inbox, recurring billing, payments, GoBD audit logs, and accounting exports.",
 };
