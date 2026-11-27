@@ -9,6 +9,7 @@
  */
 
 import { dispatchTransactionalEmail } from "./email-dispatcher";
+import { graceSuspendedEmail, normalizeEmailLocale, trialEndedEmail, trialReminderEmail } from "./email-templates";
 import {
   listSubscriptionsForLifecycle,
   markTrialReminderSent,
@@ -50,22 +51,17 @@ export async function runBillingLifecycle(): Promise<{ reminders: number; suspen
       // 1. Trialing subscription
       if (s.planTier === "trial" && s.status === "trialing" && s.trialEndsAt) {
         const d = daysUntil(s.trialEndsAt);
+        const loc = normalizeEmailLocale(s.locale);
         if (d <= 0) {
           suspendOrgSubscription(s.orgId);
           suspended++;
-          await email(
-            s.ownerEmail,
-            "Your NormInvoice trial has ended — choose a plan",
-            `<p>Hello,</p><p>Your 15-day NormInvoice trial for <strong>${s.orgName}</strong> has ended, so the workspace is now paused. <strong>Your data is safe.</strong></p><p>Choose a plan to restore full access:</p><p><a href="${billingLink}">Choose your plan</a></p>`
-          );
+          const m = trialEndedEmail(loc, { orgName: s.orgName, billingUrl: billingLink });
+          await email(s.ownerEmail, m.subject, m.html);
         } else if (d <= 2 && s.lastReminderAt !== today) {
           markTrialReminderSent(s.orgId);
           reminders++;
-          await email(
-            s.ownerEmail,
-            `Your NormInvoice trial ends in ${d} day${d === 1 ? "" : "s"}`,
-            `<p>Hello,</p><p>Your NormInvoice trial for <strong>${s.orgName}</strong> ends in <strong>${d} day${d === 1 ? "" : "s"}</strong>. To keep access after it ends, pick a plan now:</p><p><a href="${billingLink}">Choose your plan</a></p><p style="font-size:12px;color:#64748b;">If you do nothing, the workspace pauses when the trial ends — your data stays safe and you can reactivate anytime.</p>`
-          );
+          const m = trialReminderEmail(loc, { orgName: s.orgName, days: d, billingUrl: billingLink });
+          await email(s.ownerEmail, m.subject, m.html);
         }
       }
 
@@ -73,11 +69,8 @@ export async function runBillingLifecycle(): Promise<{ reminders: number; suspen
       if (s.status === "past_due" && s.graceUntil && daysUntil(s.graceUntil) <= 0) {
         suspendOrgSubscription(s.orgId);
         suspended++;
-        await email(
-          s.ownerEmail,
-          "Your NormInvoice account is now paused",
-          `<p>Hello,</p><p>Payment for <strong>${s.orgName}</strong> wasn't completed within the 5-day grace period, so the workspace is now paused. <strong>Your data is safe.</strong></p><p>Update your payment to restore access:</p><p><a href="${billingLink}">Restore access</a></p>`
-        );
+        const m = graceSuspendedEmail(normalizeEmailLocale(s.locale), { orgName: s.orgName, billingUrl: billingLink });
+        await email(s.ownerEmail, m.subject, m.html);
       }
     } catch {
       /* continue with the next subscription */

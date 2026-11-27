@@ -9,7 +9,7 @@ import {
 } from "@/lib/db-store";
 import { persistUserAndOrgToPostgres } from "@/lib/pg-persistence";
 import { dispatchTransactionalEmail } from "@/lib/email-dispatcher";
-import { escapeHtml } from "@/lib/security";
+import { normalizeEmailLocale, welcomeVerifyEmail } from "@/lib/email-templates";
 import { publicOrigin } from "@/lib/public-url";
 
 export async function POST(req: NextRequest) {
@@ -69,11 +69,13 @@ export async function POST(req: NextRequest) {
     if (verifyTok) {
       const origin = publicOrigin(req);
       const verifyUrl = `${origin}/verify-email?token=${encodeURIComponent(verifyTok.token)}`;
-      await dispatchTransactionalEmail({
-        to: created.email,
-        subject: "Welcome to NormInvoice — verify your email",
-        html: `<p>Hello ${escapeHtml(created.fullName)},</p><p>Welcome to NormInvoice (Product of Trend&amp;Brand)! Your 15-day free trial is active — you can create, validate and send EN 16931 e-invoices right away.</p><p>Please verify your email address to secure your account:</p><p><a href="${verifyUrl}">Verify email address</a></p><p style="font-size:12px;color:#64748b;">If you didn't create this account, you can safely ignore this email.</p>`,
-      }).catch(() => {});
+      // Prefer the UI language the person just used; fall back to their country.
+      const cookieLocale = req.cookies.get("ni_locale")?.value;
+      const cc = typeof body.countryCode === "string" ? body.countryCode.toUpperCase() : "";
+      const localeFromCountry = cc === "FR" ? "fr" : cc === "DE" || cc === "AT" ? "de" : "en";
+      const emailLocale = normalizeEmailLocale(cookieLocale || localeFromCountry);
+      const msg = welcomeVerifyEmail(emailLocale, { name: created.fullName, verifyUrl });
+      await dispatchTransactionalEmail({ to: created.email, subject: msg.subject, html: msg.html }).catch(() => {});
     }
 
     const subscription = getSubscriptionForOrg(created.orgId);

@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createAuthTokenForEmail } from "@/lib/db-store";
+import { createAuthTokenForEmail, findUserByEmailDb, getOrgLocale } from "@/lib/db-store";
 import { dispatchTransactionalEmail } from "@/lib/email-dispatcher";
+import { normalizeEmailLocale, passwordResetEmail } from "@/lib/email-templates";
 import { enforceRateLimit } from "@/lib/rate-limit";
-import { escapeHtml } from "@/lib/security";
 import { publicOrigin } from "@/lib/public-url";
 
 export async function POST(req: NextRequest) {
@@ -29,11 +29,10 @@ export async function POST(req: NextRequest) {
       const origin = publicOrigin(req);
       const resetPath = `/reset-password?token=${encodeURIComponent(created.token)}`;
       const resetUrl = `${origin}${resetPath}`;
-      await dispatchTransactionalEmail({
-        to: created.email,
-        subject: "Reset your NormInvoice password",
-        html: `<p>Hello ${escapeHtml(created.fullName)},</p><p>We received a request to reset your NormInvoice password. This single-use link expires in 60 minutes:</p><p><a href="${resetUrl}">Reset Password</a></p><p>If you did not request this, you can safely ignore this message.</p>`,
-      }).catch(() => {});
+      const orgId = findUserByEmailDb(created.email)?.orgId;
+      const loc = normalizeEmailLocale(orgId ? getOrgLocale(orgId) : "en");
+      const msg = passwordResetEmail(loc, { name: created.fullName, resetUrl });
+      await dispatchTransactionalEmail({ to: created.email, subject: msg.subject, html: msg.html }).catch(() => {});
 
       // In local development without RESEND_API_KEY, expose the reset path strictly for non-production verification
       if (!process.env.RESEND_API_KEY && process.env.NODE_ENV !== "production") {

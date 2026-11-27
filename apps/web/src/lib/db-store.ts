@@ -2620,6 +2620,7 @@ export interface LifecycleSubscription {
   lastReminderAt: string | null;
   ownerEmail: string;
   orgName: string;
+  locale: string;
 }
 
 /** All subscriptions with the org owner's email, for the daily lifecycle job. */
@@ -2628,7 +2629,7 @@ export function listSubscriptionsForLifecycle(): LifecycleSubscription[] {
   const rows = db
     .prepare(
       `SELECT s.org_id, s.plan_tier, s.status, s.trial_ends_at, s.grace_until, s.last_reminder_at,
-              o.name AS org_name,
+              o.name AS org_name, o.default_locale AS locale,
               (SELECT u.email FROM memberships m JOIN users u ON u.id = m.user_id
                WHERE m.org_id = s.org_id AND m.role = 'owner' ORDER BY m.created_at LIMIT 1) AS owner_email
        FROM subscriptions s JOIN organizations o ON o.id = s.org_id`
@@ -2643,7 +2644,17 @@ export function listSubscriptionsForLifecycle(): LifecycleSubscription[] {
     lastReminderAt: r.last_reminder_at ?? null,
     ownerEmail: r.owner_email || "",
     orgName: r.org_name || "",
+    locale: r.locale || "de",
   }));
+}
+
+/** The org's preferred language (default_locale), for localized emails. */
+export function getOrgLocale(orgId: string): string {
+  const db = getDb();
+  const r = db.prepare("SELECT default_locale FROM organizations WHERE id = ?").get(orgId) as
+    | { default_locale: string }
+    | undefined;
+  return r?.default_locale || "de";
 }
 
 export function cancelSubscriptionRenewalForOrg(orgId: string, actorEmail: string): SubscriptionRecord {
