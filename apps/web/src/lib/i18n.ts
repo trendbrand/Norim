@@ -3205,6 +3205,17 @@ export interface SettingsStrings {
   rotateSecret: string;
   stripePlaceholder: string;
   wooPlaceholder: string;
+  statusConnected: string;
+  statusNotConnected: string;
+  disconnect: string;
+  sendTestEvent: string;
+  testNeedsSecret: string;
+  confirmDisconnect: (provider: string) => string;
+  stripeEventsHint: string;
+  wooEventsHint: string;
+  shopifyEventsHint: string;
+  tTestEventCreated: (provider: string, invoiceNumber: string) => string;
+  tTestEventFailed: string;
   accountantTitle: string;
   accountantDesc: string;
   saveCc: string;
@@ -3410,6 +3421,17 @@ export const SETTINGS_STRINGS: Record<AppLocale, SettingsStrings> = {
     rotateSecret: "Generate / Rotate Secret",
     stripePlaceholder: "Paste Stripe whsec_...",
     wooPlaceholder: "Custom signing secret...",
+    statusConnected: "Connected",
+    statusNotConnected: "Not connected",
+    disconnect: "Disconnect",
+    sendTestEvent: "Send test event",
+    testNeedsSecret: "Save a signing secret first",
+    confirmDisconnect: (p) => `Disconnect ${p}? Incoming webhooks will be rejected until you reconnect.`,
+    stripeEventsHint: "In Stripe, subscribe this endpoint to: invoice.finalized, invoice.payment_succeeded, credit_note.created.",
+    wooEventsHint: "In WooCommerce, add a webhook on \"Order updated/completed\" pointing to this URL with the signing secret.",
+    shopifyEventsHint: "In Shopify, add a webhook for \"Order payment\" (orders/paid) pointing to this URL.",
+    tTestEventCreated: (p, inv) => `${p} test event processed — created invoice ${inv}.`,
+    tTestEventFailed: "Test event failed.",
     accountantTitle: "Accountant Auto-CC Email",
     accountantDesc: "Automatically CC your German Steuerberater or French Expert-comptable whenever an e-invoice is emailed.",
     saveCc: "Save CC",
@@ -3607,6 +3629,17 @@ export const SETTINGS_STRINGS: Record<AppLocale, SettingsStrings> = {
     rotateSecret: "Geheimnis erzeugen / erneuern",
     stripePlaceholder: "Stripe whsec_... einfügen",
     wooPlaceholder: "Eigenes Signaturgeheimnis...",
+    statusConnected: "Verbunden",
+    statusNotConnected: "Nicht verbunden",
+    disconnect: "Trennen",
+    sendTestEvent: "Testereignis senden",
+    testNeedsSecret: "Zuerst ein Signaturgeheimnis speichern",
+    confirmDisconnect: (p) => `${p} trennen? Eingehende Webhooks werden abgelehnt, bis Sie erneut verbinden.`,
+    stripeEventsHint: "Abonnieren Sie diesen Endpunkt in Stripe für: invoice.finalized, invoice.payment_succeeded, credit_note.created.",
+    wooEventsHint: "Fügen Sie in WooCommerce einen Webhook für \"Bestellung aktualisiert/abgeschlossen\" mit dieser URL und dem Signaturgeheimnis hinzu.",
+    shopifyEventsHint: "Fügen Sie in Shopify einen Webhook für \"Bestellung bezahlt\" (orders/paid) mit dieser URL hinzu.",
+    tTestEventCreated: (p, inv) => `${p}-Testereignis verarbeitet — Rechnung ${inv} erstellt.`,
+    tTestEventFailed: "Testereignis fehlgeschlagen.",
     accountantTitle: "Automatische Steuerberater-CC-E-Mail",
     accountantDesc: "Setzt Ihren Steuerberater automatisch auf CC, sobald eine E-Rechnung per E-Mail versendet wird.",
     saveCc: "CC speichern",
@@ -3804,6 +3837,17 @@ export const SETTINGS_STRINGS: Record<AppLocale, SettingsStrings> = {
     rotateSecret: "Générer / renouveler le secret",
     stripePlaceholder: "Coller Stripe whsec_...",
     wooPlaceholder: "Secret de signature personnalisé...",
+    statusConnected: "Connecté",
+    statusNotConnected: "Non connecté",
+    disconnect: "Déconnecter",
+    sendTestEvent: "Envoyer un événement test",
+    testNeedsSecret: "Enregistrez d'abord un secret de signature",
+    confirmDisconnect: (p) => `Déconnecter ${p} ? Les webhooks entrants seront rejetés jusqu'à la reconnexion.`,
+    stripeEventsHint: "Dans Stripe, abonnez ce point de terminaison à : invoice.finalized, invoice.payment_succeeded, credit_note.created.",
+    wooEventsHint: "Dans WooCommerce, ajoutez un webhook sur « Commande mise à jour/terminée » pointant vers cette URL avec le secret de signature.",
+    shopifyEventsHint: "Dans Shopify, ajoutez un webhook pour « Commande payée » (orders/paid) pointant vers cette URL.",
+    tTestEventCreated: (p, inv) => `Événement test ${p} traité — facture ${inv} créée.`,
+    tTestEventFailed: "L'événement test a échoué.",
     accountantTitle: "E-mail de copie automatique au comptable",
     accountantDesc: "Met automatiquement votre expert-comptable en copie dès qu'une e-facture est envoyée par e-mail.",
     saveCc: "Enregistrer la copie",

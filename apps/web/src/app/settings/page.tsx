@@ -19,6 +19,8 @@ import {
   UserPlus,
   Users,
   Webhook,
+  XCircle,
+  Zap,
 } from "lucide-react";
 import {
   Alert,
@@ -78,6 +80,7 @@ function SettingsInner() {
   // Integrations
   const [webhookUrls, setWebhookUrls] = useState<{ stripe: string; woocommerce: string; shopify: string }>({ stripe: "", woocommerce: "", shopify: "" });
   const [integrations, setIntegrations] = useState<Array<any>>([]);
+  const [testingProvider, setTestingProvider] = useState<"stripe" | "woocommerce" | "shopify" | null>(null);
   const [webhookLogs, setWebhookLogs] = useState<Array<any>>([]);
   const [stripeSecretInput, setStripeSecretInput] = useState("");
   const [wooSecretInput, setWooSecretInput] = useState("");
@@ -281,12 +284,35 @@ function SettingsInner() {
       setStripeSecretInput("");
       setWooSecretInput("");
       setToast({ kind: "success", text: t.tIntegrationUpdated(provider.toUpperCase()) });
+      setShopifySecretInput("");
       await loadAll();
     } catch (e) {
       setToast({ kind: "error", text: e instanceof Error ? e.message : t.tIntegrationFailed });
     } finally {
       setSaving(false);
     }
+  }
+
+  async function sendIntegrationTest(provider: "stripe" | "woocommerce" | "shopify") {
+    setTestingProvider(provider);
+    setToast(null);
+    try {
+      const r = await apiJson<{ invoice: { invoiceNumber: string } }>("/api/v1/integrations", {
+        method: "POST",
+        body: JSON.stringify({ provider }),
+      });
+      setToast({ kind: "success", text: t.tTestEventCreated(provider.toUpperCase(), r.invoice.invoiceNumber) });
+      await loadAll();
+    } catch (e) {
+      setToast({ kind: "error", text: e instanceof Error ? e.message : t.tTestEventFailed });
+    } finally {
+      setTestingProvider(null);
+    }
+  }
+
+  async function disconnectIntegration(provider: "stripe" | "woocommerce" | "shopify") {
+    if (!confirm(t.confirmDisconnect(provider.toUpperCase()))) return;
+    await updateIntegration(provider, { enabled: false });
   }
 
   async function inviteMember(e: React.FormEvent) {
@@ -405,6 +431,45 @@ function SettingsInner() {
   function copy(text: string) {
     void navigator.clipboard.writeText(text);
     setToast({ kind: "success", text: t.tCopied });
+  }
+
+  function integFooter(provider: "stripe" | "woocommerce" | "shopify", integ: any, hint: string) {
+    const connected = Boolean(integ?.enabled && integ?.hasSecret);
+    return (
+      <div className="space-y-2 border-t border-slate-100 pt-3">
+        <div className="flex items-center justify-between">
+          <span
+            className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold ${
+              connected ? "bg-emerald-100 text-emerald-800" : "bg-slate-100 text-slate-500"
+            }`}
+          >
+            {connected ? <CheckCircle2 className="h-3 w-3" /> : <XCircle className="h-3 w-3" />}
+            {connected ? t.statusConnected : t.statusNotConnected}
+          </span>
+          {connected && (
+            <button
+              type="button"
+              disabled={saving || testingProvider === provider}
+              onClick={() => void disconnectIntegration(provider)}
+              className="text-[11px] font-bold text-red-600 hover:underline disabled:opacity-50"
+            >
+              {t.disconnect}
+            </button>
+          )}
+        </div>
+        <p className="text-[11px] text-slate-500">{hint}</p>
+        <button
+          type="button"
+          disabled={!integ?.hasSecret || testingProvider === provider || saving}
+          onClick={() => void sendIntegrationTest(provider)}
+          className={btnSecondary}
+          title={!integ?.hasSecret ? t.testNeedsSecret : undefined}
+        >
+          {testingProvider === provider ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Zap className="h-3.5 w-3.5" />}
+          {t.sendTestEvent}
+        </button>
+      </div>
+    );
   }
 
   if (loading || !s) {
@@ -711,6 +776,7 @@ function SettingsInner() {
                 <button type="button" disabled={saving} onClick={() => void updateIntegration("stripe", { enabled: true, rotateSecret: true })} className={btnSecondary}>
                   <RefreshCw className="h-3.5 w-3.5" /> {t.rotateSecret}
                 </button>
+                {integFooter("stripe", stripeInteg, t.stripeEventsHint)}
               </div>
             </Card>
 
@@ -740,6 +806,7 @@ function SettingsInner() {
                 <button type="button" disabled={saving} onClick={() => void updateIntegration("woocommerce", { enabled: true, rotateSecret: true })} className={btnSecondary}>
                   <RefreshCw className="h-3.5 w-3.5" /> {t.rotateSecret}
                 </button>
+                {integFooter("woocommerce", wooInteg, t.wooEventsHint)}
               </div>
             </Card>
 
@@ -769,6 +836,7 @@ function SettingsInner() {
                 <button type="button" disabled={saving} onClick={() => void updateIntegration("shopify", { enabled: true, rotateSecret: true })} className={btnSecondary}>
                   <RefreshCw className="h-3.5 w-3.5" /> {t.rotateSecret}
                 </button>
+                {integFooter("shopify", shopifyInteg, t.shopifyEventsHint)}
               </div>
             </Card>
           </div>
