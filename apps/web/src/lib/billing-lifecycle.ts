@@ -107,3 +107,8 @@ export function ensureBillingSchedulerStarted(): void {
   g.__niBillingTimer = setInterval(run, 60 * 60 * 1000); // hourly
   if (typeof g.__niBillingTimer.unref === "function") g.__niBillingTimer.unref();
 }
+
+/** True when the billing lifecycle interval is active in this process. */
+export function isBillingSchedulerRunning(): boolean {
+  return Boolean((globalThis as unknown as BillingGlobal).__niBillingTimer);
+}

@@ -2,13 +2,21 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import {
+  Activity,
   Ban,
   CheckCircle2,
+  ChevronDown,
+  ChevronRight,
+  Clock,
   ExternalLink,
   Globe2,
+  Hourglass,
+  KeyRound,
   Loader2,
   Mail,
+  MailCheck,
   RefreshCw,
+  Search,
   ShieldAlert,
   ShieldCheck,
   Webhook,
@@ -74,13 +82,62 @@ interface AdminOverview {
   }>;
 }
 
+interface OrgMember {
+  userId: string;
+  email: string;
+  fullName: string;
+  role: string;
+  emailVerified: boolean;
+  totpEnabled: boolean;
+  createdAt: string;
+}
+
+interface OrgDetail {
+  orgId: string;
+  name: string;
+  billing: {
+    planTier: string;
+    status: string;
+    monthlyQuota: number;
+    trialStartedAt: string | null;
+    trialEndsAt: string | null;
+    currentPeriodEnd: string | null;
+    graceUntil: string | null;
+    suspendedAt: string | null;
+    lastReminderAt: string | null;
+  } | null;
+  members: OrgMember[];
+  recentWebhooks: Array<{ id: number; provider: string; eventType: string; statusCode: number; summary: string; createdAt: string }>;
+  recentAudit: Array<{ id: number; eventType: string; invoiceNumber: string; actorEmail: string; createdAt: string }>;
+}
+
+interface SystemHealth {
+  app: { nodeEnv: string; appDomain: string | null; appUrl: string | null; nodeVersion: string; uptimeSeconds: number };
+  schedulers: { recurring: boolean; billingLifecycle: boolean };
+  engine: { reachable: boolean; url: string | null };
+  emailProvider: string;
+  config: Record<string, boolean | string>;
+  db: { organizations: number; users: number; invoices: number; incomingInvoices: number; subscriptions: number; webhookLogs: number; fileBytes: number | null; lastWebhookAt: string | null };
+  counts: { suspendedOrgs: number; trialingOrgs: number; pastDueOrgs: number; unverifiedUsers: number; twoFaUsers: number };
+}
+
+function fmtDate(s: string | null): string {
+  return s ? s.slice(0, 19).replace("T", " ") : "—";
+}
+
 export default function SuperAdminPage() {
-  const [tab, setTab] = useState<"tenants" | "inquiries" | "rules" | "gateways" | "audit">("tenants");
+  const [tab, setTab] = useState<"tenants" | "inquiries" | "rules" | "gateways" | "audit" | "system">("tenants");
   const [data, setData] = useState<AdminOverview | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [savingOrg, setSavingOrg] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  const [search, setSearch] = useState("");
+  const [expandedOrg, setExpandedOrg] = useState<string | null>(null);
+  const [orgDetail, setOrgDetail] = useState<Record<string, OrgDetail>>({});
+  const [detailLoading, setDetailLoading] = useState<string | null>(null);
+  const [system, setSystem] = useState<SystemHealth | null>(null);
+  const [systemLoading, setSystemLoading] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -153,6 +210,91 @@ export default function SuperAdminPage() {
     }
   }
 
+  const loadOrgDetail = useCallback(async (orgId: string) => {
+    setDetailLoading(orgId);
+    try {
+      const d = await apiJson<OrgDetail>(`/api/v1/admin/org?orgId=${encodeURIComponent(orgId)}`);
+      setOrgDetail((prev) => ({ ...prev, [orgId]: d }));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Failed to load tenant detail");
+    } finally {
+      setDetailLoading(null);
+    }
+  }, []);
+
+  async function toggleExpand(orgId: string) {
+    if (expandedOrg === orgId) {
+      setExpandedOrg(null);
+      return;
+    }
+    setExpandedOrg(orgId);
+    if (!orgDetail[orgId]) await loadOrgDetail(orgId);
+  }
+
+  async function orgLifecycleAction(orgId: string, action: "EXTEND_TRIAL" | "GRANT_GRACE") {
+    const label = action === "EXTEND_TRIAL" ? "extend the trial by (days)" : "grant payment grace for (days)";
+    const def = action === "EXTEND_TRIAL" ? "15" : "5";
+    const input = prompt(`How many days to ${label}?`, def);
+    if (input === null) return;
+    const days = Math.floor(Number(input));
+    if (!Number.isFinite(days) || days <= 0) {
+      setError("Enter a positive number of days.");
+      return;
+    }
+    setSavingOrg(orgId);
+    setToast(null);
+    try {
+      await apiJson("/api/v1/admin/overview", {
+        method: "PATCH",
+        body: JSON.stringify({ orgId, action, days }),
+      });
+      setToast(`${action === "EXTEND_TRIAL" ? "Trial extended" : "Grace granted"} by ${days} day(s) for ${orgId}.`);
+      await Promise.all([load(), loadOrgDetail(orgId)]);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Action failed");
+    } finally {
+      setSavingOrg(null);
+    }
+  }
+
+  async function userAction(orgId: string, userId: string, action: "RESET_2FA" | "FORCE_VERIFY", email: string) {
+    const confirmMsg =
+      action === "RESET_2FA"
+        ? `Reset (disable) 2FA for ${email}? They will sign in with password only until they re-enrol.`
+        : `Force-mark ${email} as email-verified?`;
+    if (!confirm(confirmMsg)) return;
+    setSavingOrg(userId);
+    setToast(null);
+    try {
+      await apiJson("/api/v1/admin/overview", {
+        method: "PATCH",
+        body: JSON.stringify({ action, userId }),
+      });
+      setToast(`${action === "RESET_2FA" ? "2FA reset" : "Email force-verified"} for ${email} (logged).`);
+      await loadOrgDetail(orgId);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Action failed");
+    } finally {
+      setSavingOrg(null);
+    }
+  }
+
+  const loadSystem = useCallback(async () => {
+    setSystemLoading(true);
+    try {
+      const s = await apiJson<SystemHealth>("/api/v1/admin/system");
+      setSystem(s);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Failed to load system health");
+    } finally {
+      setSystemLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (tab === "system" && !system && !systemLoading) void loadSystem();
+  }, [tab, system, systemLoading, loadSystem]);
+
   if (loading) {
     return (
       <div className="flex items-center gap-2 py-20 text-sm text-slate-500">
@@ -171,6 +313,16 @@ export default function SuperAdminPage() {
   }
 
   const inquiries = data.contactInquiries ?? [];
+  const q = search.trim().toLowerCase();
+  const filteredOrgs = q
+    ? data.organizations.filter(
+        (o) =>
+          o.name.toLowerCase().includes(q) ||
+          o.ownerEmail.toLowerCase().includes(q) ||
+          o.id.toLowerCase().includes(q) ||
+          o.planTier.toLowerCase().includes(q)
+      )
+    : data.organizations;
 
   return (
     <div className="space-y-6">
@@ -222,6 +374,7 @@ export default function SuperAdminPage() {
           { id: "rules", label: "13-Country Rule Packs", icon: Globe2 },
           { id: "gateways", label: "Gateway Telemetry", icon: Webhook },
           { id: "audit", label: "Privileged Staff Audit", icon: ShieldAlert },
+          { id: "system", label: "System Health", icon: Activity },
         ].map((t) => {
           const Icon = t.icon;
           return (
@@ -241,10 +394,19 @@ export default function SuperAdminPage() {
 
       {tab === "tenants" && (
         <Card
-          title={`Tenant Directory (${data.organizations.length})`}
-          description="Zero default invoice-body access. Suspensions require a mandatory reason code."
+          title={`Tenant Directory (${filteredOrgs.length}${q ? ` of ${data.organizations.length}` : ""})`}
+          description="Click a row to drill down: members, billing dates, and support actions. Suspensions require a mandatory reason code."
         >
-          <div className="-mx-6 -my-6 overflow-x-auto">
+          <div className="relative mb-3">
+            <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+            <input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search by organization, owner email, ID or plan…"
+              className="w-full rounded-xl border border-slate-300 bg-white py-2 pl-9 pr-3 text-xs text-navy-900 placeholder:text-slate-400 focus:border-accent-500 focus:outline-none focus:ring-2 focus:ring-accent-100"
+            />
+          </div>
+          <div className="-mx-6 overflow-x-auto">
             <table className="min-w-full divide-y divide-slate-200 text-xs">
               <thead className="bg-canvas uppercase text-slate-500">
                 <tr>
@@ -256,63 +418,191 @@ export default function SuperAdminPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {data.organizations.map((org) => (
-                  <tr key={org.id} className="hover:bg-canvas">
-                    <td className="px-5 py-3">
-                      <p className="font-bold text-navy-900">{org.name}</p>
-                      <p className="font-mono text-[11px] text-slate-400">{org.id}</p>
-                    </td>
-                    <td className="px-5 py-3">
-                      <p className="text-slate-700">{org.ownerEmail}</p>
-                      <span className={`inline-block rounded-full px-2 py-0.5 text-[10px] font-bold ${org.orgStatus === "SUSPENDED" ? "bg-red-100 text-red-700" : "bg-emerald-100 text-emerald-800"}`}>
-                        {org.orgStatus}
-                      </span>
-                    </td>
-                    <td className="px-5 py-3 font-mono text-slate-800">
-                      {org.invoiceCount} / {org.incomingCount} ({org.monthlyUsed}/{org.monthlyQuota} mo)
-                    </td>
-                    <td className="px-5 py-3">
-                      {org.gobdChainVerified ? (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-bold text-emerald-800">
-                          <ShieldCheck className="h-3.5 w-3.5" /> Verified
-                        </span>
-                      ) : (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-red-100 px-2 py-0.5 text-[11px] font-bold text-red-700">
-                          <ShieldAlert className="h-3.5 w-3.5" /> Broken
-                        </span>
+                {filteredOrgs.map((org) => {
+                  const open = expandedOrg === org.id;
+                  const detail = orgDetail[org.id];
+                  return (
+                    <React.Fragment key={org.id}>
+                      <tr className="cursor-pointer hover:bg-canvas" onClick={() => void toggleExpand(org.id)}>
+                        <td className="px-5 py-3">
+                          <div className="flex items-start gap-1.5">
+                            {open ? (
+                              <ChevronDown className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-400" />
+                            ) : (
+                              <ChevronRight className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-400" />
+                            )}
+                            <div>
+                              <p className="font-bold text-navy-900">{org.name}</p>
+                              <p className="font-mono text-[11px] text-slate-400">{org.id}</p>
+                            </div>
+                          </div>
+                        </td>
+                        <td className="px-5 py-3">
+                          <p className="text-slate-700">{org.ownerEmail}</p>
+                          <span className={`inline-block rounded-full px-2 py-0.5 text-[10px] font-bold ${org.orgStatus === "SUSPENDED" ? "bg-red-100 text-red-700" : "bg-emerald-100 text-emerald-800"}`}>
+                            {org.orgStatus}
+                          </span>
+                        </td>
+                        <td className="px-5 py-3 font-mono text-slate-800">
+                          {org.invoiceCount} / {org.incomingCount} ({org.monthlyUsed}/{org.monthlyQuota} mo)
+                        </td>
+                        <td className="px-5 py-3">
+                          {org.gobdChainVerified ? (
+                            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-bold text-emerald-800">
+                              <ShieldCheck className="h-3.5 w-3.5" /> Verified
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1 rounded-full bg-red-100 px-2 py-0.5 text-[11px] font-bold text-red-700">
+                              <ShieldAlert className="h-3.5 w-3.5" /> Broken
+                            </span>
+                          )}
+                        </td>
+                        <td className="px-5 py-3 text-right" onClick={(e) => e.stopPropagation()}>
+                          <div className="inline-flex items-center gap-2">
+                            <select
+                              disabled={savingOrg === org.id}
+                              value={org.planTier}
+                              onChange={(e) => void updateOrgPlan(org.id, e.target.value as any)}
+                              className="rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs font-bold uppercase"
+                            >
+                              <option value="free">FREE</option>
+                              <option value="trial">TRIAL (15d)</option>
+                              <option value="starter">STARTER (€12)</option>
+                              <option value="solo">SOLO (€29)</option>
+                              <option value="business">BUSINESS (€49)</option>
+                              <option value="agency">AGENCY (€129)</option>
+                            </select>
+                            <button
+                              type="button"
+                              disabled={savingOrg === org.id}
+                              onClick={() => void toggleOrgStatus(org.id, org.orgStatus)}
+                              className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-bold ${
+                                org.orgStatus === "SUSPENDED"
+                                  ? "border border-emerald-200 bg-emerald-50 text-emerald-700"
+                                  : "border border-red-200 bg-red-50 text-red-700"
+                              }`}
+                            >
+                              <Ban className="h-3 w-3" /> {org.orgStatus === "SUSPENDED" ? "Reactivate" : "Suspend"}
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                      {open && (
+                        <tr className="bg-slate-50/60">
+                          <td colSpan={5} className="px-5 py-4">
+                            {detailLoading === org.id && !detail ? (
+                              <p className="flex items-center gap-2 text-xs text-slate-500">
+                                <Loader2 className="h-3.5 w-3.5 animate-spin text-accent-500" /> Loading tenant detail…
+                              </p>
+                            ) : detail ? (
+                              <div className="space-y-4">
+                                {/* Billing + lifecycle actions */}
+                                <div className="flex flex-wrap items-center gap-2">
+                                  {detail.billing && (
+                                    <div className="flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-slate-600">
+                                      <span>Status: <span className="font-bold text-navy-900">{detail.billing.status}</span></span>
+                                      <span>Trial ends: <span className="font-mono">{fmtDate(detail.billing.trialEndsAt)}</span></span>
+                                      <span>Grace until: <span className="font-mono">{fmtDate(detail.billing.graceUntil)}</span></span>
+                                      <span>Suspended: <span className="font-mono">{fmtDate(detail.billing.suspendedAt)}</span></span>
+                                    </div>
+                                  )}
+                                  <div className="ml-auto flex gap-2">
+                                    <button
+                                      type="button"
+                                      disabled={savingOrg === org.id}
+                                      onClick={() => void orgLifecycleAction(org.id, "EXTEND_TRIAL")}
+                                      className="inline-flex items-center gap-1 rounded-lg border border-accent-200 bg-accent-50 px-2.5 py-1 text-[11px] font-bold text-accent-700 hover:bg-accent-100"
+                                    >
+                                      <Clock className="h-3 w-3" /> Extend trial
+                                    </button>
+                                    <button
+                                      type="button"
+                                      disabled={savingOrg === org.id}
+                                      onClick={() => void orgLifecycleAction(org.id, "GRANT_GRACE")}
+                                      className="inline-flex items-center gap-1 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1 text-[11px] font-bold text-amber-800 hover:bg-amber-100"
+                                    >
+                                      <Hourglass className="h-3 w-3" /> Grant grace
+                                    </button>
+                                  </div>
+                                </div>
+
+                                {/* Members + per-user support actions */}
+                                <div>
+                                  <p className="mb-1.5 text-[11px] font-bold uppercase tracking-wide text-slate-500">
+                                    Members ({detail.members.length})
+                                  </p>
+                                  <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
+                                    <table className="min-w-full divide-y divide-slate-100 text-[11px]">
+                                      <tbody className="divide-y divide-slate-100">
+                                        {detail.members.map((mbr) => (
+                                          <tr key={mbr.userId}>
+                                            <td className="px-3 py-2">
+                                              <p className="font-bold text-navy-900">{mbr.email}</p>
+                                              <p className="text-slate-400">{mbr.fullName || "—"} · {mbr.role}</p>
+                                            </td>
+                                            <td className="px-3 py-2">
+                                              <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${mbr.emailVerified ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"}`}>
+                                                {mbr.emailVerified ? "Email verified" : "Unverified"}
+                                              </span>{" "}
+                                              <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${mbr.totpEnabled ? "bg-navy-100 text-navy-800" : "bg-slate-100 text-slate-500"}`}>
+                                                {mbr.totpEnabled ? "2FA on" : "2FA off"}
+                                              </span>
+                                            </td>
+                                            <td className="px-3 py-2 text-right">
+                                              <div className="inline-flex gap-1.5">
+                                                {mbr.totpEnabled && (
+                                                  <button
+                                                    type="button"
+                                                    disabled={savingOrg === mbr.userId}
+                                                    onClick={() => void userAction(org.id, mbr.userId, "RESET_2FA", mbr.email)}
+                                                    className="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-red-50 px-2 py-1 text-[10px] font-bold text-red-700 hover:bg-red-100"
+                                                  >
+                                                    <KeyRound className="h-3 w-3" /> Reset 2FA
+                                                  </button>
+                                                )}
+                                                {!mbr.emailVerified && (
+                                                  <button
+                                                    type="button"
+                                                    disabled={savingOrg === mbr.userId}
+                                                    onClick={() => void userAction(org.id, mbr.userId, "FORCE_VERIFY", mbr.email)}
+                                                    className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2 py-1 text-[10px] font-bold text-emerald-700 hover:bg-emerald-100"
+                                                  >
+                                                    <MailCheck className="h-3 w-3" /> Verify
+                                                  </button>
+                                                )}
+                                              </div>
+                                            </td>
+                                          </tr>
+                                        ))}
+                                      </tbody>
+                                    </table>
+                                  </div>
+                                </div>
+
+                                {/* Recent org activity */}
+                                {detail.recentAudit.length > 0 && (
+                                  <div>
+                                    <p className="mb-1.5 text-[11px] font-bold uppercase tracking-wide text-slate-500">Recent activity</p>
+                                    <div className="space-y-1">
+                                      {detail.recentAudit.slice(0, 6).map((a) => (
+                                        <p key={a.id} className="font-mono text-[11px] text-slate-500">
+                                          {fmtDate(a.createdAt)} · <span className="text-navy-800">{a.eventType}</span>
+                                          {a.invoiceNumber ? ` · ${a.invoiceNumber}` : ""} · {a.actorEmail}
+                                        </p>
+                                      ))}
+                                    </div>
+                                  </div>
+                                )}
+                              </div>
+                            ) : (
+                              <p className="text-xs text-slate-500">No detail available.</p>
+                            )}
+                          </td>
+                        </tr>
                       )}
-                    </td>
-                    <td className="px-5 py-3 text-right">
-                      <div className="inline-flex items-center gap-2">
-                        <select
-                          disabled={savingOrg === org.id}
-                          value={org.planTier}
-                          onChange={(e) => void updateOrgPlan(org.id, e.target.value as any)}
-                          className="rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs font-bold uppercase"
-                        >
-                          <option value="free">FREE</option>
-                          <option value="trial">TRIAL (15d)</option>
-                          <option value="starter">STARTER (€12)</option>
-                          <option value="solo">SOLO (€29)</option>
-                          <option value="business">BUSINESS (€49)</option>
-                          <option value="agency">AGENCY (€129)</option>
-                        </select>
-                        <button
-                          type="button"
-                          disabled={savingOrg === org.id}
-                          onClick={() => void toggleOrgStatus(org.id, org.orgStatus)}
-                          className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-bold ${
-                            org.orgStatus === "SUSPENDED"
-                              ? "border border-emerald-200 bg-emerald-50 text-emerald-700"
-                              : "border border-red-200 bg-red-50 text-red-700"
-                          }`}
-                        >
-                          <Ban className="h-3 w-3" /> {org.orgStatus === "SUSPENDED" ? "Reactivate" : "Suspend"}
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
+                    </React.Fragment>
+                  );
+                })}
               </tbody>
             </table>
           </div>
@@ -488,6 +778,107 @@ export default function SuperAdminPage() {
           )}
         </Card>
       )}
+
+      {tab === "system" && (
+        <div className="space-y-4">
+          <div className="flex justify-end">
+            <button type="button" onClick={() => void loadSystem()} className={btnSecondary}>
+              <RefreshCw className="h-4 w-4" /> Refresh health
+            </button>
+          </div>
+
+          {systemLoading && !system ? (
+            <p className="flex items-center gap-2 py-6 text-sm text-slate-500">
+              <Loader2 className="h-4 w-4 animate-spin text-accent-500" /> Checking platform health…
+            </p>
+          ) : system ? (
+            <>
+              <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+                <Card title="Background automation" description="In-process schedulers started by the server boot hook.">
+                  <div className="space-y-2 text-xs">
+                    <HealthRow ok={system.schedulers.recurring} label="Recurring-invoice scheduler" />
+                    <HealthRow ok={system.schedulers.billingLifecycle} label="Billing lifecycle (reminder → lock → grace)" />
+                    <HealthRow ok={system.engine.reachable} label={`E-invoice engine${system.engine.url ? ` (${system.engine.url})` : ""}`} warnNotErr />
+                  </div>
+                </Card>
+
+                <Card title="Runtime" description="This server process.">
+                  <div className="space-y-1.5 text-xs text-slate-600">
+                    <p>Environment: <span className="font-mono font-bold text-navy-900">{system.app.nodeEnv}</span></p>
+                    <p>Node: <span className="font-mono">{system.app.nodeVersion}</span></p>
+                    <p>App domain: <span className="font-mono">{system.app.appDomain || "—"}</span></p>
+                    <p>App URL: <span className="font-mono">{system.app.appUrl || "—"}</span></p>
+                    <p>Uptime: <span className="font-mono">{Math.floor(system.app.uptimeSeconds / 3600)}h {Math.floor((system.app.uptimeSeconds % 3600) / 60)}m</span></p>
+                    <p>Email provider: <span className="font-mono font-bold text-navy-900">{system.emailProvider}</span></p>
+                  </div>
+                </Card>
+              </div>
+
+              <Card title="Configuration presence" description="Whether each secret / setting is configured. Values are never shown.">
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                  <HealthRow ok={system.config.authSecret === true} label="AUTH_SECRET" />
+                  <HealthRow ok={system.config.staffAuthSecret === true} label="STAFF_AUTH_SECRET" />
+                  <HealthRow ok={system.config.encryptionKey === true} label="APP_ENCRYPTION_KEY_HEX" />
+                  <HealthRow ok={system.config.smtp === true} label="SMTP (email send)" warnNotErr={system.config.resend === true} />
+                  <HealthRow ok={system.config.emailFrom === true} label="EMAIL_FROM" />
+                  <HealthRow ok={system.config.anthropic === true} label="ANTHROPIC_API_KEY (real AI)" warnNotErr />
+                  <HealthRow ok={system.config.paddleClientToken === true} label="Paddle client token" warnNotErr />
+                  <HealthRow ok={system.config.paddleWebhookSecret === true} label="Paddle webhook secret" warnNotErr />
+                  <HealthRow ok={system.config.stripeWebhookSecret === true} label="Stripe webhook secret (global)" warnNotErr />
+                </div>
+                <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-slate-500">
+                  <span>Paddle env: <span className="font-mono font-bold">{String(system.config.paddleEnv)}</span></span>
+                  <span>Demo login: <span className="font-mono font-bold">{system.config.demoLoginEnabled ? "ENABLED" : "off"}</span></span>
+                </div>
+              </Card>
+
+              <Card title="Data store" description="SQLite single-node source of truth.">
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-6 text-xs">
+                  {[
+                    { label: "Organizations", value: system.db.organizations },
+                    { label: "Users", value: system.db.users },
+                    { label: "Invoices", value: system.db.invoices },
+                    { label: "Incoming", value: system.db.incomingInvoices },
+                    { label: "Subscriptions", value: system.db.subscriptions },
+                    { label: "Webhook logs", value: system.db.webhookLogs },
+                  ].map((s) => (
+                    <div key={s.label} className="rounded-xl border border-slate-200 bg-white p-3">
+                      <p className="text-[10px] font-bold uppercase tracking-wide text-slate-500">{s.label}</p>
+                      <p className="mt-1 text-lg font-extrabold text-navy-900">{s.value}</p>
+                    </div>
+                  ))}
+                </div>
+                <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-slate-500">
+                  <span>DB file: <span className="font-mono">{system.db.fileBytes != null ? `${(system.db.fileBytes / 1_048_576).toFixed(2)} MB` : "—"}</span></span>
+                  <span>Suspended orgs: <span className="font-mono font-bold">{system.counts.suspendedOrgs}</span></span>
+                  <span>Trialing: <span className="font-mono font-bold">{system.counts.trialingOrgs}</span></span>
+                  <span>Past-due: <span className="font-mono font-bold">{system.counts.pastDueOrgs}</span></span>
+                  <span>Unverified users: <span className="font-mono font-bold">{system.counts.unverifiedUsers}</span></span>
+                  <span>2FA users: <span className="font-mono font-bold">{system.counts.twoFaUsers}</span></span>
+                  <span>Last webhook: <span className="font-mono">{fmtDate(system.db.lastWebhookAt)}</span></span>
+                </div>
+              </Card>
+            </>
+          ) : (
+            <p className="text-xs text-slate-500">No health data.</p>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function HealthRow({ ok, label, warnNotErr }: { ok: boolean; label: string; warnNotErr?: boolean }) {
+  return (
+    <div className="flex items-center gap-2">
+      {ok ? (
+        <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
+      ) : warnNotErr ? (
+        <ShieldAlert className="h-4 w-4 shrink-0 text-amber-500" />
+      ) : (
+        <XCircle className="h-4 w-4 shrink-0 text-red-600" />
+      )}
+      <span className={`text-xs ${ok ? "text-navy-900" : warnNotErr ? "text-amber-700" : "text-red-700"}`}>{label}</span>
     </div>
   );
 }

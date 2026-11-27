@@ -1,5 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import {
+  adminExtendTrial,
+  adminForceVerifyEmail,
+  adminGrantGrace,
+  adminResetUserTotp,
   adminSetOrgStatus,
   appendOrgAuditEvent,
   getPlatformAdminOverview,
@@ -31,9 +35,19 @@ export async function PATCH(req: NextRequest) {
   try {
     const body = (await req.json()) as {
       orgId?: string;
+      userId?: string;
+      days?: number;
       inquiryId?: string;
       inquiryStatus?: "OPEN" | "IN_REVIEW" | "RESOLVED";
-      action?: "PLAN_OVERRIDE" | "SUSPEND" | "REACTIVATE" | "UPDATE_INQUIRY";
+      action?:
+        | "PLAN_OVERRIDE"
+        | "SUSPEND"
+        | "REACTIVATE"
+        | "UPDATE_INQUIRY"
+        | "EXTEND_TRIAL"
+        | "GRANT_GRACE"
+        | "RESET_2FA"
+        | "FORCE_VERIFY";
       planTier?: "free" | "trial" | "solo" | "business" | "agency";
       monthlyQuota?: number;
       reason?: string;
@@ -48,8 +62,31 @@ export async function PATCH(req: NextRequest) {
       return NextResponse.json({ updated: true, inquiryStatus: body.inquiryStatus });
     }
 
+    // User-level support actions (require a userId, not an orgId).
+    if (body.action === "RESET_2FA" || body.action === "FORCE_VERIFY") {
+      if (!body.userId) {
+        return NextResponse.json({ error: "userId is required for this action." }, { status: 400 });
+      }
+      const res =
+        body.action === "RESET_2FA"
+          ? adminResetUserTotp(body.userId, access.ctx.staffEmail)
+          : adminForceVerifyEmail(body.userId, access.ctx.staffEmail);
+      if (!res.ok) return NextResponse.json({ error: "User not found." }, { status: 404 });
+      return NextResponse.json({ updated: true, email: res.email });
+    }
+
     if (!body.orgId) {
       return NextResponse.json({ error: "orgId is required." }, { status: 400 });
+    }
+
+    if (body.action === "EXTEND_TRIAL" || body.action === "GRANT_GRACE") {
+      const days = typeof body.days === "number" && body.days > 0 ? body.days : body.action === "GRANT_GRACE" ? 5 : 15;
+      const ok =
+        body.action === "EXTEND_TRIAL"
+          ? adminExtendTrial(body.orgId, days, access.ctx.staffEmail)
+          : adminGrantGrace(body.orgId, days, access.ctx.staffEmail);
+      if (!ok) return NextResponse.json({ error: "Organization subscription not found." }, { status: 404 });
+      return NextResponse.json({ updated: true, days });
     }
 
     if (body.action === "SUSPEND" || body.action === "REACTIVATE") {

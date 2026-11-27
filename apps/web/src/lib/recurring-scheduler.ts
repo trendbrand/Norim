@@ -65,3 +65,8 @@ export function ensureRecurringSchedulerStarted(): void {
   }, INTERVAL_MS);
   if (typeof g.__niRecurringTimer.unref === "function") g.__niRecurringTimer.unref();
 }
+
+/** True when the recurring scheduler's interval is active in this process. */
+export function isRecurringSchedulerRunning(): boolean {
+  return Boolean((globalThis as unknown as SchedGlobal).__niRecurringTimer);
+}

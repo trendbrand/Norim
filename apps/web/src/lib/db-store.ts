@@ -3070,6 +3070,220 @@ export function recordPlatformAdminAudit(actorEmail: string, action: string, tar
 }
 
 // ============================================================================
+// Super-Admin: tenant drill-down + support operations
+// ============================================================================
+
+export interface AdminOrgMember {
+  userId: string;
+  email: string;
+  fullName: string;
+  role: string;
+  emailVerified: boolean;
+  totpEnabled: boolean;
+  createdAt: string;
+}
+
+export interface AdminOrgDetail {
+  orgId: string;
+  name: string;
+  billing: {
+    planTier: string;
+    status: string;
+    monthlyQuota: number;
+    trialStartedAt: string | null;
+    trialEndsAt: string | null;
+    currentPeriodEnd: string | null;
+    graceUntil: string | null;
+    suspendedAt: string | null;
+    lastReminderAt: string | null;
+  } | null;
+  members: AdminOrgMember[];
+  recentWebhooks: Array<{ id: number; provider: string; eventType: string; statusCode: number; summary: string; createdAt: string }>;
+  recentAudit: Array<{ id: number; eventType: string; invoiceNumber: string; actorEmail: string; createdAt: string }>;
+}
+
+/** Full drill-down for one tenant: members (with 2FA/verify state), billing dates, recent activity. */
+export function getAdminOrgDetail(orgId: string): AdminOrgDetail | null {
+  const db = getDb();
+  const org = db.prepare("SELECT id, name FROM organizations WHERE id = ?").get(orgId) as
+    | { id: string; name: string }
+    | undefined;
+  if (!org) return null;
+
+  const members = db
+    .prepare(
+      `SELECT u.id, u.email, u.full_name, u.created_at, u.email_verified, u.totp_enabled, m.role
+       FROM memberships m JOIN users u ON u.id = m.user_id
+       WHERE m.org_id = ?
+       ORDER BY CASE m.role WHEN 'owner' THEN 0 WHEN 'admin' THEN 1 ELSE 2 END, u.created_at ASC`
+    )
+    .all(orgId) as Array<Record<string, any>>;
+
+  const sub = db.prepare("SELECT * FROM subscriptions WHERE org_id = ?").get(orgId) as Record<string, any> | undefined;
+  const webhooks = db
+    .prepare("SELECT * FROM webhook_logs WHERE org_id = ? ORDER BY id DESC LIMIT 15")
+    .all(orgId) as Array<Record<string, any>>;
+  const audit = db
+    .prepare("SELECT id, event_type, invoice_number, actor_email, created_at FROM audit_events WHERE org_id = ? ORDER BY id DESC LIMIT 15")
+    .all(orgId) as Array<Record<string, any>>;
+
+  return {
+    orgId: org.id,
+    name: org.name,
+    billing: sub
+      ? {
+          planTier: sub.plan_tier || "free",
+          status: String(sub.status || "active"),
+          monthlyQuota: Number(sub.monthly_quota ?? 5),
+          trialStartedAt: sub.trial_started_at ?? null,
+          trialEndsAt: sub.trial_ends_at ?? null,
+          currentPeriodEnd: sub.current_period_end ?? null,
+          graceUntil: sub.grace_until ?? null,
+          suspendedAt: sub.suspended_at ?? null,
+          lastReminderAt: sub.last_reminder_at ?? null,
+        }
+      : null,
+    members: members.map((m) => ({
+      userId: m.id,
+      email: m.email,
+      fullName: m.full_name || "",
+      role: m.role,
+      emailVerified: Boolean(m.email_verified),
+      totpEnabled: Boolean(m.totp_enabled),
+      createdAt: m.created_at,
+    })),
+    recentWebhooks: webhooks.map((w) => ({
+      id: Number(w.id),
+      provider: w.provider,
+      eventType: w.event_type,
+      statusCode: Number(w.status_code),
+      summary: w.summary,
+      createdAt: w.created_at,
+    })),
+    recentAudit: audit.map((a) => ({
+      id: Number(a.id),
+      eventType: a.event_type,
+      invoiceNumber: a.invoice_number,
+      actorEmail: a.actor_email,
+      createdAt: a.created_at,
+    })),
+  };
+}
+
+/** Extend (or restart) a tenant's trial by N days and restore access. */
+export function adminExtendTrial(orgId: string, days: number, actorEmail: string): boolean {
+  const db = getDb();
+  const d = Math.max(1, Math.min(365, Math.floor(days)));
+  const row = db.prepare("SELECT trial_ends_at FROM subscriptions WHERE org_id = ?").get(orgId) as
+    | { trial_ends_at: string | null }
+    | undefined;
+  if (!row) return false;
+  const now = Date.now();
+  const base = row.trial_ends_at ? Math.max(now, Date.parse(row.trial_ends_at) || now) : now;
+  const newEnds = new Date(base + d * 86_400_000).toISOString();
+  const nowIso = new Date().toISOString();
+  db.prepare(
+    `UPDATE subscriptions
+     SET plan_tier = 'trial', status = 'trialing', trial_started_at = COALESCE(trial_started_at, ?),
+         trial_ends_at = ?, suspended_at = NULL, grace_until = NULL, updated_at = ?
+     WHERE org_id = ?`
+  ).run(nowIso, newEnds, nowIso, orgId);
+  recordPlatformAdminAudit(actorEmail, `TRIAL_EXTENDED_${d}D`, orgId, `Trial extended by ${d} days to ${newEnds}`);
+  return true;
+}
+
+/** Grant a paid tenant N days of payment grace and restore access. */
+export function adminGrantGrace(orgId: string, days: number, actorEmail: string): boolean {
+  const db = getDb();
+  const d = Math.max(1, Math.min(90, Math.floor(days)));
+  const row = db.prepare("SELECT plan_tier FROM subscriptions WHERE org_id = ?").get(orgId) as
+    | { plan_tier: string | null }
+    | undefined;
+  if (!row) return false;
+  const until = new Date(Date.now() + d * 86_400_000).toISOString();
+  const nowIso = new Date().toISOString();
+  // If still on the trial tier, also push trial_ends_at so the read-path does not re-suspend.
+  if (row.plan_tier === "trial") {
+    db.prepare(
+      `UPDATE subscriptions SET status = 'past_due', grace_until = ?, trial_ends_at = ?, suspended_at = NULL, updated_at = ? WHERE org_id = ?`
+    ).run(until, until, nowIso, orgId);
+  } else {
+    db.prepare(
+      `UPDATE subscriptions SET status = 'past_due', grace_until = ?, suspended_at = NULL, updated_at = ? WHERE org_id = ?`
+    ).run(until, nowIso, orgId);
+  }
+  recordPlatformAdminAudit(actorEmail, `GRACE_GRANTED_${d}D`, orgId, `Payment grace granted until ${until}`);
+  return true;
+}
+
+/** Support action: clear a user's 2FA (e.g. lost device). Logged in the privileged audit. */
+export function adminResetUserTotp(userId: string, actorEmail: string): { ok: boolean; orgId: string | null; email: string | null } {
+  const db = getDb();
+  const user = db.prepare("SELECT email FROM users WHERE id = ?").get(userId) as { email: string } | undefined;
+  if (!user) return { ok: false, orgId: null, email: null };
+  disableUserTotp(userId);
+  const mem = db.prepare("SELECT org_id FROM memberships WHERE user_id = ? LIMIT 1").get(userId) as
+    | { org_id: string }
+    | undefined;
+  recordPlatformAdminAudit(actorEmail, "USER_2FA_RESET", mem?.org_id ?? null, `2FA disabled for ${user.email} (${userId})`);
+  return { ok: true, orgId: mem?.org_id ?? null, email: user.email };
+}
+
+/** Support action: force-mark a user's email verified (e.g. bounced verification). */
+export function adminForceVerifyEmail(userId: string, actorEmail: string): { ok: boolean; orgId: string | null; email: string | null } {
+  const db = getDb();
+  const user = db.prepare("SELECT email FROM users WHERE id = ?").get(userId) as { email: string } | undefined;
+  if (!user) return { ok: false, orgId: null, email: null };
+  db.prepare("UPDATE users SET email_verified = 1 WHERE id = ?").run(userId);
+  const mem = db.prepare("SELECT org_id FROM memberships WHERE user_id = ? LIMIT 1").get(userId) as
+    | { org_id: string }
+    | undefined;
+  recordPlatformAdminAudit(actorEmail, "USER_EMAIL_FORCE_VERIFIED", mem?.org_id ?? null, `Email force-verified for ${user.email} (${userId})`);
+  return { ok: true, orgId: mem?.org_id ?? null, email: user.email };
+}
+
+/** Platform health + configuration presence (booleans only — never secret values). */
+export function getPlatformSystemStats(): {
+  db: { organizations: number; users: number; invoices: number; incomingInvoices: number; subscriptions: number; webhookLogs: number; fileBytes: number | null; lastWebhookAt: string | null };
+  counts: { suspendedOrgs: number; trialingOrgs: number; pastDueOrgs: number; unverifiedUsers: number; twoFaUsers: number };
+} {
+  const db = getDb();
+  const n = (sql: string): number => Number((db.prepare(sql).get() as { c: number }).c);
+  let fileBytes: number | null = null;
+  try {
+    const dir = process.env.SQLITE_DATA_DIR || "";
+    if (dir) {
+      const p = path.join(dir, "norminvoice.sqlite");
+      if (fs.existsSync(p)) fileBytes = fs.statSync(p).size;
+    }
+  } catch {
+    fileBytes = null;
+  }
+  const lastWebhook = db.prepare("SELECT created_at FROM webhook_logs ORDER BY id DESC LIMIT 1").get() as
+    | { created_at: string }
+    | undefined;
+  return {
+    db: {
+      organizations: n("SELECT COUNT(*) as c FROM organizations"),
+      users: n("SELECT COUNT(*) as c FROM users"),
+      invoices: n("SELECT COUNT(*) as c FROM invoices"),
+      incomingInvoices: n("SELECT COUNT(*) as c FROM incoming_invoices"),
+      subscriptions: n("SELECT COUNT(*) as c FROM subscriptions"),
+      webhookLogs: n("SELECT COUNT(*) as c FROM webhook_logs"),
+      fileBytes,
+      lastWebhookAt: lastWebhook?.created_at ?? null,
+    },
+    counts: {
+      suspendedOrgs: n("SELECT COUNT(*) as c FROM organizations WHERE org_status = 'SUSPENDED'"),
+      trialingOrgs: n("SELECT COUNT(*) as c FROM subscriptions WHERE status = 'trialing'"),
+      pastDueOrgs: n("SELECT COUNT(*) as c FROM subscriptions WHERE status = 'past_due'"),
+      unverifiedUsers: n("SELECT COUNT(*) as c FROM users WHERE email_verified = 0"),
+      twoFaUsers: n("SELECT COUNT(*) as c FROM users WHERE totp_enabled = 1"),
+    },
+  };
+}
+
+// ============================================================================
 // Phase 7: Incoming Approvals, Recurring Billing, Automations, Reports & Search
 // ============================================================================
 
