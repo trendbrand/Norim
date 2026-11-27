@@ -544,10 +544,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <div className="border-b border-red-200 bg-red-50 px-4 py-3 sm:px-6 lg:px-8">
               <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3">
                 <p className="text-xs font-semibold text-red-800">
-                  Your workspace is paused — your trial ended or a payment is overdue. Your data is safe; choose a plan to restore access.
+                  {t.suspendedBanner}
                 </p>
                 <Link href="/settings?tab=billing" className="shrink-0 rounded-lg bg-red-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-red-700">
-                  Choose a plan →
+                  {t.suspendedCta}
                 </Link>
               </div>
             </div>
@@ -555,10 +555,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <div className="border-b border-amber-200 bg-amber-50 px-4 py-2.5 sm:px-6 lg:px-8">
               <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3">
                 <p className="text-xs font-semibold text-amber-900">
-                  Your trial ends in {sub.trialDaysRemaining} day{(sub.trialDaysRemaining ?? 0) === 1 ? "" : "s"}. Pick a plan to keep full access.
+                  {t.trialEndingBanner(sub.trialDaysRemaining ?? 0)}
                 </p>
                 <Link href="/settings?tab=billing" className="shrink-0 rounded-lg bg-accent-500 px-3 py-1.5 text-xs font-bold text-white hover:bg-accent-600">
-                  Choose your plan →
+                  {t.trialEndingCta}
                 </Link>
               </div>
             </div>

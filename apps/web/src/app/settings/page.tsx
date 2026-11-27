@@ -170,7 +170,7 @@ function SettingsInner() {
       setTwoFaBackup(null);
       setTwoFaCode("");
     } catch (e) {
-      setToast({ kind: "error", text: e instanceof Error ? e.message : "Setup failed" });
+      setToast({ kind: "error", text: e instanceof Error ? e.message : t.tTwoFaSetupFailed });
     } finally {
       setSaving(false);
     }
@@ -186,16 +186,16 @@ function SettingsInner() {
       setTwoFaSetup(null);
       setTwoFaCode("");
       await reload2fa();
-      setToast({ kind: "success", text: "Two-factor authentication enabled." });
+      setToast({ kind: "success", text: t.tTwoFaEnabled });
     } catch (e) {
-      setToast({ kind: "error", text: e instanceof Error ? e.message : "Invalid code — try again." });
+      setToast({ kind: "error", text: e instanceof Error ? e.message : t.tTwoFaBadCode });
     } finally {
       setSaving(false);
     }
   }
   async function disable2fa() {
     if (!twoFaPassword) {
-      setToast({ kind: "error", text: "Enter your account password to disable 2FA." });
+      setToast({ kind: "error", text: t.tTwoFaNeedPw });
       return;
     }
     setSaving(true);
@@ -207,9 +207,9 @@ function SettingsInner() {
       setTwoFaPassword("");
       setTwoFaBackup(null);
       await reload2fa();
-      setToast({ kind: "success", text: "Two-factor authentication disabled." });
+      setToast({ kind: "success", text: t.tTwoFaDisabled });
     } catch (e) {
-      setToast({ kind: "error", text: e instanceof Error ? e.message : "Could not disable 2FA." });
+      setToast({ kind: "error", text: e instanceof Error ? e.message : t.tTwoFaDisableFailed });
     } finally {
       setSaving(false);
     }
@@ -1094,11 +1094,11 @@ function SettingsInner() {
       {/* TAB 7: Security, GoBD Hash-Chain & GDPR */}
       {tab === "security" && (
         <div className="space-y-6">
-          <Card title="Two-Factor Authentication (2FA)" description="Add an authenticator-app code to your login for strong account protection.">
+          <Card title={t.twoFaTitle} description={t.twoFaDesc}>
             {twoFaBackup ? (
               <div className="space-y-3">
                 <p className="text-xs font-bold text-emerald-700">
-                  2FA is now enabled. Save these one-time backup codes somewhere safe — each works once if you lose your device.
+                  {t.twoFaEnabledSaveCodes}
                 </p>
                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
                   {twoFaBackup.map((c) => (
@@ -1106,48 +1106,48 @@ function SettingsInner() {
                   ))}
                 </div>
                 <button type="button" onClick={() => setTwoFaBackup(null)} className={btnSecondary}>
-                  I&apos;ve saved my backup codes
+                  {t.twoFaSavedCodes}
                 </button>
               </div>
             ) : twoFaSetup ? (
               <div className="space-y-3">
                 <p className="text-xs text-slate-600">
-                  1. Scan this QR in your authenticator app (Google Authenticator, Authy, 1Password…), or enter the key manually.
+                  {t.twoFaScanStep}
                 </p>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={twoFaSetup.qrDataUrl} alt="2FA QR code" width={176} height={176} className="rounded-lg border border-slate-200" />
                 <p className="text-[11px] text-slate-500">
-                  Manual key: <code className="font-mono font-semibold text-slate-800">{twoFaSetup.secret}</code>
+                  {t.twoFaManualKey} <code className="font-mono font-semibold text-slate-800">{twoFaSetup.secret}</code>
                 </p>
                 <label className={labelCls}>
-                  2. Enter the 6-digit code to confirm
+                  {t.twoFaEnterCodeStep}
                   <input value={twoFaCode} onChange={(e) => setTwoFaCode(e.target.value)} inputMode="numeric" placeholder="123456" className={`${inputCls} font-mono`} />
                 </label>
                 <div className="flex gap-2">
                   <button type="button" disabled={saving || twoFaCode.trim().length < 6} onClick={() => void confirm2fa()} className={btnPrimary}>
-                    <Lock className="h-4 w-4" /> Verify &amp; enable
+                    <Lock className="h-4 w-4" /> {t.twoFaVerifyEnable}
                   </button>
-                  <button type="button" onClick={() => { setTwoFaSetup(null); setTwoFaCode(""); }} className={btnSecondary}>Cancel</button>
+                  <button type="button" onClick={() => { setTwoFaSetup(null); setTwoFaCode(""); }} className={btnSecondary}>{t.twoFaCancel}</button>
                 </div>
               </div>
             ) : twoFa.enabled ? (
               <div className="space-y-3">
                 <p className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700">
-                  ✓ 2FA is ON · {twoFa.backupCount} backup codes left
+                  {t.twoFaOnBadge(twoFa.backupCount)}
                 </p>
                 <label className={labelCls}>
-                  Enter your account password to turn 2FA off
+                  {t.twoFaDisablePwLabel}
                   <input type="password" value={twoFaPassword} onChange={(e) => setTwoFaPassword(e.target.value)} className={inputCls} />
                 </label>
-                <button type="button" disabled={saving} onClick={() => void disable2fa()} className={btnDanger}>Disable 2FA</button>
+                <button type="button" disabled={saving} onClick={() => void disable2fa()} className={btnDanger}>{t.twoFaDisableBtn}</button>
               </div>
             ) : (
               <div className="space-y-3">
                 <p className="text-xs text-slate-600">
-                  2FA is currently <strong className="text-navy-900">off</strong>. When enabled, signing in also requires a one-time code from your phone.
+                  {t.twoFaOffText}
                 </p>
                 <button type="button" disabled={saving} onClick={() => void start2faSetup()} className={btnPrimary}>
-                  <Lock className="h-4 w-4" /> Enable 2FA
+                  <Lock className="h-4 w-4" /> {t.twoFaEnableBtn}
                 </button>
               </div>
             )}

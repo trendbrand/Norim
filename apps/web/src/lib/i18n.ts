@@ -1048,6 +1048,10 @@ export interface AppStrings {
   menuPlanBilling: string;
   menuSuperAdmin: string;
   planName: (tier: string) => string;
+  suspendedBanner: string;
+  suspendedCta: string;
+  trialEndingBanner: (days: number) => string;
+  trialEndingCta: string;
 }
 
 export const APP_STRINGS: Record<AppLocale, AppStrings> = {
@@ -1093,6 +1097,10 @@ export const APP_STRINGS: Record<AppLocale, AppStrings> = {
     menuPlanBilling: "Plan & Billing",
     menuSuperAdmin: "Super Admin Panel",
     planName: (tier) => (tier === "free" ? "Free" : tier.charAt(0).toUpperCase() + tier.slice(1)),
+    suspendedBanner: "Your workspace is paused — your trial ended or a payment is overdue. Your data is safe; choose a plan to restore access.",
+    suspendedCta: "Choose a plan →",
+    trialEndingBanner: (days) => `Your trial ends in ${days} day${days === 1 ? "" : "s"}. Pick a plan to keep full access.`,
+    trialEndingCta: "Choose your plan →",
   },
   de: {
     search: "Suchen…",
@@ -1116,7 +1124,7 @@ export const APP_STRINGS: Record<AppLocale, AppStrings> = {
     navSettings: "Einstellungen",
     navSuperAdmin: "Super-Admin",
     upgradeTo: "Upgrade auf",
-    upgradeBullets: ["150 E-Rechnungen / Monat", "Wiederkehrend & DATEV / FEC", "39 $/Monat · jederzeit kündbar"],
+    upgradeBullets: ["150 E-Rechnungen / Monat", "Wiederkehrend & DATEV / FEC", "29 €/Monat · jederzeit kündbar"],
     upgradeNow: "Jetzt upgraden",
     planSuffix: "Tarif",
     finalizedThisMonth: "Finalisierte E-Rechnungen diesen Monat",
@@ -1136,6 +1144,10 @@ export const APP_STRINGS: Record<AppLocale, AppStrings> = {
     menuPlanBilling: "Tarif & Abrechnung",
     menuSuperAdmin: "Super-Admin-Panel",
     planName: (tier) => (tier === "free" ? "Free" : tier.charAt(0).toUpperCase() + tier.slice(1)),
+    suspendedBanner: "Ihr Workspace ist pausiert — Ihre Testphase ist abgelaufen oder eine Zahlung ist überfällig. Ihre Daten sind sicher; wählen Sie einen Tarif, um den Zugriff wiederherzustellen.",
+    suspendedCta: "Tarif wählen →",
+    trialEndingBanner: (days) => `Ihre Testphase endet in ${days} Tag${days === 1 ? "" : "en"}. Wählen Sie einen Tarif, um den vollen Zugriff zu behalten.`,
+    trialEndingCta: "Tarif wählen →",
   },
   fr: {
     search: "Rechercher…",
@@ -1159,7 +1171,7 @@ export const APP_STRINGS: Record<AppLocale, AppStrings> = {
     navSettings: "Paramètres",
     navSuperAdmin: "Super Admin",
     upgradeTo: "Passer à",
-    upgradeBullets: ["150 factures / mois", "Récurrent & DATEV / FEC", "39 $/mois · annulable à tout moment"],
+    upgradeBullets: ["150 factures / mois", "Récurrent & DATEV / FEC", "29 €/mois · annulable à tout moment"],
     upgradeNow: "Mettre à niveau",
     planSuffix: "offre",
     finalizedThisMonth: "Factures finalisées ce mois-ci",
@@ -1179,6 +1191,10 @@ export const APP_STRINGS: Record<AppLocale, AppStrings> = {
     menuPlanBilling: "Offre & facturation",
     menuSuperAdmin: "Panneau Super Admin",
     planName: (tier) => (tier === "free" ? "Free" : tier.charAt(0).toUpperCase() + tier.slice(1)),
+    suspendedBanner: "Votre espace est suspendu — votre essai est terminé ou un paiement est en retard. Vos données sont en sécurité ; choisissez une offre pour rétablir l'accès.",
+    suspendedCta: "Choisir une offre →",
+    trialEndingBanner: (days) => `Votre essai se termine dans ${days} jour${days === 1 ? "" : "s"}. Choisissez une offre pour conserver un accès complet.`,
+    trialEndingCta: "Choisir votre offre →",
   },
 };
 
@@ -3272,6 +3288,27 @@ export interface SettingsStrings {
   thRef: string;
   thActor: string;
   thHash: string;
+  // 2FA
+  twoFaTitle: string;
+  twoFaDesc: string;
+  twoFaEnabledSaveCodes: string;
+  twoFaSavedCodes: string;
+  twoFaScanStep: string;
+  twoFaManualKey: string;
+  twoFaEnterCodeStep: string;
+  twoFaVerifyEnable: string;
+  twoFaCancel: string;
+  twoFaOnBadge: (n: number) => string;
+  twoFaDisablePwLabel: string;
+  twoFaDisableBtn: string;
+  twoFaOffText: string;
+  twoFaEnableBtn: string;
+  tTwoFaEnabled: string;
+  tTwoFaDisabled: string;
+  tTwoFaNeedPw: string;
+  tTwoFaDisableFailed: string;
+  tTwoFaSetupFailed: string;
+  tTwoFaBadCode: string;
   // toasts
   tSaved: string;
   tSaveFailed: string;
@@ -3452,6 +3489,26 @@ export const SETTINGS_STRINGS: Record<AppLocale, SettingsStrings> = {
     thRef: "Ref",
     thActor: "Actor",
     thHash: "SHA-256 Event Hash",
+    twoFaTitle: "Two-Factor Authentication (2FA)",
+    twoFaDesc: "Add an authenticator-app code to your login for strong account protection.",
+    twoFaEnabledSaveCodes: "2FA is now enabled. Save these one-time backup codes somewhere safe — each works once if you lose your device.",
+    twoFaSavedCodes: "I've saved my backup codes",
+    twoFaScanStep: "1. Scan this QR in your authenticator app (Google Authenticator, Authy, 1Password…), or enter the key manually.",
+    twoFaManualKey: "Manual key:",
+    twoFaEnterCodeStep: "2. Enter the 6-digit code to confirm",
+    twoFaVerifyEnable: "Verify & enable",
+    twoFaCancel: "Cancel",
+    twoFaOnBadge: (n) => `✓ 2FA is ON · ${n} backup codes left`,
+    twoFaDisablePwLabel: "Enter your account password to turn 2FA off",
+    twoFaDisableBtn: "Disable 2FA",
+    twoFaOffText: "2FA is currently off. When enabled, signing in also requires a one-time code from your phone.",
+    twoFaEnableBtn: "Enable 2FA",
+    tTwoFaEnabled: "Two-factor authentication enabled.",
+    tTwoFaDisabled: "Two-factor authentication disabled.",
+    tTwoFaNeedPw: "Enter your account password to disable 2FA.",
+    tTwoFaDisableFailed: "Could not disable 2FA.",
+    tTwoFaSetupFailed: "Setup failed",
+    tTwoFaBadCode: "Invalid code — try again.",
     tSaved: "Settings saved and logged in GoBD audit trail.",
     tSaveFailed: "Save failed",
     tLoadFailed: "Failed to load settings",
@@ -3629,6 +3686,26 @@ export const SETTINGS_STRINGS: Record<AppLocale, SettingsStrings> = {
     thRef: "Ref.",
     thActor: "Akteur",
     thHash: "SHA-256-Ereignis-Hash",
+    twoFaTitle: "Zwei-Faktor-Authentifizierung (2FA)",
+    twoFaDesc: "Fügen Sie Ihrem Login einen Authenticator-App-Code für einen starken Kontoschutz hinzu.",
+    twoFaEnabledSaveCodes: "2FA ist jetzt aktiviert. Bewahren Sie diese einmaligen Backup-Codes sicher auf — jeder funktioniert einmal, falls Sie Ihr Gerät verlieren.",
+    twoFaSavedCodes: "Ich habe meine Backup-Codes gespeichert",
+    twoFaScanStep: "1. Scannen Sie diesen QR-Code in Ihrer Authenticator-App (Google Authenticator, Authy, 1Password…) oder geben Sie den Schlüssel manuell ein.",
+    twoFaManualKey: "Manueller Schlüssel:",
+    twoFaEnterCodeStep: "2. Geben Sie zur Bestätigung den 6-stelligen Code ein",
+    twoFaVerifyEnable: "Prüfen & aktivieren",
+    twoFaCancel: "Abbrechen",
+    twoFaOnBadge: (n) => `✓ 2FA ist AN · ${n} Backup-Codes übrig`,
+    twoFaDisablePwLabel: "Geben Sie Ihr Konto-Passwort ein, um 2FA zu deaktivieren",
+    twoFaDisableBtn: "2FA deaktivieren",
+    twoFaOffText: "2FA ist derzeit deaktiviert. Wenn aktiviert, ist bei der Anmeldung zusätzlich ein Einmalcode von Ihrem Telefon erforderlich.",
+    twoFaEnableBtn: "2FA aktivieren",
+    tTwoFaEnabled: "Zwei-Faktor-Authentifizierung aktiviert.",
+    tTwoFaDisabled: "Zwei-Faktor-Authentifizierung deaktiviert.",
+    tTwoFaNeedPw: "Geben Sie Ihr Konto-Passwort ein, um 2FA zu deaktivieren.",
+    tTwoFaDisableFailed: "2FA konnte nicht deaktiviert werden.",
+    tTwoFaSetupFailed: "Einrichtung fehlgeschlagen",
+    tTwoFaBadCode: "Ungültiger Code — bitte erneut versuchen.",
     tSaved: "Einstellungen gespeichert und im GoBD-Audit-Trail protokolliert.",
     tSaveFailed: "Speichern fehlgeschlagen",
     tLoadFailed: "Einstellungen konnten nicht geladen werden",
@@ -3806,6 +3883,26 @@ export const SETTINGS_STRINGS: Record<AppLocale, SettingsStrings> = {
     thRef: "Réf.",
     thActor: "Acteur",
     thHash: "Hachage d'événement SHA-256",
+    twoFaTitle: "Authentification à deux facteurs (2FA)",
+    twoFaDesc: "Ajoutez un code d'application d'authentification à votre connexion pour une protection renforcée du compte.",
+    twoFaEnabledSaveCodes: "La 2FA est maintenant activée. Conservez ces codes de secours à usage unique en lieu sûr — chacun fonctionne une fois si vous perdez votre appareil.",
+    twoFaSavedCodes: "J'ai enregistré mes codes de secours",
+    twoFaScanStep: "1. Scannez ce QR code dans votre application d'authentification (Google Authenticator, Authy, 1Password…) ou saisissez la clé manuellement.",
+    twoFaManualKey: "Clé manuelle :",
+    twoFaEnterCodeStep: "2. Saisissez le code à 6 chiffres pour confirmer",
+    twoFaVerifyEnable: "Vérifier & activer",
+    twoFaCancel: "Annuler",
+    twoFaOnBadge: (n) => `✓ 2FA ACTIVÉE · ${n} codes de secours restants`,
+    twoFaDisablePwLabel: "Saisissez le mot de passe de votre compte pour désactiver la 2FA",
+    twoFaDisableBtn: "Désactiver la 2FA",
+    twoFaOffText: "La 2FA est actuellement désactivée. Une fois activée, la connexion nécessite également un code à usage unique depuis votre téléphone.",
+    twoFaEnableBtn: "Activer la 2FA",
+    tTwoFaEnabled: "Authentification à deux facteurs activée.",
+    tTwoFaDisabled: "Authentification à deux facteurs désactivée.",
+    tTwoFaNeedPw: "Saisissez le mot de passe de votre compte pour désactiver la 2FA.",
+    tTwoFaDisableFailed: "Impossible de désactiver la 2FA.",
+    tTwoFaSetupFailed: "Échec de la configuration",
+    tTwoFaBadCode: "Code invalide — réessayez.",
     tSaved: "Paramètres enregistrés et consignés dans la piste d'audit GoBD.",
     tSaveFailed: "Échec de l'enregistrement",
     tLoadFailed: "Échec du chargement des paramètres",
