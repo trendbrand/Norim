@@ -18,6 +18,8 @@ import {
   Sparkles,
 } from "lucide-react";
 import { BrandLogo } from "@/components/BrandLogo";
+import { useLocale } from "@/components/LocaleProvider";
+import { AUTH_STRINGS } from "@/lib/i18n";
 
 function safeNext(next: string | null): string | null {
   if (!next) return null;
@@ -25,16 +27,15 @@ function safeNext(next: string | null): string | null {
   return next;
 }
 
-const VALUE_PILLARS = [
-  { icon: FileText, title: "Create & Send Electronic Invoices", sub: "EN 16931, ZUGFeRD 2.3, Factur-X & XRechnung" },
-  { icon: Layers, title: "Manage Invoices & Payments", sub: "Outgoing billing, supplier inbox & AR tracking" },
-  { icon: ShieldCheck, title: "Stay Compliant with EU Requirements", sub: "Pre-send validation & GoBD SHA-256 audit logs" },
-  { icon: BarChart3, title: "Track Reports & Business Insights", sub: "Real-time trends, VAT breakdowns & DATEV/FEC" },
-];
+// Icon order matches AUTH_STRINGS.pillars order (translatable text lives in i18n).
+const PILLAR_ICONS = [FileText, Layers, ShieldCheck, BarChart3];
+const COUNTRY_ORDER = ["DE", "BE", "FR", "PL", "IT", "ES", "NL", "AT", "GB"];
 
 function LoginInner() {
   const router = useRouter();
   const params = useSearchParams();
+  const { locale } = useLocale();
+  const t = AUTH_STRINGS[locale];
   const nextPath = safeNext(params.get("next"));
   const initialMode = params.get("mode") === "register" ? "register" : "login";
   const initialPlan = params.get("plan") === "free" ? "free" : "trial";
@@ -63,7 +64,7 @@ function LoginInner() {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (mode === "register" && !acceptTerms) {
-      setError("Please accept the Terms of Service and acknowledge the Privacy Policy to continue.");
+      setError(t.errAcceptTerms);
       return;
     }
     setLoading(true);
@@ -88,10 +89,10 @@ function LoginInner() {
         setError(data.error || null);
         return;
       }
-      if (!res.ok) throw new Error(data.error || "Authentication failed");
+      if (!res.ok) throw new Error(data.error || t.errAuthFailed);
       redirectAfterAuth(Boolean(data.onboardingCompleted));
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Authentication error");
+      setError(err instanceof Error ? err.message : t.errAuthError);
     } finally {
       setLoading(false);
     }
@@ -107,10 +108,10 @@ function LoginInner() {
         body: JSON.stringify({ demo: true }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Demo login failed");
+      if (!res.ok) throw new Error(data.error || t.errDemoFailed);
       redirectAfterAuth(true);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Demo login failed");
+      setError(err instanceof Error ? err.message : t.errDemoFailed);
     } finally {
       setLoading(false);
     }
@@ -137,16 +138,15 @@ function LoginInner() {
           <div>
             <BrandLogo variant="dark" />
             <h1 className="mt-7 text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
-              Welcome to NormInvoice
+              {t.heroTitle}
             </h1>
             <p className="mt-3 text-sm leading-relaxed text-navy-200">
-              Create, send, receive, and manage electronic invoices with a simple, compliant, and modern European
-              platform.
+              {t.heroSub}
             </p>
 
             <ul className="mt-8 space-y-4">
-              {VALUE_PILLARS.map((p) => {
-                const Icon = p.icon;
+              {t.pillars.map((p, i) => {
+                const Icon = PILLAR_ICONS[i] ?? FileText;
                 return (
                   <li key={p.title} className="flex items-start gap-3.5">
                     <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-accent-500/40 bg-navy-800 text-accent-500">
@@ -165,12 +165,12 @@ function LoginInner() {
           <div className="mt-8 pt-6 border-t border-navy-800">
             <div className="inline-flex items-center gap-2 rounded-full border border-accent-500/60 bg-navy-800/80 px-4 py-2 text-xs font-bold text-white">
               <Gift className="h-4 w-4 text-accent-500" />
-              <span>Free plan available</span>
+              <span>{t.freePlanAvailable}</span>
               <span className="text-accent-400">·</span>
-              <span className="text-accent-400">15-day free trial</span>
+              <span className="text-accent-400">{t.trial15}</span>
             </div>
             <p className="mt-3 text-[11px] text-navy-300">
-              Every organization workspace is strictly isolated. No credit card is required to start your 15-day trial.
+              {t.isolationNote}
             </p>
           </div>
         </div>
@@ -191,21 +191,21 @@ function LoginInner() {
                   mode === m ? "bg-accent-500 text-white shadow-sm" : "text-navy-800 hover:text-navy-950"
                 }`}
               >
-                {m === "login" ? "Log in" : "Sign up"}
+                {m === "login" ? t.tabLogin : t.tabSignup}
               </button>
             ))}
           </div>
 
           <div className="mt-6 text-center">
             <h2 className="text-2xl font-extrabold tracking-tight text-navy-900">
-              {mode === "login" ? "Log in to NormInvoice" : "Create your workspace"}
+              {mode === "login" ? t.headingLogin : t.headingRegister}
             </h2>
             <p className="mt-1 text-xs text-slate-500">
               {nextPath
-                ? "Please sign in to continue to your requested workspace page."
+                ? t.subNext
                 : mode === "login"
-                  ? "Access your invoices, compliance reports, and business workspace."
-                  : "Starts immediately with a real 15-day free trial — no credit card needed."}
+                  ? t.subLogin
+                  : t.subRegister}
             </p>
           </div>
 
@@ -214,47 +214,43 @@ function LoginInner() {
               <>
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <label className="block text-xs font-bold text-navy-800">
-                    Full name
+                    {t.fullName}
                     <input
                       required
                       autoComplete="name"
                       value={fullName}
                       onChange={(e) => setFullName(e.target.value)}
-                      placeholder="Anna Schmidt"
+                      placeholder={t.fullNamePlaceholder}
                       className={input}
                     />
                   </label>
                   <label className="block text-xs font-bold text-navy-800">
-                    Company name
+                    {t.companyName}
                     <input
                       required
                       autoComplete="organization"
                       value={orgName}
                       onChange={(e) => setOrgName(e.target.value)}
-                      placeholder="Schmidt GmbH"
+                      placeholder={t.companyNamePlaceholder}
                       className={input}
                     />
                   </label>
                 </div>
                 <label className="block text-xs font-bold text-navy-800">
-                  Primary country
+                  {t.primaryCountry}
                   <select value={countryCode} onChange={(e) => setCountryCode(e.target.value)} className={input}>
-                    <option value="DE">Germany (ZUGFeRD / XRechnung)</option>
-                    <option value="BE">Belgium (Peppol BIS 3.0)</option>
-                    <option value="FR">France (Factur-X 1.07)</option>
-                    <option value="PL">Poland (KSeF)</option>
-                    <option value="IT">Italy (FatturaPA)</option>
-                    <option value="ES">Spain</option>
-                    <option value="NL">Netherlands</option>
-                    <option value="AT">Austria</option>
-                    <option value="GB">United Kingdom</option>
+                    {COUNTRY_ORDER.map((code) => (
+                      <option key={code} value={code}>
+                        {t.countryLabels[code] ?? code}
+                      </option>
+                    ))}
                   </select>
                 </label>
               </>
             )}
 
             <label className="block text-xs font-bold text-navy-800">
-              Email address
+              {t.emailLabel}
               <div className="relative mt-1">
                 <Mail className="pointer-events-none absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
                 <input
@@ -263,14 +259,14 @@ function LoginInner() {
                   autoComplete="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="Enter your work email"
+                  placeholder={t.emailPlaceholder}
                   className={`${input} mt-0 pl-10`}
                 />
               </div>
             </label>
 
             <label className="block text-xs font-bold text-navy-800">
-              Password
+              {t.passwordLabel}
               <div className="relative mt-1">
                 <Lock className="pointer-events-none absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
                 <input
@@ -280,12 +276,12 @@ function LoginInner() {
                   autoComplete={mode === "login" ? "current-password" : "new-password"}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder={mode === "register" ? "Min. 8 chars (letters + numbers)" : "Enter your password"}
+                  placeholder={mode === "register" ? t.passwordPlaceholderRegister : t.passwordPlaceholderLogin}
                   className={`${input} mt-0 pl-10 pr-10`}
                 />
                 <button
                   type="button"
-                  aria-label={showPw ? "Hide password" : "Show password"}
+                  aria-label={showPw ? t.hidePassword : t.showPassword}
                   onClick={() => setShowPw((v) => !v)}
                   className="absolute right-3 top-2.5 rounded-lg p-1 text-slate-400 hover:text-navy-900"
                 >
@@ -303,10 +299,10 @@ function LoginInner() {
                     onChange={(e) => setRememberMe(e.target.checked)}
                     className="h-3.5 w-3.5 accent-accent-500"
                   />
-                  Remember me
+                  {t.rememberMe}
                 </label>
                 <Link href="/forgot-password" className="font-bold text-accent-600 hover:text-accent-700 hover:underline">
-                  Forgot password?
+                  {t.forgotPassword}
                 </Link>
               </div>
             ) : (
@@ -319,10 +315,10 @@ function LoginInner() {
                     className="mt-0.5 h-3.5 w-3.5 accent-accent-500"
                   />
                   <span>
-                    I agree to the{" "}
-                    <Link href="/terms" className="font-bold text-navy-900 underline">Terms of Service</Link>, acknowledge the{" "}
-                    <Link href="/privacy" className="font-bold text-navy-900 underline">Privacy Policy</Link>, and accept the{" "}
-                    <Link href="/dpa" className="font-bold text-navy-900 underline">DPA</Link>.
+                    {t.termsPre}
+                    <Link href="/terms" className="font-bold text-navy-900 underline">{t.termsTos}</Link>{t.termsMid1}
+                    <Link href="/privacy" className="font-bold text-navy-900 underline">{t.termsPrivacy}</Link>{t.termsMid2}
+                    <Link href="/dpa" className="font-bold text-navy-900 underline">{t.termsDpa}</Link>{t.termsPost}
                   </span>
                 </label>
                 <label className="flex items-start gap-2">
@@ -332,14 +328,14 @@ function LoginInner() {
                     onChange={(e) => setMarketingOptIn(e.target.checked)}
                     className="mt-0.5 h-3.5 w-3.5 accent-accent-500"
                   />
-                  <span>Optional: Send me product updates and European e-invoicing compliance news.</span>
+                  <span>{t.marketingOptIn}</span>
                 </label>
               </div>
             )}
 
             {mode === "login" && twoFactor && (
               <label className="block text-xs font-bold text-navy-800">
-                Two-factor code
+                {t.twoFactorCode}
                 <div className="relative mt-1">
                   <ShieldCheck className="pointer-events-none absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
                   <input
@@ -348,12 +344,12 @@ function LoginInner() {
                     autoComplete="one-time-code"
                     value={totpCode}
                     onChange={(e) => setTotpCode(e.target.value)}
-                    placeholder="6-digit code or backup code"
+                    placeholder={t.twoFactorPlaceholder}
                     className={`${input} mt-0 pl-10`}
                   />
                 </div>
                 <p className="mt-1 font-medium text-slate-500">
-                  Enter the code from your authenticator app, or a one-time backup code.
+                  {t.twoFactorHint}
                 </p>
               </label>
             )}
@@ -369,7 +365,7 @@ function LoginInner() {
               disabled={loading}
               className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-accent-500 px-4 py-3 text-sm font-extrabold text-white shadow-sm transition hover:bg-accent-600 active:scale-[0.99] disabled:opacity-50"
             >
-              {loading ? "Please wait…" : mode === "login" ? (twoFactor ? "Verify & log in" : "Log in") : "Create Account"}
+              {loading ? t.btnWait : mode === "login" ? (twoFactor ? t.btnVerifyLogin : t.btnLogin) : t.btnCreate}
               {!loading && <ArrowRight className="h-4 w-4" />}
             </button>
           </form>
@@ -377,13 +373,13 @@ function LoginInner() {
           {/* Trial / Free Plan Pill */}
           <div className="mt-5 flex items-center justify-center gap-2 rounded-xl bg-accent-50 px-4 py-2.5 text-xs font-bold text-navy-900">
             <Crown className="h-4 w-4 text-accent-500" />
-            <span>Free plan available · 15-day free trial</span>
+            <span>{t.freePlanPill}</span>
           </div>
 
           <p className="mt-4 text-center text-xs text-slate-600">
             {mode === "login" ? (
               <>
-                New to NormInvoice?{" "}
+                {t.newHere}{" "}
                 <button
                   type="button"
                   onClick={() => {
@@ -392,12 +388,12 @@ function LoginInner() {
                   }}
                   className="font-extrabold text-accent-600 underline hover:text-accent-700"
                 >
-                  Create an account
+                  {t.createAccount}
                 </button>
               </>
             ) : (
               <>
-                Already have an account?{" "}
+                {t.haveAccount}{" "}
                 <button
                   type="button"
                   onClick={() => {
@@ -406,7 +402,7 @@ function LoginInner() {
                   }}
                   className="font-extrabold text-accent-600 underline hover:text-accent-700"
                 >
-                  Log in
+                  {t.logInSwitch}
                 </button>
               </>
             )}
@@ -421,10 +417,10 @@ function LoginInner() {
               className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-navy-200 bg-canvas px-4 py-2.5 text-xs font-bold text-navy-900 transition hover:bg-navy-50"
             >
               <Sparkles className="h-4 w-4 text-accent-500" />
-              Explore Demo Workspace (Sample Data)
+              {t.demoBtn}
             </button>
             <p className="mt-1.5 text-center text-[11px] text-slate-400">
-              Separate sample organization. Your registered company workspace is always 100% private.
+              {t.demoNote}
             </p>
           </div>
         </div>
@@ -433,9 +429,16 @@ function LoginInner() {
   );
 }
 
+function AuthFallback() {
+  const { locale } = useLocale();
+  return (
+    <div className="py-20 text-center text-sm text-slate-500">{AUTH_STRINGS[locale].loadingAuth}</div>
+  );
+}
+
 export default function LoginPage() {
   return (
-    <Suspense fallback={<div className="py-20 text-center text-sm text-slate-500">Loading authentication…</div>}>
+    <Suspense fallback={<AuthFallback />}>
       <LoginInner />
     </Suspense>
   );

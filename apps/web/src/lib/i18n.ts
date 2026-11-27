@@ -4796,3 +4796,281 @@ export const FAQ_STRINGS: Record<AppLocale, FaqStrings> = {
     ctaTitle: "Vous avez encore une question précise ?", ctaDesc: "Notre équipe se fera un plaisir de clarifier la prise en charge des pays, les intégrations ou les conditions entreprise.", ctaBtn: "Nous contacter →",
   },
 };
+
+// ── Login / Sign-up (auth) page translations ──
+export interface AuthStrings {
+  pillars: { title: string; sub: string }[];
+  heroTitle: string;
+  heroSub: string;
+  freePlanAvailable: string;
+  trial15: string;
+  isolationNote: string;
+  tabLogin: string;
+  tabSignup: string;
+  headingLogin: string;
+  headingRegister: string;
+  subNext: string;
+  subLogin: string;
+  subRegister: string;
+  fullName: string;
+  fullNamePlaceholder: string;
+  companyName: string;
+  companyNamePlaceholder: string;
+  primaryCountry: string;
+  countryLabels: Record<string, string>;
+  emailLabel: string;
+  emailPlaceholder: string;
+  passwordLabel: string;
+  passwordPlaceholderRegister: string;
+  passwordPlaceholderLogin: string;
+  showPassword: string;
+  hidePassword: string;
+  rememberMe: string;
+  forgotPassword: string;
+  termsPre: string;
+  termsTos: string;
+  termsMid1: string;
+  termsPrivacy: string;
+  termsMid2: string;
+  termsDpa: string;
+  termsPost: string;
+  marketingOptIn: string;
+  twoFactorCode: string;
+  twoFactorPlaceholder: string;
+  twoFactorHint: string;
+  btnWait: string;
+  btnVerifyLogin: string;
+  btnLogin: string;
+  btnCreate: string;
+  freePlanPill: string;
+  newHere: string;
+  createAccount: string;
+  haveAccount: string;
+  logInSwitch: string;
+  demoBtn: string;
+  demoNote: string;
+  loadingAuth: string;
+  errAcceptTerms: string;
+  errAuthFailed: string;
+  errAuthError: string;
+  errDemoFailed: string;
+}
+
+export const AUTH_STRINGS: Record<AppLocale, AuthStrings> = {
+  en: {
+    pillars: [
+      { title: "Create & Send Electronic Invoices", sub: "EN 16931, ZUGFeRD 2.3, Factur-X & XRechnung" },
+      { title: "Manage Invoices & Payments", sub: "Outgoing billing, supplier inbox & AR tracking" },
+      { title: "Stay Compliant with EU Requirements", sub: "Pre-send validation & GoBD SHA-256 audit logs" },
+      { title: "Track Reports & Business Insights", sub: "Real-time trends, VAT breakdowns & DATEV/FEC" },
+    ],
+    heroTitle: "Welcome to NormInvoice",
+    heroSub: "Create, send, receive, and manage electronic invoices with a simple, compliant, and modern European platform.",
+    freePlanAvailable: "Free plan available",
+    trial15: "15-day free trial",
+    isolationNote: "Every organization workspace is strictly isolated. No credit card is required to start your 15-day trial.",
+    tabLogin: "Log in",
+    tabSignup: "Sign up",
+    headingLogin: "Log in to NormInvoice",
+    headingRegister: "Create your workspace",
+    subNext: "Please sign in to continue to your requested workspace page.",
+    subLogin: "Access your invoices, compliance reports, and business workspace.",
+    subRegister: "Starts immediately with a real 15-day free trial — no credit card needed.",
+    fullName: "Full name",
+    fullNamePlaceholder: "Anna Schmidt",
+    companyName: "Company name",
+    companyNamePlaceholder: "Schmidt GmbH",
+    primaryCountry: "Primary country",
+    countryLabels: {
+      DE: "Germany (ZUGFeRD / XRechnung)",
+      BE: "Belgium (Peppol BIS 3.0)",
+      FR: "France (Factur-X 1.07)",
+      PL: "Poland (KSeF)",
+      IT: "Italy (FatturaPA)",
+      ES: "Spain",
+      NL: "Netherlands",
+      AT: "Austria",
+      GB: "United Kingdom",
+    },
+    emailLabel: "Email address",
+    emailPlaceholder: "Enter your work email",
+    passwordLabel: "Password",
+    passwordPlaceholderRegister: "Min. 8 chars (letters + numbers)",
+    passwordPlaceholderLogin: "Enter your password",
+    showPassword: "Show password",
+    hidePassword: "Hide password",
+    rememberMe: "Remember me",
+    forgotPassword: "Forgot password?",
+    termsPre: "I agree to the ",
+    termsTos: "Terms of Service",
+    termsMid1: ", acknowledge the ",
+    termsPrivacy: "Privacy Policy",
+    termsMid2: ", and accept the ",
+    termsDpa: "DPA",
+    termsPost: ".",
+    marketingOptIn: "Optional: Send me product updates and European e-invoicing compliance news.",
+    twoFactorCode: "Two-factor code",
+    twoFactorPlaceholder: "6-digit code or backup code",
+    twoFactorHint: "Enter the code from your authenticator app, or a one-time backup code.",
+    btnWait: "Please wait…",
+    btnVerifyLogin: "Verify & log in",
+    btnLogin: "Log in",
+    btnCreate: "Create Account",
+    freePlanPill: "Free plan available · 15-day free trial",
+    newHere: "New to NormInvoice?",
+    createAccount: "Create an account",
+    haveAccount: "Already have an account?",
+    logInSwitch: "Log in",
+    demoBtn: "Explore Demo Workspace (Sample Data)",
+    demoNote: "Separate sample organization. Your registered company workspace is always 100% private.",
+    loadingAuth: "Loading authentication…",
+    errAcceptTerms: "Please accept the Terms of Service and acknowledge the Privacy Policy to continue.",
+    errAuthFailed: "Authentication failed",
+    errAuthError: "Authentication error",
+    errDemoFailed: "Demo login failed",
+  },
+  de: {
+    pillars: [
+      { title: "E-Rechnungen erstellen & versenden", sub: "EN 16931, ZUGFeRD 2.3, Factur-X & XRechnung" },
+      { title: "Rechnungen & Zahlungen verwalten", sub: "Ausgangsrechnungen, Lieferanten-Eingang & Forderungen" },
+      { title: "EU-Vorgaben einhalten", sub: "Validierung vor dem Versand & GoBD-SHA-256-Audit-Logs" },
+      { title: "Berichte & Geschäftskennzahlen verfolgen", sub: "Echtzeit-Trends, USt.-Aufschlüsselung & DATEV/FEC" },
+    ],
+    heroTitle: "Willkommen bei NormInvoice",
+    heroSub: "Erstellen, versenden, empfangen und verwalten Sie E-Rechnungen mit einer einfachen, konformen und modernen europäischen Plattform.",
+    freePlanAvailable: "Kostenloser Tarif verfügbar",
+    trial15: "15 Tage kostenlos testen",
+    isolationNote: "Jeder Organisations-Workspace ist strikt isoliert. Für den Start Ihrer 15-tägigen Testphase ist keine Kreditkarte erforderlich.",
+    tabLogin: "Anmelden",
+    tabSignup: "Registrieren",
+    headingLogin: "Bei NormInvoice anmelden",
+    headingRegister: "Ihren Workspace erstellen",
+    subNext: "Bitte melden Sie sich an, um zur gewünschten Workspace-Seite fortzufahren.",
+    subLogin: "Greifen Sie auf Ihre Rechnungen, Compliance-Berichte und Ihren Geschäfts-Workspace zu.",
+    subRegister: "Startet sofort mit einer echten 15-tägigen kostenlosen Testphase — keine Kreditkarte nötig.",
+    fullName: "Vollständiger Name",
+    fullNamePlaceholder: "Anna Schmidt",
+    companyName: "Firmenname",
+    companyNamePlaceholder: "Schmidt GmbH",
+    primaryCountry: "Hauptland",
+    countryLabels: {
+      DE: "Deutschland (ZUGFeRD / XRechnung)",
+      BE: "Belgien (Peppol BIS 3.0)",
+      FR: "Frankreich (Factur-X 1.07)",
+      PL: "Polen (KSeF)",
+      IT: "Italien (FatturaPA)",
+      ES: "Spanien",
+      NL: "Niederlande",
+      AT: "Österreich",
+      GB: "Vereinigtes Königreich",
+    },
+    emailLabel: "E-Mail-Adresse",
+    emailPlaceholder: "Geschäftliche E-Mail eingeben",
+    passwordLabel: "Passwort",
+    passwordPlaceholderRegister: "Mind. 8 Zeichen (Buchstaben + Zahlen)",
+    passwordPlaceholderLogin: "Passwort eingeben",
+    showPassword: "Passwort anzeigen",
+    hidePassword: "Passwort verbergen",
+    rememberMe: "Angemeldet bleiben",
+    forgotPassword: "Passwort vergessen?",
+    termsPre: "Ich stimme den ",
+    termsTos: "Nutzungsbedingungen",
+    termsMid1: " zu, erkenne die ",
+    termsPrivacy: "Datenschutzerklärung",
+    termsMid2: " an und akzeptiere den ",
+    termsDpa: "AVV",
+    termsPost: ".",
+    marketingOptIn: "Optional: Senden Sie mir Produkt-Updates und Neuigkeiten zur europäischen E-Rechnungs-Compliance.",
+    twoFactorCode: "Zwei-Faktor-Code",
+    twoFactorPlaceholder: "6-stelliger Code oder Backup-Code",
+    twoFactorHint: "Geben Sie den Code aus Ihrer Authenticator-App oder einen einmaligen Backup-Code ein.",
+    btnWait: "Bitte warten…",
+    btnVerifyLogin: "Prüfen & anmelden",
+    btnLogin: "Anmelden",
+    btnCreate: "Konto erstellen",
+    freePlanPill: "Kostenloser Tarif · 15 Tage kostenlos testen",
+    newHere: "Neu bei NormInvoice?",
+    createAccount: "Konto erstellen",
+    haveAccount: "Sie haben bereits ein Konto?",
+    logInSwitch: "Anmelden",
+    demoBtn: "Demo-Workspace erkunden (Beispieldaten)",
+    demoNote: "Separate Beispielorganisation. Ihr registrierter Firmen-Workspace bleibt stets 100 % privat.",
+    loadingAuth: "Authentifizierung wird geladen…",
+    errAcceptTerms: "Bitte akzeptieren Sie die Nutzungsbedingungen und bestätigen Sie die Datenschutzerklärung, um fortzufahren.",
+    errAuthFailed: "Authentifizierung fehlgeschlagen",
+    errAuthError: "Authentifizierungsfehler",
+    errDemoFailed: "Demo-Anmeldung fehlgeschlagen",
+  },
+  fr: {
+    pillars: [
+      { title: "Créer & envoyer des factures électroniques", sub: "EN 16931, ZUGFeRD 2.3, Factur-X & XRechnung" },
+      { title: "Gérer les factures & paiements", sub: "Facturation sortante, boîte fournisseurs & suivi des créances" },
+      { title: "Rester conforme aux exigences de l'UE", sub: "Validation avant envoi & journaux d'audit GoBD SHA-256" },
+      { title: "Suivre rapports & indicateurs d'activité", sub: "Tendances en temps réel, ventilation TVA & DATEV/FEC" },
+    ],
+    heroTitle: "Bienvenue sur NormInvoice",
+    heroSub: "Créez, envoyez, recevez et gérez vos factures électroniques avec une plateforme européenne simple, conforme et moderne.",
+    freePlanAvailable: "Offre gratuite disponible",
+    trial15: "Essai gratuit de 15 jours",
+    isolationNote: "Chaque espace d'organisation est strictement isolé. Aucune carte bancaire n'est requise pour démarrer votre essai de 15 jours.",
+    tabLogin: "Se connecter",
+    tabSignup: "S'inscrire",
+    headingLogin: "Se connecter à NormInvoice",
+    headingRegister: "Créez votre espace de travail",
+    subNext: "Veuillez vous connecter pour continuer vers la page demandée.",
+    subLogin: "Accédez à vos factures, rapports de conformité et espace de travail.",
+    subRegister: "Démarre immédiatement avec un vrai essai gratuit de 15 jours — sans carte bancaire.",
+    fullName: "Nom complet",
+    fullNamePlaceholder: "Anna Schmidt",
+    companyName: "Nom de l'entreprise",
+    companyNamePlaceholder: "Schmidt GmbH",
+    primaryCountry: "Pays principal",
+    countryLabels: {
+      DE: "Allemagne (ZUGFeRD / XRechnung)",
+      BE: "Belgique (Peppol BIS 3.0)",
+      FR: "France (Factur-X 1.07)",
+      PL: "Pologne (KSeF)",
+      IT: "Italie (FatturaPA)",
+      ES: "Espagne",
+      NL: "Pays-Bas",
+      AT: "Autriche",
+      GB: "Royaume-Uni",
+    },
+    emailLabel: "Adresse e-mail",
+    emailPlaceholder: "Saisissez votre e-mail professionnel",
+    passwordLabel: "Mot de passe",
+    passwordPlaceholderRegister: "Min. 8 caractères (lettres + chiffres)",
+    passwordPlaceholderLogin: "Saisissez votre mot de passe",
+    showPassword: "Afficher le mot de passe",
+    hidePassword: "Masquer le mot de passe",
+    rememberMe: "Se souvenir de moi",
+    forgotPassword: "Mot de passe oublié ?",
+    termsPre: "J'accepte les ",
+    termsTos: "Conditions de service",
+    termsMid1: ", je reconnais la ",
+    termsPrivacy: "Politique de confidentialité",
+    termsMid2: " et j'accepte le ",
+    termsDpa: "DPA",
+    termsPost: ".",
+    marketingOptIn: "Facultatif : envoyez-moi les mises à jour produit et l'actualité de la conformité à la facturation électronique européenne.",
+    twoFactorCode: "Code à deux facteurs",
+    twoFactorPlaceholder: "Code à 6 chiffres ou code de secours",
+    twoFactorHint: "Saisissez le code de votre application d'authentification ou un code de secours à usage unique.",
+    btnWait: "Veuillez patienter…",
+    btnVerifyLogin: "Vérifier & se connecter",
+    btnLogin: "Se connecter",
+    btnCreate: "Créer un compte",
+    freePlanPill: "Offre gratuite · essai gratuit de 15 jours",
+    newHere: "Nouveau sur NormInvoice ?",
+    createAccount: "Créer un compte",
+    haveAccount: "Vous avez déjà un compte ?",
+    logInSwitch: "Se connecter",
+    demoBtn: "Explorer l'espace démo (données d'exemple)",
+    demoNote: "Organisation d'exemple distincte. Votre espace d'entreprise enregistré reste toujours 100 % privé.",
+    loadingAuth: "Chargement de l'authentification…",
+    errAcceptTerms: "Veuillez accepter les Conditions de service et reconnaître la Politique de confidentialité pour continuer.",
+    errAuthFailed: "Échec de l'authentification",
+    errAuthError: "Erreur d'authentification",
+    errDemoFailed: "Échec de la connexion démo",
+  },
+};
