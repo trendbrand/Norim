@@ -24,6 +24,8 @@ import {
   inputCls,
   labelCls,
 } from "@/components/ui";
+import { useLocale } from "@/components/LocaleProvider";
+import { ACCOUNTANT_STRINGS } from "@/lib/i18n";
 
 interface Delegation {
   id: string;
@@ -72,6 +74,8 @@ interface ClientReview {
 }
 
 export default function AccountantWorkspacePage() {
+  const { locale } = useLocale();
+  const t = ACCOUNTANT_STRINGS[locale];
   const [granted, setGranted] = useState<Delegation[]>([]);
   const [clients, setClients] = useState<DelegatedClient[]>([]);
   const [loading, setLoading] = useState(true);
@@ -93,7 +97,7 @@ export default function AccountantWorkspacePage() {
       const data = await apiJson<{ review: ClientReview }>(`/api/v1/accountant/clients/${orgId}/review`);
       setReview(data.review);
     } catch (err) {
-      setToast({ kind: "error", text: err instanceof Error ? err.message : "Could not open client review" });
+      setToast({ kind: "error", text: err instanceof Error ? err.message : t.toastReviewFailed });
     } finally {
       setReviewLoading(null);
     }
@@ -127,27 +131,27 @@ export default function AccountantWorkspacePage() {
       });
       setEmail("");
       setName("");
-      setToast({ kind: "success", text: "Time-bounded accountant delegation granted and logged in GoBD audit chain." });
+      setToast({ kind: "success", text: t.toastGranted });
       await load();
     } catch (err) {
-      setToast({ kind: "error", text: err instanceof Error ? err.message : "Failed to grant delegation" });
+      setToast({ kind: "error", text: err instanceof Error ? err.message : t.toastGrantFailed });
     } finally {
       setSaving(false);
     }
   }
 
   async function revoke(id: string) {
-    if (!confirm("Revoke this external accountant's access immediately?")) return;
+    if (!confirm(t.confirmRevoke)) return;
     await apiJson(`/api/v1/accountant/delegations?id=${encodeURIComponent(id)}`, { method: "DELETE" });
-    setToast({ kind: "success", text: "Delegation revoked." });
+    setToast({ kind: "success", text: t.toastRevoked });
     await load();
   }
 
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Accountant & Tax Advisor Workspace"
-        subtitle="Manage time-bounded, revocable Steuerberater / Expert-comptable delegations with explicit consent scopes and multi-client visibility."
+        title={t.title}
+        subtitle={t.subtitle}
       />
 
       {toast && <Alert kind={toast.kind}>{toast.text}</Alert>}
@@ -155,17 +159,17 @@ export default function AccountantWorkspacePage() {
       <Card
         title={
           <span className="flex items-center gap-2">
-            <Briefcase className="h-4 w-4 text-brand-600" /> Client Companies Delegated to Me ({clients.length})
+            <Briefcase className="h-4 w-4 text-brand-600" /> {t.clientsTitle(clients.length)}
           </span>
         }
-        description="Shows only client organizations that granted your email active, non-expired consent."
+        description={t.clientsDesc}
       >
         {loading ? (
-          <div className="py-8 text-center text-sm text-slate-400">Loading delegations…</div>
+          <div className="py-8 text-center text-sm text-slate-400">{t.loadingDelegations}</div>
         ) : clients.length === 0 ? (
           <EmptyState
-            title="No external client delegations assigned to your account"
-            text="When a client company grants your email delegated access, their live compliance readiness, VAT totals, and GoBD chain status will appear here."
+            title={t.emptyTitle}
+            text={t.emptyText}
           />
         ) : (
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -175,29 +179,29 @@ export default function AccountantWorkspacePage() {
                   <div>
                     <p className="text-sm font-bold text-slate-900">{c.orgName}</p>
                     <p className="font-mono text-[11px] text-slate-500">
-                      {c.countryCode} {c.vatId ? `· ${c.vatId}` : ""} · Scope: {c.scope}
+                      {c.countryCode} {c.vatId ? `· ${c.vatId}` : ""} · {t.scopeWord} {c.scope}
                     </p>
                   </div>
                   <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800">
-                    <ShieldCheck className="h-3 w-3" /> {c.gobdVerified ? "GoBD OK" : "Check"}
+                    <ShieldCheck className="h-3 w-3" /> {c.gobdVerified ? t.gobdOk : t.gobdCheck}
                   </span>
                 </div>
                 <div className="mt-3 grid grid-cols-3 gap-2 rounded-lg bg-white p-2.5 text-center">
                   <div>
-                    <p className="text-[10px] text-slate-400">Invoiced</p>
+                    <p className="text-[10px] text-slate-400">{t.statInvoiced}</p>
                     <p className="font-mono font-bold text-slate-900">{formatMoney(c.totalInvoiced)}</p>
                   </div>
                   <div>
-                    <p className="text-[10px] text-slate-400">Open</p>
+                    <p className="text-[10px] text-slate-400">{t.statOpen}</p>
                     <p className="font-mono font-bold text-amber-700">{formatMoney(c.totalOutstanding)}</p>
                   </div>
                   <div>
-                    <p className="text-[10px] text-slate-400">1st-Pass Valid</p>
+                    <p className="text-[10px] text-slate-400">{t.statFirstPass}</p>
                     <p className="font-mono font-bold text-emerald-700">{c.firstPassRate}%</p>
                   </div>
                 </div>
                 <p className="mt-2 text-[11px] text-slate-500">
-                  {c.outgoingCount} outgoing · {c.incomingCount} incoming · Consent valid until {c.expiresAt}
+                  {t.clientMeta(c.outgoingCount, c.incomingCount, c.expiresAt)}
                 </p>
                 <button
                   type="button"
@@ -210,7 +214,7 @@ export default function AccountantWorkspacePage() {
                   ) : (
                     <ArrowRight className="h-3.5 w-3.5" />
                   )}
-                  Open review queue
+                  {t.openReview}
                 </button>
               </div>
             ))}
@@ -219,31 +223,31 @@ export default function AccountantWorkspacePage() {
       </Card>
 
       <Card
-        title="Grant Delegated Access to Your Tax Advisor"
-        description="Your accountant can review compliance & download DATEV/FEC without owning your workspace. Revoke anytime."
+        title={t.grantTitle}
+        description={t.grantDesc}
       >
         <form onSubmit={grant} className="grid grid-cols-1 gap-3 sm:grid-cols-5 sm:items-end">
           <label className={labelCls}>
-            Accountant Email *
+            {t.fAccountantEmail}
             <input type="email" required className={inputCls} value={email} onChange={(e) => setEmail(e.target.value)} placeholder="steuerberater@kanzlei.de" />
           </label>
           <label className={labelCls}>
-            Firm / Advisor Name
+            {t.fFirmName}
             <input className={inputCls} value={name} onChange={(e) => setName(e.target.value)} placeholder="Kanzlei Weber & Partner" />
           </label>
           <label className={labelCls}>
-            Permission Scope
+            {t.fScope}
             <select className={inputCls} value={scope} onChange={(e) => setScope(e.target.value as any)}>
-              <option value="READ_EXPORT">Read & DATEV/FEC Export</option>
-              <option value="FULL_BOOKKEEPING">Full Bookkeeping & Approvals</option>
+              <option value="READ_EXPORT">{t.scopeReadExport}</option>
+              <option value="FULL_BOOKKEEPING">{t.scopeFull}</option>
             </select>
           </label>
           <label className={labelCls}>
-            Consent Validity (Days)
+            {t.fValidityDays}
             <input type="number" min={1} max={1095} className={`${inputCls} font-mono`} value={expiresDays} onChange={(e) => setExpiresDays(Number(e.target.value) || 365)} />
           </label>
           <button type="submit" disabled={saving} className={btnPrimary}>
-            {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <UserPlus className="h-4 w-4" />} Grant Access
+            {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <UserPlus className="h-4 w-4" />} {t.grantBtn}
           </button>
         </form>
 
@@ -252,11 +256,11 @@ export default function AccountantWorkspacePage() {
             <table className="min-w-full divide-y divide-slate-200 text-xs">
               <thead className="bg-slate-50 uppercase text-slate-500">
                 <tr>
-                  <th className="px-4 py-2.5 text-left font-semibold">Advisor</th>
-                  <th className="px-4 py-2.5 text-left font-semibold">Scope</th>
-                  <th className="px-4 py-2.5 text-left font-semibold">Expires</th>
-                  <th className="px-4 py-2.5 text-left font-semibold">Status</th>
-                  <th className="px-4 py-2.5 text-right font-semibold">Action</th>
+                  <th className="px-4 py-2.5 text-left font-semibold">{t.thAdvisor}</th>
+                  <th className="px-4 py-2.5 text-left font-semibold">{t.thScope}</th>
+                  <th className="px-4 py-2.5 text-left font-semibold">{t.thExpires}</th>
+                  <th className="px-4 py-2.5 text-left font-semibold">{t.thStatus}</th>
+                  <th className="px-4 py-2.5 text-right font-semibold">{t.thAction}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -270,17 +274,17 @@ export default function AccountantWorkspacePage() {
                     <td className="px-4 py-2.5 font-mono">{d.expiresAt}</td>
                     <td className="px-4 py-2.5">
                       {d.revokedAt ? (
-                        <span className="rounded-full bg-red-100 px-2 py-0.5 text-[10px] font-bold text-red-700">Revoked</span>
+                        <span className="rounded-full bg-red-100 px-2 py-0.5 text-[10px] font-bold text-red-700">{t.statusRevoked}</span>
                       ) : (
                         <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800">
-                          <CheckCircle2 className="h-3 w-3" /> Active
+                          <CheckCircle2 className="h-3 w-3" /> {t.statusActive}
                         </span>
                       )}
                     </td>
                     <td className="px-4 py-2.5 text-right">
                       {!d.revokedAt && (
                         <button type="button" onClick={() => void revoke(d.id)} className="inline-flex items-center gap-1 text-xs font-bold text-red-600 hover:underline">
-                          <Trash2 className="h-3.5 w-3.5" /> Revoke
+                          <Trash2 className="h-3.5 w-3.5" /> {t.revokeBtn}
                         </button>
                       )}
                     </td>
@@ -297,11 +301,11 @@ export default function AccountantWorkspacePage() {
           <div className="max-h-[85vh] w-full max-w-3xl overflow-y-auto rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-start justify-between">
               <div>
-                <h3 className="text-base font-extrabold text-slate-900">Review queue · {review.orgName}</h3>
+                <h3 className="text-base font-extrabold text-slate-900">{t.reviewQueueLabel} · {review.orgName}</h3>
                 <p className="text-xs text-slate-500">
-                  Scope: {review.scope} · Consent until {review.expiresAt} ·{" "}
+                  {t.scopeWord} {review.scope} · {t.consentUntil} {review.expiresAt} ·{" "}
                   <span className={review.gobdVerified ? "text-emerald-700" : "text-amber-700"}>
-                    GoBD chain {review.gobdVerified ? "verified" : "needs check"}
+                    {t.gobdChainWord} {review.gobdVerified ? t.gobdVerifiedWord : t.gobdNeedsCheck}
                   </span>
                 </p>
               </div>
@@ -311,24 +315,24 @@ export default function AccountantWorkspacePage() {
             </div>
 
             <p className="mt-3 rounded-lg bg-slate-50 px-3 py-2 text-[11px] text-slate-500">
-              Read-only, consent-scoped view. This access was recorded in {review.orgName}&apos;s audit chain.
+              {t.readOnlyNote(review.orgName)}
             </p>
 
             {review.outgoing.length === 0 && review.incoming.length === 0 ? (
               <div className="mt-6 flex flex-col items-center gap-2 py-8 text-center">
                 <CheckCircle2 className="h-8 w-8 text-emerald-500" />
-                <p className="text-sm font-bold text-slate-900">All clear — nothing needs attention.</p>
-                <p className="text-xs text-slate-500">No blocked, overdue, duplicate or unapproved documents.</p>
+                <p className="text-sm font-bold text-slate-900">{t.allClear}</p>
+                <p className="text-xs text-slate-500">{t.allClearSub}</p>
               </div>
             ) : (
               <div className="mt-4 space-y-5">
                 <ReviewSection
-                  title="Outgoing invoices needing attention"
+                  title={t.outgoingSection}
                   icon={<AlertTriangle className="h-4 w-4 text-amber-600" />}
                   items={review.outgoing}
                 />
                 <ReviewSection
-                  title="Incoming supplier invoices needing attention"
+                  title={t.incomingSection}
                   icon={<Inbox className="h-4 w-4 text-brand-600" />}
                   items={review.incoming}
                 />

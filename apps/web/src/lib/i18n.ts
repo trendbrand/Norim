@@ -6170,3 +6170,204 @@ export const BATCH_STRINGS: Record<AppLocale, BatchStrings> = {
     failed: "Échec",
   },
 };
+
+// ── Accountant / tax-advisor workspace page ──
+export interface AccountantStrings {
+  title: string;
+  subtitle: string;
+  toastReviewFailed: string;
+  toastGranted: string;
+  toastGrantFailed: string;
+  confirmRevoke: string;
+  toastRevoked: string;
+  clientsTitle: (n: number) => string;
+  clientsDesc: string;
+  loadingDelegations: string;
+  emptyTitle: string;
+  emptyText: string;
+  scopeWord: string;
+  gobdOk: string;
+  gobdCheck: string;
+  statInvoiced: string;
+  statOpen: string;
+  statFirstPass: string;
+  clientMeta: (out: number, inc: number, until: string) => string;
+  openReview: string;
+  grantTitle: string;
+  grantDesc: string;
+  fAccountantEmail: string;
+  fFirmName: string;
+  fScope: string;
+  scopeReadExport: string;
+  scopeFull: string;
+  fValidityDays: string;
+  grantBtn: string;
+  thAdvisor: string;
+  thScope: string;
+  thExpires: string;
+  thStatus: string;
+  thAction: string;
+  statusRevoked: string;
+  statusActive: string;
+  revokeBtn: string;
+  reviewQueueLabel: string;
+  consentUntil: string;
+  gobdChainWord: string;
+  gobdVerifiedWord: string;
+  gobdNeedsCheck: string;
+  readOnlyNote: (name: string) => string;
+  allClear: string;
+  allClearSub: string;
+  outgoingSection: string;
+  incomingSection: string;
+}
+
+export const ACCOUNTANT_STRINGS: Record<AppLocale, AccountantStrings> = {
+  en: {
+    title: "Accountant & Tax Advisor Workspace",
+    subtitle: "Manage time-bounded, revocable Steuerberater / Expert-comptable delegations with explicit consent scopes and multi-client visibility.",
+    toastReviewFailed: "Could not open client review",
+    toastGranted: "Time-bounded accountant delegation granted and logged in GoBD audit chain.",
+    toastGrantFailed: "Failed to grant delegation",
+    confirmRevoke: "Revoke this external accountant's access immediately?",
+    toastRevoked: "Delegation revoked.",
+    clientsTitle: (n) => `Client Companies Delegated to Me (${n})`,
+    clientsDesc: "Shows only client organizations that granted your email active, non-expired consent.",
+    loadingDelegations: "Loading delegations…",
+    emptyTitle: "No external client delegations assigned to your account",
+    emptyText: "When a client company grants your email delegated access, their live compliance readiness, VAT totals, and GoBD chain status will appear here.",
+    scopeWord: "Scope:",
+    gobdOk: "GoBD OK",
+    gobdCheck: "Check",
+    statInvoiced: "Invoiced",
+    statOpen: "Open",
+    statFirstPass: "1st-Pass Valid",
+    clientMeta: (out, inc, until) => `${out} outgoing · ${inc} incoming · Consent valid until ${until}`,
+    openReview: "Open review queue",
+    grantTitle: "Grant Delegated Access to Your Tax Advisor",
+    grantDesc: "Your accountant can review compliance & download DATEV/FEC without owning your workspace. Revoke anytime.",
+    fAccountantEmail: "Accountant Email *",
+    fFirmName: "Firm / Advisor Name",
+    fScope: "Permission Scope",
+    scopeReadExport: "Read & DATEV/FEC Export",
+    scopeFull: "Full Bookkeeping & Approvals",
+    fValidityDays: "Consent Validity (Days)",
+    grantBtn: "Grant Access",
+    thAdvisor: "Advisor",
+    thScope: "Scope",
+    thExpires: "Expires",
+    thStatus: "Status",
+    thAction: "Action",
+    statusRevoked: "Revoked",
+    statusActive: "Active",
+    revokeBtn: "Revoke",
+    reviewQueueLabel: "Review queue",
+    consentUntil: "Consent until",
+    gobdChainWord: "GoBD chain",
+    gobdVerifiedWord: "verified",
+    gobdNeedsCheck: "needs check",
+    readOnlyNote: (name) => `Read-only, consent-scoped view. This access was recorded in ${name}'s audit chain.`,
+    allClear: "All clear — nothing needs attention.",
+    allClearSub: "No blocked, overdue, duplicate or unapproved documents.",
+    outgoingSection: "Outgoing invoices needing attention",
+    incomingSection: "Incoming supplier invoices needing attention",
+  },
+  de: {
+    title: "Steuerberater-Arbeitsbereich",
+    subtitle: "Verwalten Sie zeitlich begrenzte, widerrufbare Steuerberater-/Expert-comptable-Delegationen mit expliziten Einwilligungsbereichen und Mehrmandanten-Übersicht.",
+    toastReviewFailed: "Mandantenprüfung konnte nicht geöffnet werden",
+    toastGranted: "Zeitlich begrenzte Steuerberater-Delegation erteilt und in der GoBD-Audit-Kette protokolliert.",
+    toastGrantFailed: "Delegation konnte nicht erteilt werden",
+    confirmRevoke: "Zugriff dieses externen Steuerberaters sofort widerrufen?",
+    toastRevoked: "Delegation widerrufen.",
+    clientsTitle: (n) => `Mir delegierte Mandanten (${n})`,
+    clientsDesc: "Zeigt nur Mandantenorganisationen, die Ihrer E-Mail eine aktive, nicht abgelaufene Einwilligung erteilt haben.",
+    loadingDelegations: "Delegationen werden geladen…",
+    emptyTitle: "Ihrem Konto sind keine externen Mandantendelegationen zugewiesen",
+    emptyText: "Sobald ein Mandant Ihrer E-Mail delegierten Zugriff gewährt, erscheinen hier dessen Live-Compliance-Bereitschaft, USt.-Summen und GoBD-Kettenstatus.",
+    scopeWord: "Bereich:",
+    gobdOk: "GoBD OK",
+    gobdCheck: "Prüfen",
+    statInvoiced: "Fakturiert",
+    statOpen: "Offen",
+    statFirstPass: "Gültig (1. Lauf)",
+    clientMeta: (out, inc, until) => `${out} ausgehend · ${inc} eingehend · Einwilligung gültig bis ${until}`,
+    openReview: "Prüf-Warteschlange öffnen",
+    grantTitle: "Delegierten Zugriff für Ihren Steuerberater gewähren",
+    grantDesc: "Ihr Steuerberater kann die Compliance prüfen & DATEV/FEC herunterladen, ohne Ihren Workspace zu besitzen. Jederzeit widerrufbar.",
+    fAccountantEmail: "Steuerberater-E-Mail *",
+    fFirmName: "Kanzlei- / Beratername",
+    fScope: "Berechtigungsbereich",
+    scopeReadExport: "Lesen & DATEV/FEC-Export",
+    scopeFull: "Vollständige Buchhaltung & Freigaben",
+    fValidityDays: "Einwilligungsdauer (Tage)",
+    grantBtn: "Zugriff gewähren",
+    thAdvisor: "Berater",
+    thScope: "Bereich",
+    thExpires: "Läuft ab",
+    thStatus: "Status",
+    thAction: "Aktion",
+    statusRevoked: "Widerrufen",
+    statusActive: "Aktiv",
+    revokeBtn: "Widerrufen",
+    reviewQueueLabel: "Prüf-Warteschlange",
+    consentUntil: "Einwilligung bis",
+    gobdChainWord: "GoBD-Kette",
+    gobdVerifiedWord: "verifiziert",
+    gobdNeedsCheck: "muss geprüft werden",
+    readOnlyNote: (name) => `Schreibgeschützte, einwilligungsbeschränkte Ansicht. Dieser Zugriff wurde in der Audit-Kette von ${name} erfasst.`,
+    allClear: "Alles erledigt — nichts erfordert Aufmerksamkeit.",
+    allClearSub: "Keine blockierten, überfälligen, doppelten oder nicht freigegebenen Belege.",
+    outgoingSection: "Ausgangsrechnungen, die Aufmerksamkeit erfordern",
+    incomingSection: "Eingehende Lieferantenrechnungen, die Aufmerksamkeit erfordern",
+  },
+  fr: {
+    title: "Espace comptable & expert-comptable",
+    subtitle: "Gérez des délégations Steuerberater / expert-comptable limitées dans le temps et révocables, avec des portées de consentement explicites et une visibilité multi-clients.",
+    toastReviewFailed: "Impossible d'ouvrir la revue du client",
+    toastGranted: "Délégation comptable limitée dans le temps accordée et journalisée dans la chaîne d'audit GoBD.",
+    toastGrantFailed: "Échec de l'octroi de la délégation",
+    confirmRevoke: "Révoquer immédiatement l'accès de ce comptable externe ?",
+    toastRevoked: "Délégation révoquée.",
+    clientsTitle: (n) => `Entreprises clientes déléguées à moi (${n})`,
+    clientsDesc: "N'affiche que les organisations clientes ayant accordé à votre e-mail un consentement actif et non expiré.",
+    loadingDelegations: "Chargement des délégations…",
+    emptyTitle: "Aucune délégation client externe attribuée à votre compte",
+    emptyText: "Lorsqu'une entreprise cliente accorde un accès délégué à votre e-mail, son état de conformité en direct, ses totaux de TVA et l'état de sa chaîne GoBD apparaîtront ici.",
+    scopeWord: "Portée :",
+    gobdOk: "GoBD OK",
+    gobdCheck: "Vérifier",
+    statInvoiced: "Facturé",
+    statOpen: "En cours",
+    statFirstPass: "Valide (1er passage)",
+    clientMeta: (out, inc, until) => `${out} sortantes · ${inc} entrantes · Consentement valable jusqu'au ${until}`,
+    openReview: "Ouvrir la file de revue",
+    grantTitle: "Accorder un accès délégué à votre expert-comptable",
+    grantDesc: "Votre comptable peut vérifier la conformité & télécharger DATEV/FEC sans posséder votre espace. Révocable à tout moment.",
+    fAccountantEmail: "E-mail du comptable *",
+    fFirmName: "Nom du cabinet / conseiller",
+    fScope: "Portée des autorisations",
+    scopeReadExport: "Lecture & export DATEV/FEC",
+    scopeFull: "Comptabilité complète & approbations",
+    fValidityDays: "Durée du consentement (jours)",
+    grantBtn: "Accorder l'accès",
+    thAdvisor: "Conseiller",
+    thScope: "Portée",
+    thExpires: "Expire",
+    thStatus: "Statut",
+    thAction: "Action",
+    statusRevoked: "Révoquée",
+    statusActive: "Active",
+    revokeBtn: "Révoquer",
+    reviewQueueLabel: "File de revue",
+    consentUntil: "Consentement jusqu'au",
+    gobdChainWord: "Chaîne GoBD",
+    gobdVerifiedWord: "vérifiée",
+    gobdNeedsCheck: "à vérifier",
+    readOnlyNote: (name) => `Vue en lecture seule, limitée au consentement. Cet accès a été enregistré dans la chaîne d'audit de ${name}.`,
+    allClear: "Tout est en ordre — rien ne nécessite d'attention.",
+    allClearSub: "Aucun document bloqué, en retard, en double ou non approuvé.",
+    outgoingSection: "Factures sortantes nécessitant une attention",
+    incomingSection: "Factures fournisseurs entrantes nécessitant une attention",
+  },
+};
