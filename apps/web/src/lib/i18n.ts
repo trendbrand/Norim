@@ -5376,3 +5376,245 @@ export const ONBOARDING_STRINGS: Record<AppLocale, OnboardingStrings> = {
     saveError: "Enregistrement impossible",
   },
 };
+
+// ── Reports / analytics page ──
+export interface ReportsStrings {
+  loading: string;
+  title: string;
+  subtitle: string;
+  exportCsv: string;
+  exportJson: string;
+  datevFec: string;
+  kpiInvoiced: string;
+  kpiInvoicedSub: (n: number) => string;
+  kpiCollected: string;
+  kpiCollectedSub: string;
+  kpiOutstanding: string;
+  kpiOutstandingSub: string;
+  kpiCompliance: string;
+  kpiComplianceSub: (n: number) => string;
+  ageingTitle: string;
+  ageingDesc: string;
+  ageCurrent: string;
+  age1to30: string;
+  age31to60: string;
+  age60plus: string;
+  payablesLine: (unpaid: string, count: number, pending: number) => string;
+  byCountryTitle: string;
+  noInvoices: string;
+  invoiceCount: (n: number) => string;
+  vatTitle: string;
+  noVat: string;
+  thCategory: string;
+  thRate: string;
+  thNet: string;
+  thVat: string;
+}
+
+export const REPORTS_STRINGS: Record<AppLocale, ReportsStrings> = {
+  en: {
+    loading: "Computing real-time financial & compliance analytics…",
+    title: "Financial, Receivables Ageing & VAT Analytics",
+    subtitle: "100% live metrics computed directly from your organization's GoBD-archived invoices and incoming payables.",
+    exportCsv: "Export CSV",
+    exportJson: "Export JSON",
+    datevFec: "DATEV / FEC",
+    kpiInvoiced: "Total Invoiced (Valid)",
+    kpiInvoicedSub: (n) => `${n} finalized docs`,
+    kpiCollected: "Collected (Paid)",
+    kpiCollectedSub: "Settled invoices",
+    kpiOutstanding: "Outstanding Receivables",
+    kpiOutstandingSub: "Awaiting payment",
+    kpiCompliance: "First-Pass Compliance Rate",
+    kpiComplianceSub: (n) => `${n}% delivered to buyers`,
+    ageingTitle: "Receivables Overdue Ageing",
+    ageingDesc: "Unpaid outgoing invoices grouped by days past due date (BT-9).",
+    ageCurrent: "Current / Not Due",
+    age1to30: "1–30 Days Overdue",
+    age31to60: "31–60 Days Overdue",
+    age60plus: "60+ Days Overdue",
+    payablesLine: (unpaid, count, pending) => `${unpaid} unpaid across ${count} archived supplier document(s) (${pending} pending approval).`,
+    byCountryTitle: "Revenue & Volume by Buyer Country",
+    noInvoices: "No finalized invoices yet.",
+    invoiceCount: (n) => `${n} invoice(s)`,
+    vatTitle: "VAT Breakdown Summary (UStVA / Steuerberater Overview)",
+    noVat: "No VAT breakdown data yet.",
+    thCategory: "EN 16931 Category",
+    thRate: "Rate",
+    thNet: "Net Base (BT-116)",
+    thVat: "VAT Amount (BT-117)",
+  },
+  de: {
+    loading: "Finanz- & Compliance-Analysen werden in Echtzeit berechnet…",
+    title: "Finanzen, Forderungsalterung & USt.-Analysen",
+    subtitle: "100 % Live-Kennzahlen, direkt aus den GoBD-archivierten Rechnungen und Eingangsverbindlichkeiten Ihrer Organisation berechnet.",
+    exportCsv: "CSV exportieren",
+    exportJson: "JSON exportieren",
+    datevFec: "DATEV / FEC",
+    kpiInvoiced: "Gesamt fakturiert (gültig)",
+    kpiInvoicedSub: (n) => `${n} finalisierte Belege`,
+    kpiCollected: "Vereinnahmt (bezahlt)",
+    kpiCollectedSub: "Beglichene Rechnungen",
+    kpiOutstanding: "Offene Forderungen",
+    kpiOutstandingSub: "Warten auf Zahlung",
+    kpiCompliance: "Konformitätsquote beim ersten Durchlauf",
+    kpiComplianceSub: (n) => `${n}% an Käufer zugestellt`,
+    ageingTitle: "Alterung überfälliger Forderungen",
+    ageingDesc: "Unbezahlte Ausgangsrechnungen, gruppiert nach Tagen über Fälligkeit (BT-9).",
+    ageCurrent: "Aktuell / nicht fällig",
+    age1to30: "1–30 Tage überfällig",
+    age31to60: "31–60 Tage überfällig",
+    age60plus: "60+ Tage überfällig",
+    payablesLine: (unpaid, count, pending) => `${unpaid} unbezahlt über ${count} archivierte Lieferantenbelege (${pending} zur Freigabe ausstehend).`,
+    byCountryTitle: "Umsatz & Volumen nach Käuferland",
+    noInvoices: "Noch keine finalisierten Rechnungen.",
+    invoiceCount: (n) => `${n} Rechnung(en)`,
+    vatTitle: "USt.-Aufschlüsselung (UStVA / Steuerberater-Übersicht)",
+    noVat: "Noch keine USt.-Aufschlüsselungsdaten.",
+    thCategory: "EN-16931-Kategorie",
+    thRate: "Satz",
+    thNet: "Nettobasis (BT-116)",
+    thVat: "USt.-Betrag (BT-117)",
+  },
+  fr: {
+    loading: "Calcul des analyses financières & de conformité en temps réel…",
+    title: "Analyses financières, âge des créances & TVA",
+    subtitle: "Indicateurs 100 % en direct, calculés directement à partir des factures archivées GoBD et des dettes fournisseurs de votre organisation.",
+    exportCsv: "Exporter CSV",
+    exportJson: "Exporter JSON",
+    datevFec: "DATEV / FEC",
+    kpiInvoiced: "Total facturé (valide)",
+    kpiInvoicedSub: (n) => `${n} documents finalisés`,
+    kpiCollected: "Encaissé (payé)",
+    kpiCollectedSub: "Factures réglées",
+    kpiOutstanding: "Créances en attente",
+    kpiOutstandingSub: "En attente de paiement",
+    kpiCompliance: "Taux de conformité au premier passage",
+    kpiComplianceSub: (n) => `${n}% livrés aux acheteurs`,
+    ageingTitle: "Âge des créances échues",
+    ageingDesc: "Factures sortantes impayées regroupées par jours de retard (BT-9).",
+    ageCurrent: "À jour / non échu",
+    age1to30: "1–30 jours de retard",
+    age31to60: "31–60 jours de retard",
+    age60plus: "60+ jours de retard",
+    payablesLine: (unpaid, count, pending) => `${unpaid} impayés sur ${count} document(s) fournisseur archivé(s) (${pending} en attente d'approbation).`,
+    byCountryTitle: "Chiffre d'affaires & volume par pays acheteur",
+    noInvoices: "Aucune facture finalisée pour le moment.",
+    invoiceCount: (n) => `${n} facture(s)`,
+    vatTitle: "Récapitulatif TVA (UStVA / vue comptable)",
+    noVat: "Aucune donnée de ventilation TVA pour le moment.",
+    thCategory: "Catégorie EN 16931",
+    thRate: "Taux",
+    thNet: "Base nette (BT-116)",
+    thVat: "Montant TVA (BT-117)",
+  },
+};
+
+// ── Exports / GoBD audit center ──
+export interface ExportsStrings {
+  title: string;
+  subtitle: string;
+  chainVerified: (n: number) => string;
+  chainBroken: (id: number | null) => string;
+  downloadVerfahren: string;
+  paramsTitle: string;
+  paramsDesc: string;
+  fromDate: string;
+  toDate: string;
+  chartOfAccounts: string;
+  beraternummer: string;
+  mandantennummer: string;
+  archiveTitle: string;
+  archiveDesc: string;
+  archiveBtn: string;
+  datevTitle: string;
+  datevDesc: string;
+  datevBtn: (skr: string) => string;
+  fecTitle: string;
+  fecDesc: string;
+  fecBtn: string;
+  gobdTitle: string;
+  gobdDesc: string;
+  gobdBtn: string;
+}
+
+export const EXPORTS_STRINGS: Record<AppLocale, ExportsStrings> = {
+  en: {
+    title: "Accountant Exports & GoBD Audit Center",
+    subtitle: "Generate tax-advisor-ready German DATEV EXTF, French DGFiP FEC, complete PDF+XML archive bundles, and GoBD procedural documentation.",
+    chainVerified: (n) => `GoBD SHA-256 Audit Hash-Chain VERIFIED (${n} tamper-evident events in your organization)`,
+    chainBroken: (id) => `Hash-chain mismatch detected at event #${id}`,
+    downloadVerfahren: "Download Verfahrensdokumentation",
+    paramsTitle: "Export Period & Accounting Parameters",
+    paramsDesc: "All exports below are strictly scoped to your organization and exclude DRAFT invoices.",
+    fromDate: "From Date",
+    toDate: "To Date",
+    chartOfAccounts: "German Chart of Accounts",
+    beraternummer: "DATEV Beraternummer",
+    mandantennummer: "DATEV Mandantennummer",
+    archiveTitle: "Complete Accountant Archive (.zip)",
+    archiveDesc: "One-click bundle containing all validated Hybrid PDF/A-3 + XML files in the selected period, DATEV EXTF, French FEC, and a SHA-256 GoBD Integrity Manifest.",
+    archiveBtn: "Download Complete Archive ZIP",
+    datevTitle: "German DATEV EXTF v700 (Buchungsstapel)",
+    datevDesc: "Formula-injection-hardened CSV formatted for direct import into DATEV Unternehmen Online & Kanzlei-Rechnungswesen.",
+    datevBtn: (skr) => `Download DATEV EXTF (${skr})`,
+    fecTitle: "French DGFiP FEC (Art. L47 A-I LPF)",
+    fecDesc: "18-column tab-separated Fichier des Écritures Comptables compliant with French tax audit formatting.",
+    fecBtn: "Download French FEC (.txt)",
+    gobdTitle: "GoBD Verfahrensdokumentation (BEG IV)",
+    gobdDesc: "Auto-populated technical procedural documentation for German tax audits (§ 147 AO), stamped with your live SHA-256 audit chain head.",
+    gobdBtn: "Download GoBD Dossier (.md)",
+  },
+  de: {
+    title: "Steuerberater-Exporte & GoBD-Audit-Center",
+    subtitle: "Erstellen Sie steuerberaterfertige DATEV-EXTF-Dateien, französische DGFiP-FEC, vollständige PDF+XML-Archivpakete und GoBD-Verfahrensdokumentation.",
+    chainVerified: (n) => `GoBD-SHA-256-Audit-Hashkette VERIFIZIERT (${n} manipulationssichere Ereignisse in Ihrer Organisation)`,
+    chainBroken: (id) => `Hashketten-Abweichung bei Ereignis #${id} erkannt`,
+    downloadVerfahren: "Verfahrensdokumentation herunterladen",
+    paramsTitle: "Exportzeitraum & Buchhaltungsparameter",
+    paramsDesc: "Alle Exporte unten sind streng auf Ihre Organisation beschränkt und schließen ENTWURF-Rechnungen aus.",
+    fromDate: "Von (Datum)",
+    toDate: "Bis (Datum)",
+    chartOfAccounts: "Deutscher Kontenrahmen",
+    beraternummer: "DATEV-Beraternummer",
+    mandantennummer: "DATEV-Mandantennummer",
+    archiveTitle: "Vollständiges Steuerberater-Archiv (.zip)",
+    archiveDesc: "Ein-Klick-Paket mit allen validierten Hybrid-PDF/A-3- + XML-Dateien im gewählten Zeitraum, DATEV EXTF, französischem FEC und einem SHA-256-GoBD-Integritätsmanifest.",
+    archiveBtn: "Vollständiges Archiv-ZIP herunterladen",
+    datevTitle: "Deutscher DATEV EXTF v700 (Buchungsstapel)",
+    datevDesc: "Gegen Formelinjektion gehärtete CSV zum direkten Import in DATEV Unternehmen Online & Kanzlei-Rechnungswesen.",
+    datevBtn: (skr) => `DATEV EXTF herunterladen (${skr})`,
+    fecTitle: "Französischer DGFiP FEC (Art. L47 A-I LPF)",
+    fecDesc: "18-spaltiges, tabulatorgetrenntes Fichier des Écritures Comptables, konform mit dem französischen Steuerprüfungsformat.",
+    fecBtn: "Französischen FEC herunterladen (.txt)",
+    gobdTitle: "GoBD-Verfahrensdokumentation (BEG IV)",
+    gobdDesc: "Automatisch erstellte technische Verfahrensdokumentation für deutsche Steuerprüfungen (§ 147 AO), gestempelt mit dem aktuellen Kopf Ihrer SHA-256-Audit-Kette.",
+    gobdBtn: "GoBD-Dossier herunterladen (.md)",
+  },
+  fr: {
+    title: "Exports comptables & centre d'audit GoBD",
+    subtitle: "Générez des fichiers DATEV EXTF allemands, des FEC DGFiP français, des archives PDF+XML complètes et la documentation procédurale GoBD, prêts pour l'expert-comptable.",
+    chainVerified: (n) => `Chaîne de hachage d'audit GoBD SHA-256 VÉRIFIÉE (${n} événements infalsifiables dans votre organisation)`,
+    chainBroken: (id) => `Rupture de la chaîne de hachage détectée à l'événement n°${id}`,
+    downloadVerfahren: "Télécharger la Verfahrensdokumentation",
+    paramsTitle: "Période d'export & paramètres comptables",
+    paramsDesc: "Tous les exports ci-dessous sont strictement limités à votre organisation et excluent les factures en BROUILLON.",
+    fromDate: "Date de début",
+    toDate: "Date de fin",
+    chartOfAccounts: "Plan comptable allemand",
+    beraternummer: "Numéro de conseiller DATEV",
+    mandantennummer: "Numéro de client DATEV",
+    archiveTitle: "Archive comptable complète (.zip)",
+    archiveDesc: "Paquet en un clic contenant tous les fichiers hybrides PDF/A-3 + XML validés de la période, DATEV EXTF, FEC français et un manifeste d'intégrité GoBD SHA-256.",
+    archiveBtn: "Télécharger l'archive complète ZIP",
+    datevTitle: "DATEV EXTF v700 allemand (Buchungsstapel)",
+    datevDesc: "CSV durci contre l'injection de formules, formaté pour l'import direct dans DATEV Unternehmen Online & Kanzlei-Rechnungswesen.",
+    datevBtn: (skr) => `Télécharger DATEV EXTF (${skr})`,
+    fecTitle: "FEC DGFiP français (Art. L47 A-I LPF)",
+    fecDesc: "Fichier des Écritures Comptables de 18 colonnes séparées par tabulation, conforme au format d'audit fiscal français.",
+    fecBtn: "Télécharger le FEC français (.txt)",
+    gobdTitle: "Verfahrensdokumentation GoBD (BEG IV)",
+    gobdDesc: "Documentation procédurale technique auto-remplie pour les contrôles fiscaux allemands (§ 147 AO), horodatée avec la tête de votre chaîne d'audit SHA-256 en direct.",
+    gobdBtn: "Télécharger le dossier GoBD (.md)",
+  },
+};

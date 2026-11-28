@@ -3,6 +3,8 @@
 import React, { useEffect, useState } from "react";
 import { CheckCircle2, Download, FileArchive, FileSpreadsheet, ShieldCheck, AlertTriangle } from "lucide-react";
 import { Card, PageHeader, apiJson, btnPrimary, btnSecondary, inputCls, labelCls } from "@/components/ui";
+import { useLocale } from "@/components/LocaleProvider";
+import { EXPORTS_STRINGS } from "@/lib/i18n";
 
 interface AuditVerification {
   verified: boolean;
@@ -11,6 +13,8 @@ interface AuditVerification {
 }
 
 export default function ExportsPage() {
+  const { locale } = useLocale();
+  const t = EXPORTS_STRINGS[locale];
   const year = new Date().getFullYear();
   const [fromDate, setFromDate] = useState(`${year}-01-01`);
   const [toDate, setToDate] = useState(new Date().toISOString().slice(0, 10));
@@ -35,8 +39,8 @@ export default function ExportsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Accountant Exports & GoBD Audit Center"
-        subtitle="Generate tax-advisor-ready German DATEV EXTF, French DGFiP FEC, complete PDF+XML archive bundles, and GoBD procedural documentation."
+        title={t.title}
+        subtitle={t.subtitle}
       />
 
       {chain && (
@@ -50,77 +54,65 @@ export default function ExportsPage() {
           <span className="flex items-center gap-2">
             {chain.verified ? <CheckCircle2 className="h-5 w-5 text-emerald-600" /> : <AlertTriangle className="h-5 w-5 text-red-600" />}
             {chain.verified
-              ? `GoBD SHA-256 Audit Hash-Chain VERIFIED (${chain.totalEvents} tamper-evident events in your organization)`
-              : `Hash-chain mismatch detected at event #${chain.brokenAtEventId}`}
+              ? t.chainVerified(chain.totalEvents)
+              : t.chainBroken(chain.brokenAtEventId)}
           </span>
           <a href={gobdUrl} className="underline">
-            Download Verfahrensdokumentation
+            {t.downloadVerfahren}
           </a>
         </div>
       )}
 
-      <Card title="Export Period & Accounting Parameters" description="All exports below are strictly scoped to your organization and exclude DRAFT invoices.">
+      <Card title={t.paramsTitle} description={t.paramsDesc}>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
           <label className={labelCls}>
-            From Date
+            {t.fromDate}
             <input type="date" className={inputCls} value={fromDate} onChange={(e) => setFromDate(e.target.value)} />
           </label>
           <label className={labelCls}>
-            To Date
+            {t.toDate}
             <input type="date" className={inputCls} value={toDate} onChange={(e) => setToDate(e.target.value)} />
           </label>
           <label className={labelCls}>
-            German Chart of Accounts
+            {t.chartOfAccounts}
             <select className={inputCls} value={skr} onChange={(e) => setSkr(e.target.value as "SKR03" | "SKR04")}>
               <option value="SKR03">SKR03 (Standard)</option>
               <option value="SKR04">SKR04 (Abschlussgliederung)</option>
             </select>
           </label>
           <label className={labelCls}>
-            DATEV Beraternummer
+            {t.beraternummer}
             <input className={`${inputCls} font-mono`} value={consultant} onChange={(e) => setConsultant(e.target.value)} />
           </label>
           <label className={labelCls}>
-            DATEV Mandantennummer
+            {t.mandantennummer}
             <input className={`${inputCls} font-mono`} value={client} onChange={(e) => setClient(e.target.value)} />
           </label>
         </div>
       </Card>
 
       <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-        <Card
-          title="Complete Accountant Archive (.zip)"
-          description="One-click bundle containing all validated Hybrid PDF/A-3 + XML files in the selected period, DATEV EXTF, French FEC, and a SHA-256 GoBD Integrity Manifest."
-        >
+        <Card title={t.archiveTitle} description={t.archiveDesc}>
           <a href={archiveUrl} className={btnPrimary}>
-            <FileArchive className="h-4 w-4" /> Download Complete Archive ZIP
+            <FileArchive className="h-4 w-4" /> {t.archiveBtn}
           </a>
         </Card>
 
-        <Card
-          title="German DATEV EXTF v700 (Buchungsstapel)"
-          description="Formula-injection-hardened CSV formatted for direct import into DATEV Unternehmen Online & Kanzlei-Rechnungswesen."
-        >
+        <Card title={t.datevTitle} description={t.datevDesc}>
           <a href={datevUrl} className={btnSecondary}>
-            <FileSpreadsheet className="h-4 w-4" /> Download DATEV EXTF ({skr})
+            <FileSpreadsheet className="h-4 w-4" /> {t.datevBtn(skr)}
           </a>
         </Card>
 
-        <Card
-          title="French DGFiP FEC (Art. L47 A-I LPF)"
-          description="18-column tab-separated Fichier des Écritures Comptables compliant with French tax audit formatting."
-        >
+        <Card title={t.fecTitle} description={t.fecDesc}>
           <a href={fecUrl} className={btnSecondary}>
-            <Download className="h-4 w-4" /> Download French FEC (.txt)
+            <Download className="h-4 w-4" /> {t.fecBtn}
           </a>
         </Card>
 
-        <Card
-          title="GoBD Verfahrensdokumentation (BEG IV)"
-          description="Auto-populated technical procedural documentation for German tax audits (§ 147 AO), stamped with your live SHA-256 audit chain head."
-        >
+        <Card title={t.gobdTitle} description={t.gobdDesc}>
           <a href={gobdUrl} className={btnSecondary}>
-            <ShieldCheck className="h-4 w-4" /> Download GoBD Dossier (.md)
+            <ShieldCheck className="h-4 w-4" /> {t.gobdBtn}
           </a>
         </Card>
       </div>
