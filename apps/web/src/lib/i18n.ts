@@ -5618,3 +5618,293 @@ export const EXPORTS_STRINGS: Record<AppLocale, ExportsStrings> = {
     gobdBtn: "Télécharger le dossier GoBD (.md)",
   },
 };
+
+// ── Recurring invoices page ──
+export interface RecurringStrings {
+  title: string;
+  subtitle: string;
+  newSchedule: string;
+  toastCreated: (title: string) => string;
+  toastCreateFailed: string;
+  toastIssued: (num: string) => string;
+  toastRunFailed: string;
+  confirmDelete: (title: string) => string;
+  formTitle: string;
+  fScheduleTitle: string;
+  fCustomer: string;
+  selectCustomer: string;
+  fFrequency: string;
+  freqMonthly: string;
+  freqQuarterly: string;
+  freqYearly: string;
+  fNextDate: string;
+  fLineDesc: string;
+  qty: string;
+  netPrice: string;
+  vatPct: string;
+  cancel: string;
+  saveSchedule: string;
+  listTitle: (n: number) => string;
+  loadingSchedules: string;
+  emptyTitle: string;
+  emptyText: string;
+  createFirst: string;
+  thSchedule: string;
+  thCadence: string;
+  thAmount: string;
+  thStatus: string;
+  thActions: string;
+  nextLabel: string;
+  issuedTimes: (n: number) => string;
+  statusActive: string;
+  statusPaused: string;
+  issueNow: string;
+  pause: string;
+  resume: string;
+  del: string;
+}
+
+export const RECURRING_STRINGS: Record<AppLocale, RecurringStrings> = {
+  en: {
+    title: "Recurring E-Invoices",
+    subtitle: "Automate monthly, quarterly, or annual EN 16931 retainers with sequential numbering and GoBD archiving.",
+    newSchedule: "New recurring schedule",
+    toastCreated: (t) => `Created recurring schedule "${t}".`,
+    toastCreateFailed: "Failed to create schedule",
+    toastIssued: (n) => `Issued recurring invoice ${n}!`,
+    toastRunFailed: "Run failed",
+    confirmDelete: (t) => `Delete recurring schedule "${t}"?`,
+    formTitle: "New Recurring Schedule",
+    fScheduleTitle: "Schedule Title *",
+    fCustomer: "Customer *",
+    selectCustomer: "Select customer…",
+    fFrequency: "Frequency",
+    freqMonthly: "Monthly",
+    freqQuarterly: "Quarterly",
+    freqYearly: "Yearly",
+    fNextDate: "Next Issue Date",
+    fLineDesc: "Line Item Description *",
+    qty: "Qty",
+    netPrice: "Net Price (€)",
+    vatPct: "VAT %",
+    cancel: "Cancel",
+    saveSchedule: "Save schedule",
+    listTitle: (n) => `Active & Paused Schedules (${n})`,
+    loadingSchedules: "Loading schedules…",
+    emptyTitle: "No recurring schedules yet",
+    emptyText: "Set up a monthly retainer or subscription schedule to generate compliant e-invoices in one click.",
+    createFirst: "Create first schedule",
+    thSchedule: "Schedule / Customer",
+    thCadence: "Cadence & Next Date",
+    thAmount: "Amount (Net)",
+    thStatus: "Status",
+    thActions: "Actions",
+    nextLabel: "Next",
+    issuedTimes: (n) => `Issued ${n} time(s)`,
+    statusActive: "Active",
+    statusPaused: "Paused",
+    issueNow: "Issue now",
+    pause: "Pause",
+    resume: "Resume",
+    del: "Delete",
+  },
+  de: {
+    title: "Wiederkehrende E-Rechnungen",
+    subtitle: "Automatisieren Sie monatliche, vierteljährliche oder jährliche EN-16931-Daueraufträge mit fortlaufender Nummerierung und GoBD-Archivierung.",
+    newSchedule: "Neuer wiederkehrender Plan",
+    toastCreated: (t) => `Wiederkehrender Plan „${t}“ erstellt.`,
+    toastCreateFailed: "Plan konnte nicht erstellt werden",
+    toastIssued: (n) => `Wiederkehrende Rechnung ${n} ausgestellt!`,
+    toastRunFailed: "Ausführung fehlgeschlagen",
+    confirmDelete: (t) => `Wiederkehrenden Plan „${t}“ löschen?`,
+    formTitle: "Neuer wiederkehrender Plan",
+    fScheduleTitle: "Plantitel *",
+    fCustomer: "Kunde *",
+    selectCustomer: "Kunde auswählen…",
+    fFrequency: "Häufigkeit",
+    freqMonthly: "Monatlich",
+    freqQuarterly: "Vierteljährlich",
+    freqYearly: "Jährlich",
+    fNextDate: "Nächstes Ausstellungsdatum",
+    fLineDesc: "Positionsbeschreibung *",
+    qty: "Menge",
+    netPrice: "Nettopreis (€)",
+    vatPct: "USt. %",
+    cancel: "Abbrechen",
+    saveSchedule: "Plan speichern",
+    listTitle: (n) => `Aktive & pausierte Pläne (${n})`,
+    loadingSchedules: "Pläne werden geladen…",
+    emptyTitle: "Noch keine wiederkehrenden Pläne",
+    emptyText: "Richten Sie einen monatlichen Dauerauftrag oder Abonnementplan ein, um konforme E-Rechnungen mit einem Klick zu erstellen.",
+    createFirst: "Ersten Plan erstellen",
+    thSchedule: "Plan / Kunde",
+    thCadence: "Rhythmus & nächstes Datum",
+    thAmount: "Betrag (netto)",
+    thStatus: "Status",
+    thActions: "Aktionen",
+    nextLabel: "Nächste",
+    issuedTimes: (n) => `${n}-mal ausgestellt`,
+    statusActive: "Aktiv",
+    statusPaused: "Pausiert",
+    issueNow: "Jetzt ausstellen",
+    pause: "Pausieren",
+    resume: "Fortsetzen",
+    del: "Löschen",
+  },
+  fr: {
+    title: "E-factures récurrentes",
+    subtitle: "Automatisez les forfaits EN 16931 mensuels, trimestriels ou annuels avec numérotation séquentielle et archivage GoBD.",
+    newSchedule: "Nouvelle planification récurrente",
+    toastCreated: (t) => `Planification récurrente « ${t} » créée.`,
+    toastCreateFailed: "Échec de la création de la planification",
+    toastIssued: (n) => `Facture récurrente ${n} émise !`,
+    toastRunFailed: "Échec de l'exécution",
+    confirmDelete: (t) => `Supprimer la planification récurrente « ${t} » ?`,
+    formTitle: "Nouvelle planification récurrente",
+    fScheduleTitle: "Titre de la planification *",
+    fCustomer: "Client *",
+    selectCustomer: "Sélectionner un client…",
+    fFrequency: "Fréquence",
+    freqMonthly: "Mensuelle",
+    freqQuarterly: "Trimestrielle",
+    freqYearly: "Annuelle",
+    fNextDate: "Prochaine date d'émission",
+    fLineDesc: "Description de la ligne *",
+    qty: "Qté",
+    netPrice: "Prix net (€)",
+    vatPct: "TVA %",
+    cancel: "Annuler",
+    saveSchedule: "Enregistrer la planification",
+    listTitle: (n) => `Planifications actives & en pause (${n})`,
+    loadingSchedules: "Chargement des planifications…",
+    emptyTitle: "Aucune planification récurrente",
+    emptyText: "Configurez un forfait mensuel ou un abonnement pour générer des e-factures conformes en un clic.",
+    createFirst: "Créer la première planification",
+    thSchedule: "Planification / Client",
+    thCadence: "Cadence & prochaine date",
+    thAmount: "Montant (net)",
+    thStatus: "Statut",
+    thActions: "Actions",
+    nextLabel: "Prochaine",
+    issuedTimes: (n) => `Émise ${n} fois`,
+    statusActive: "Active",
+    statusPaused: "En pause",
+    issueNow: "Émettre maintenant",
+    pause: "Mettre en pause",
+    resume: "Reprendre",
+    del: "Supprimer",
+  },
+};
+
+// ── Automations page ──
+export interface AutomationsStrings {
+  title: string;
+  subtitle: string;
+  loading: string;
+  toastToggled: (name: string, enabled: boolean) => string;
+  toastUpdateFailed: string;
+  toastRunResult: (name: string, outcome: string, detail: string) => string;
+  toastRunFailed: string;
+  executions: string;
+  lastPrefix: string;
+  simulate: string;
+  simulateTitle: string;
+  runNow: string;
+  runNowTitle: string;
+  enableFirst: string;
+  enabledBtn: string;
+  pausedBtn: string;
+  runHistoryTitle: string;
+  runHistoryDesc: string;
+  noRuns: string;
+  simulated: string;
+  simLabel: string;
+  dryRunSuffix: string;
+  wouldAffect: (n: number) => string;
+  dueLabel: string;
+  overdueShort: (d: number) => string;
+}
+
+export const AUTOMATIONS_STRINGS: Record<AppLocale, AutomationsStrings> = {
+  en: {
+    title: "Workflow Automations & Compliance Gates",
+    subtitle: "Event-driven rules for pre-send validation, accountant CC dispatch, incoming approvals, and overdue follow-ups. Simulate any rule before running it; every run is logged.",
+    loading: "Loading automation rules…",
+    toastToggled: (name, en) => `${name} ${en ? "enabled" : "paused"} (GoBD audit logged).`,
+    toastUpdateFailed: "Failed to update automation",
+    toastRunResult: (name, outcome, detail) => `${name}: ${outcome} — ${detail}`,
+    toastRunFailed: "Automation run failed",
+    executions: "Executions:",
+    lastPrefix: "last",
+    simulate: "Simulate",
+    simulateTitle: "Dry-run: preview without executing",
+    runNow: "Run now",
+    runNowTitle: "Execute now",
+    enableFirst: "Enable the rule first",
+    enabledBtn: "Enabled ✓",
+    pausedBtn: "Paused — Enable",
+    runHistoryTitle: "Run history",
+    runHistoryDesc: "Every simulation and execution is recorded.",
+    noRuns: "No automation runs yet. Use Simulate or Run now above.",
+    simulated: "SIMULATED",
+    simLabel: "Simulation",
+    dryRunSuffix: "dry-run (nothing was executed)",
+    wouldAffect: (n) => `Would affect (${n})`,
+    dueLabel: "due",
+    overdueShort: (d) => `${d}d overdue`,
+  },
+  de: {
+    title: "Workflow-Automatisierungen & Compliance-Gates",
+    subtitle: "Ereignisgesteuerte Regeln für Validierung vor dem Versand, Steuerberater-CC-Versand, Eingangsfreigaben und Mahnungen. Simulieren Sie jede Regel vor der Ausführung; jede Ausführung wird protokolliert.",
+    loading: "Automatisierungsregeln werden geladen…",
+    toastToggled: (name, en) => `${name} ${en ? "aktiviert" : "pausiert"} (GoBD-Audit protokolliert).`,
+    toastUpdateFailed: "Automatisierung konnte nicht aktualisiert werden",
+    toastRunResult: (name, outcome, detail) => `${name}: ${outcome} — ${detail}`,
+    toastRunFailed: "Automatisierungslauf fehlgeschlagen",
+    executions: "Ausführungen:",
+    lastPrefix: "zuletzt",
+    simulate: "Simulieren",
+    simulateTitle: "Probelauf: Vorschau ohne Ausführung",
+    runNow: "Jetzt ausführen",
+    runNowTitle: "Jetzt ausführen",
+    enableFirst: "Aktivieren Sie zuerst die Regel",
+    enabledBtn: "Aktiviert ✓",
+    pausedBtn: "Pausiert — aktivieren",
+    runHistoryTitle: "Ausführungsverlauf",
+    runHistoryDesc: "Jede Simulation und Ausführung wird aufgezeichnet.",
+    noRuns: "Noch keine Automatisierungsläufe. Nutzen Sie oben „Simulieren“ oder „Jetzt ausführen“.",
+    simulated: "SIMULIERT",
+    simLabel: "Simulation",
+    dryRunSuffix: "Probelauf (nichts wurde ausgeführt)",
+    wouldAffect: (n) => `Betroffen wären (${n})`,
+    dueLabel: "fällig",
+    overdueShort: (d) => `${d} T überfällig`,
+  },
+  fr: {
+    title: "Automatisations de flux & contrôles de conformité",
+    subtitle: "Règles événementielles pour la validation avant envoi, l'envoi en copie au comptable, les approbations entrantes et les relances. Simulez chaque règle avant de l'exécuter ; chaque exécution est journalisée.",
+    loading: "Chargement des règles d'automatisation…",
+    toastToggled: (name, en) => `${name} ${en ? "activée" : "mise en pause"} (audit GoBD journalisé).`,
+    toastUpdateFailed: "Échec de la mise à jour de l'automatisation",
+    toastRunResult: (name, outcome, detail) => `${name} : ${outcome} — ${detail}`,
+    toastRunFailed: "Échec de l'exécution de l'automatisation",
+    executions: "Exécutions :",
+    lastPrefix: "dernière",
+    simulate: "Simuler",
+    simulateTitle: "Simulation : aperçu sans exécution",
+    runNow: "Exécuter maintenant",
+    runNowTitle: "Exécuter maintenant",
+    enableFirst: "Activez d'abord la règle",
+    enabledBtn: "Activée ✓",
+    pausedBtn: "En pause — activer",
+    runHistoryTitle: "Historique des exécutions",
+    runHistoryDesc: "Chaque simulation et exécution est enregistrée.",
+    noRuns: "Aucune exécution d'automatisation. Utilisez « Simuler » ou « Exécuter maintenant » ci-dessus.",
+    simulated: "SIMULÉ",
+    simLabel: "Simulation",
+    dryRunSuffix: "simulation (rien n'a été exécuté)",
+    wouldAffect: (n) => `Affecterait (${n})`,
+    dueLabel: "échéance",
+    overdueShort: (d) => `${d} j de retard`,
+  },
+};

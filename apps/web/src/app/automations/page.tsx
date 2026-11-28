@@ -3,6 +3,8 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { FlaskConical, Loader2, Play, X, Zap } from "lucide-react";
 import { Alert, Card, PageHeader, apiJson, btnPrimary, btnSecondary, formatMoney } from "@/components/ui";
+import { useLocale } from "@/components/LocaleProvider";
+import { AUTOMATIONS_STRINGS } from "@/lib/i18n";
 
 interface AutomationRule {
   id: string;
@@ -46,6 +48,8 @@ interface AutomationRun {
 }
 
 export default function AutomationsPage() {
+  const { locale } = useLocale();
+  const t = AUTOMATIONS_STRINGS[locale];
   const [rules, setRules] = useState<AutomationRule[]>([]);
   const [runs, setRuns] = useState<AutomationRun[]>([]);
   const [loading, setLoading] = useState(true);
@@ -76,10 +80,10 @@ export default function AutomationsPage() {
         method: "PATCH",
         body: JSON.stringify({ id: rule.id, enabled: !rule.enabled }),
       });
-      setToast({ kind: "success", text: `${rule.name} ${!rule.enabled ? "enabled" : "paused"} (GoBD audit logged).` });
+      setToast({ kind: "success", text: t.toastToggled(rule.name, !rule.enabled) });
       await load();
     } catch (e) {
-      setToast({ kind: "error", text: e instanceof Error ? e.message : "Failed to update automation" });
+      setToast({ kind: "error", text: e instanceof Error ? e.message : t.toastUpdateFailed });
     } finally {
       setBusyId(null);
     }
@@ -96,11 +100,11 @@ export default function AutomationsPage() {
       if (dryRun) {
         setPlan(res.plan);
       } else {
-        setToast({ kind: "success", text: `${rule.name}: ${res.run.outcome} — ${res.run.detail}` });
+        setToast({ kind: "success", text: t.toastRunResult(rule.name, res.run.outcome, res.run.detail) });
       }
       await load();
     } catch (e) {
-      setToast({ kind: "error", text: e instanceof Error ? e.message : "Automation run failed" });
+      setToast({ kind: "error", text: e instanceof Error ? e.message : t.toastRunFailed });
     } finally {
       setBusyId(null);
     }
@@ -109,15 +113,15 @@ export default function AutomationsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Workflow Automations & Compliance Gates"
-        subtitle="Event-driven rules for pre-send validation, accountant CC dispatch, incoming approvals, and overdue follow-ups. Simulate any rule before running it; every run is logged."
+        title={t.title}
+        subtitle={t.subtitle}
       />
 
       {toast && <Alert kind={toast.kind}>{toast.text}</Alert>}
 
       {loading ? (
         <div className="flex items-center gap-2 py-12 text-sm text-slate-400">
-          <Loader2 className="h-4 w-4 animate-spin" /> Loading automation rules…
+          <Loader2 className="h-4 w-4 animate-spin" /> {t.loading}
         </div>
       ) : (
         <>
@@ -138,19 +142,19 @@ export default function AutomationsPage() {
                       </div>
                       <p className="mt-1 text-xs text-slate-600">{r.actionSummary}</p>
                       <p className="mt-1 text-[11px] text-slate-400">
-                        Executions: {r.executionsCount}
-                        {r.lastRunAt ? ` · last ${r.lastRunAt.slice(0, 16).replace("T", " ")}` : ""}
+                        {t.executions} {r.executionsCount}
+                        {r.lastRunAt ? ` · ${t.lastPrefix} ${r.lastRunAt.slice(0, 16).replace("T", " ")}` : ""}
                       </p>
                     </div>
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2">
-                    <button type="button" disabled={busyId === r.id} onClick={() => void act(r, true)} className={btnSecondary} title="Dry-run: preview without executing">
-                      <FlaskConical className="h-4 w-4" /> Simulate
+                    <button type="button" disabled={busyId === r.id} onClick={() => void act(r, true)} className={btnSecondary} title={t.simulateTitle}>
+                      <FlaskConical className="h-4 w-4" /> {t.simulate}
                     </button>
                     {r.ruleKey === "overdue_payment_reminder" && (
-                      <button type="button" disabled={busyId === r.id || !r.enabled} onClick={() => void act(r, false)} className={btnPrimary} title={r.enabled ? "Execute now" : "Enable the rule first"}>
-                        {busyId === r.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <Play className="h-4 w-4" />} Run now
+                      <button type="button" disabled={busyId === r.id || !r.enabled} onClick={() => void act(r, false)} className={btnPrimary} title={r.enabled ? t.runNowTitle : t.enableFirst}>
+                        {busyId === r.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <Play className="h-4 w-4" />} {t.runNow}
                       </button>
                     )}
                     <button
@@ -161,7 +165,7 @@ export default function AutomationsPage() {
                         r.enabled ? "bg-emerald-100 text-emerald-800 hover:bg-emerald-200" : "border border-slate-300 bg-white text-slate-600 hover:bg-slate-50"
                       }`}
                     >
-                      {r.enabled ? "Enabled ✓" : "Paused — Enable"}
+                      {r.enabled ? t.enabledBtn : t.pausedBtn}
                     </button>
                   </div>
                 </div>
@@ -169,16 +173,16 @@ export default function AutomationsPage() {
             ))}
           </div>
 
-          <Card title="Run history" description="Every simulation and execution is recorded.">
+          <Card title={t.runHistoryTitle} description={t.runHistoryDesc}>
             {runs.length === 0 ? (
-              <p className="text-xs text-slate-400">No automation runs yet. Use Simulate or Run now above.</p>
+              <p className="text-xs text-slate-400">{t.noRuns}</p>
             ) : (
               <ol className="space-y-2">
                 {runs.map((run) => (
                   <li key={run.id} className="flex items-center justify-between gap-2 rounded-lg border border-slate-100 bg-slate-50 px-3 py-2 text-xs">
                     <div className="min-w-0">
                       <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${run.dryRun ? "bg-sky-100 text-sky-800" : run.outcome === "EXECUTED" ? "bg-emerald-100 text-emerald-800" : "bg-slate-200 text-slate-600"}`}>
-                        {run.dryRun ? "SIMULATED" : run.outcome}
+                        {run.dryRun ? t.simulated : run.outcome}
                       </span>
                       <span className="ml-2 font-mono text-slate-500">{run.ruleKey}</span>
                       <p className="mt-0.5 truncate text-slate-600">{run.detail}</p>
@@ -198,9 +202,9 @@ export default function AutomationsPage() {
             <div className="flex items-start justify-between">
               <div>
                 <h3 className="flex items-center gap-2 text-base font-extrabold text-slate-900">
-                  <FlaskConical className="h-4 w-4 text-sky-600" /> Simulation · {plan.ruleName}
+                  <FlaskConical className="h-4 w-4 text-sky-600" /> {t.simLabel} · {plan.ruleName}
                 </h3>
-                <p className="text-xs text-slate-500">{plan.triggerEvent} · dry-run (nothing was executed)</p>
+                <p className="text-xs text-slate-500">{plan.triggerEvent} · {t.dryRunSuffix}</p>
               </div>
               <button type="button" onClick={() => setPlan(null)} className="rounded-lg p-1 text-slate-400 hover:bg-slate-100">
                 <X className="h-4 w-4" />
@@ -209,13 +213,13 @@ export default function AutomationsPage() {
             <p className="mt-3 rounded-lg bg-slate-50 px-3 py-2 text-sm font-semibold text-slate-800">{plan.willDo}</p>
             {plan.matches.length > 0 && (
               <div className="mt-4 space-y-2">
-                <p className="text-[11px] font-bold uppercase text-slate-400">Would affect ({plan.matches.length})</p>
+                <p className="text-[11px] font-bold uppercase text-slate-400">{t.wouldAffect(plan.matches.length)}</p>
                 {plan.matches.map((m) => (
                   <div key={m.invoiceId} className="flex items-center justify-between rounded-lg border border-amber-200 bg-amber-50/60 px-3 py-2 text-xs">
                     <div>
                       <span className="font-mono font-bold text-slate-900">{m.invoiceNumber}</span>
-                      <span className="text-slate-500"> · {m.counterparty} · due {m.dueDate}</span>
-                      <span className="ml-2 rounded-full bg-white px-1.5 py-0.5 text-[10px] font-bold text-amber-700">{m.daysOverdue}d overdue</span>
+                      <span className="text-slate-500"> · {m.counterparty} · {t.dueLabel} {m.dueDate}</span>
+                      <span className="ml-2 rounded-full bg-white px-1.5 py-0.5 text-[10px] font-bold text-amber-700">{t.overdueShort(m.daysOverdue)}</span>
                     </div>
                     <span className="font-mono font-bold text-slate-900">{formatMoney(m.grossAmount, m.currency)}</span>
                   </div>
