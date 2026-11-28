@@ -6,12 +6,16 @@ import { useSearchParams } from "next/navigation";
 import { CheckCircle2, Loader2, XCircle } from "lucide-react";
 import { BrandLogo } from "@/components/BrandLogo";
 import { btnPrimary } from "@/components/ui";
+import { useLocale } from "@/components/LocaleProvider";
+import { AUTHFLOW_STRINGS } from "@/lib/i18n";
 
 function VerifyInner() {
+  const { locale } = useLocale();
+  const t = AUTHFLOW_STRINGS[locale];
   const params = useSearchParams();
   const token = params.get("token") || "";
   const [state, setState] = useState<"loading" | "ok" | "err">(token ? "loading" : "err");
-  const [msg, setMsg] = useState(token ? "Verifying your email address…" : "Missing verification token.");
+  const [msg, setMsg] = useState(token ? t.vVerifying : t.vMissingToken);
 
   useEffect(() => {
     if (!token) return;
@@ -22,15 +26,15 @@ function VerifyInner() {
     })
       .then(async (res) => {
         const d = await res.json();
-        if (!res.ok) throw new Error(d.error || "Verification failed");
+        if (!res.ok) throw new Error(d.error || t.vFailed);
         setState("ok");
-        setMsg(d.message || "Email verified.");
+        setMsg(d.message || t.vVerified);
       })
       .catch((err) => {
         setState("err");
-        setMsg(err instanceof Error ? err.message : "Invalid or expired verification link.");
+        setMsg(err instanceof Error ? err.message : t.vInvalid);
       });
-  }, [token]);
+  }, [token, t]);
 
   return (
     <div className="bg-navy-950 py-16 px-4">
@@ -48,12 +52,12 @@ function VerifyInner() {
           )}
         </div>
         <h1 className="mt-4 text-xl font-extrabold text-navy-900">
-          {state === "ok" ? "Email Verified" : state === "loading" ? "Verifying…" : "Verification Failed"}
+          {state === "ok" ? t.vTitleOk : state === "loading" ? t.vTitleLoading : t.vTitleErr}
         </h1>
         <p className="mt-2 text-xs text-slate-600">{msg}</p>
         <div className="mt-6">
           <Link href="/dashboard" className={`${btnPrimary} w-full py-3 text-sm`}>
-            Continue to Workspace →
+            {t.vContinueWorkspace}
           </Link>
         </div>
       </div>

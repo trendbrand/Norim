@@ -6,8 +6,12 @@ import { useSearchParams } from "next/navigation";
 import { CheckCircle2, Loader2, Lock } from "lucide-react";
 import { BrandLogo } from "@/components/BrandLogo";
 import { Alert, btnPrimary, inputCls, labelCls } from "@/components/ui";
+import { useLocale } from "@/components/LocaleProvider";
+import { AUTHFLOW_STRINGS } from "@/lib/i18n";
 
 function ResetInner() {
+  const { locale } = useLocale();
+  const t = AUTHFLOW_STRINGS[locale];
   const params = useSearchParams();
   const token = params.get("token") || "";
   const [password, setPassword] = useState("");
@@ -19,7 +23,7 @@ function ResetInner() {
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (password !== confirm) {
-      setError("Passwords do not match.");
+      setError(t.rPwMismatch);
       return;
     }
     setLoading(true);
@@ -31,10 +35,10 @@ function ResetInner() {
         body: JSON.stringify({ token, password }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Password reset failed");
+      if (!res.ok) throw new Error(data.error || t.rResetFailed);
       setSuccess(data.message);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Reset failed");
+      setError(err instanceof Error ? err.message : t.rFailed);
     } finally {
       setLoading(false);
     }
@@ -44,31 +48,31 @@ function ResetInner() {
     <div className="bg-navy-950 py-16 px-4">
       <div className="mx-auto max-w-md rounded-3xl border border-navy-800 bg-white p-8 shadow-2xl">
         <BrandLogo variant="light" />
-        <h1 className="mt-6 text-2xl font-extrabold text-navy-900">Choose a new password</h1>
+        <h1 className="mt-6 text-2xl font-extrabold text-navy-900">{t.rTitle}</h1>
 
         {!token ? (
           <div className="mt-5 space-y-4">
-            <Alert kind="error">Missing password reset token. Please request a fresh reset link.</Alert>
+            <Alert kind="error">{t.rMissingToken}</Alert>
             <Link href="/forgot-password" className={`${btnPrimary} w-full`}>
-              Request New Reset Link
+              {t.rRequestNew}
             </Link>
           </div>
         ) : success ? (
           <div className="mt-5 space-y-4">
             <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-xs text-emerald-900">
               <p className="flex items-center gap-2 font-bold">
-                <CheckCircle2 className="h-4 w-4 text-emerald-600" /> Password Updated
+                <CheckCircle2 className="h-4 w-4 text-emerald-600" /> {t.rUpdated}
               </p>
               <p className="mt-1">{success}</p>
             </div>
             <Link href="/login" className={`${btnPrimary} w-full py-3 text-sm`}>
-              Continue to Log in →
+              {t.rContinueLogin}
             </Link>
           </div>
         ) : (
           <form onSubmit={submit} className="mt-6 space-y-4">
             <label className={labelCls}>
-              New Password (min 8 chars, letters + numbers)
+              {t.rNewPassword}
               <input
                 type="password"
                 required
@@ -79,7 +83,7 @@ function ResetInner() {
               />
             </label>
             <label className={labelCls}>
-              Confirm New Password
+              {t.rConfirm}
               <input
                 type="password"
                 required
@@ -92,7 +96,7 @@ function ResetInner() {
             {error && <Alert kind="error">{error}</Alert>}
             <button type="submit" disabled={loading} className={`${btnPrimary} w-full py-3 text-sm`}>
               {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Lock className="h-4 w-4" />}
-              Update Password
+              {t.rUpdateBtn}
             </button>
           </form>
         )}

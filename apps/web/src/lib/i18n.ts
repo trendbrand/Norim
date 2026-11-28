@@ -6371,3 +6371,240 @@ export const ACCOUNTANT_STRINGS: Record<AppLocale, AccountantStrings> = {
     incomingSection: "Factures fournisseurs entrantes nécessitant une attention",
   },
 };
+
+// ── Public payment page (buyer-facing, server-rendered in the issuer's locale) ──
+export interface PayStrings {
+  invalidTitle: string;
+  invalidText: string;
+  creditNote: string;
+  invoice: string;
+  paid: string;
+  amountDue: string;
+  due: string;
+  billedTo: string;
+  total: string;
+  alreadyPaid: string;
+  settledMsg: string;
+  payNowScan: string;
+  scanHint: string;
+  scanUnavailable: string;
+  orBankTransfer: string;
+  reference: string;
+  beneficiary: string;
+  qrAlt: string;
+  securedBy: string;
+}
+
+export const PAY_STRINGS: Record<AppLocale, PayStrings> = {
+  en: {
+    invalidTitle: "Payment link invalid or expired",
+    invalidText: "This payment link is not valid. Please ask the sender for an up-to-date link.",
+    creditNote: "Credit Note",
+    invoice: "Invoice",
+    paid: "Paid ✓",
+    amountDue: "Amount due",
+    due: "Due",
+    billedTo: "Billed to",
+    total: "Total",
+    alreadyPaid: "Already paid",
+    settledMsg: "This invoice has been settled in full. Thank you.",
+    payNowScan: "Pay now — scan to pay",
+    scanHint: "Open your banking app and scan to pre-fill a SEPA transfer.",
+    scanUnavailable: "Scan-to-pay is available for EUR invoices with a bank account on file. Please use the bank details below.",
+    orBankTransfer: "Or pay by bank transfer",
+    reference: "Reference",
+    beneficiary: "Beneficiary",
+    qrAlt: "SEPA GiroCode payment QR",
+    securedBy: "Secured by NormInvoice — Product of Trend&Brand. Payment is made directly to the biller's bank account; NormInvoice never holds your funds.",
+  },
+  de: {
+    invalidTitle: "Zahlungslink ungültig oder abgelaufen",
+    invalidText: "Dieser Zahlungslink ist nicht gültig. Bitte fordern Sie beim Absender einen aktuellen Link an.",
+    creditNote: "Gutschrift",
+    invoice: "Rechnung",
+    paid: "Bezahlt ✓",
+    amountDue: "Fälliger Betrag",
+    due: "Fällig",
+    billedTo: "Rechnung an",
+    total: "Gesamt",
+    alreadyPaid: "Bereits bezahlt",
+    settledMsg: "Diese Rechnung ist vollständig beglichen. Vielen Dank.",
+    payNowScan: "Jetzt bezahlen — zum Bezahlen scannen",
+    scanHint: "Öffnen Sie Ihre Banking-App und scannen Sie, um eine SEPA-Überweisung vorauszufüllen.",
+    scanUnavailable: "Scan-to-pay ist für EUR-Rechnungen mit hinterlegtem Bankkonto verfügbar. Bitte nutzen Sie die Bankdaten unten.",
+    orBankTransfer: "Oder per Banküberweisung zahlen",
+    reference: "Verwendungszweck",
+    beneficiary: "Begünstigter",
+    qrAlt: "SEPA-GiroCode-Zahlungs-QR",
+    securedBy: "Gesichert durch NormInvoice — ein Produkt von Trend&Brand. Die Zahlung erfolgt direkt auf das Bankkonto des Rechnungsstellers; NormInvoice hält niemals Ihr Geld.",
+  },
+  fr: {
+    invalidTitle: "Lien de paiement invalide ou expiré",
+    invalidText: "Ce lien de paiement n'est pas valide. Veuillez demander un lien à jour à l'expéditeur.",
+    creditNote: "Avoir",
+    invoice: "Facture",
+    paid: "Payé ✓",
+    amountDue: "Montant dû",
+    due: "Échéance",
+    billedTo: "Facturé à",
+    total: "Total",
+    alreadyPaid: "Déjà payé",
+    settledMsg: "Cette facture a été intégralement réglée. Merci.",
+    payNowScan: "Payer maintenant — scanner pour payer",
+    scanHint: "Ouvrez votre application bancaire et scannez pour préremplir un virement SEPA.",
+    scanUnavailable: "Le paiement par scan est disponible pour les factures en EUR avec un compte bancaire enregistré. Veuillez utiliser les coordonnées bancaires ci-dessous.",
+    orBankTransfer: "Ou payer par virement bancaire",
+    reference: "Référence",
+    beneficiary: "Bénéficiaire",
+    qrAlt: "QR de paiement SEPA GiroCode",
+    securedBy: "Sécurisé par NormInvoice — un produit de Trend&Brand. Le paiement est effectué directement sur le compte bancaire de l'émetteur ; NormInvoice ne détient jamais vos fonds.",
+  },
+};
+
+// ── Auth-flow pages (forgot / reset password, verify email) ──
+export interface AuthFlowStrings {
+  loadingFallback: string;
+  // forgot-password
+  fTitle: string;
+  fDesc: string;
+  fReqProcessed: string;
+  fDevLink: string;
+  fOpenResetForm: string;
+  fReturnLogin: string;
+  fWorkEmail: string;
+  fSending: string;
+  fSendLink: string;
+  fBackLogin: string;
+  fReqFailed: string;
+  fCouldNotSend: string;
+  // reset-password
+  rTitle: string;
+  rMissingToken: string;
+  rRequestNew: string;
+  rUpdated: string;
+  rContinueLogin: string;
+  rNewPassword: string;
+  rConfirm: string;
+  rPwMismatch: string;
+  rResetFailed: string;
+  rFailed: string;
+  rUpdateBtn: string;
+  // verify-email
+  vVerifying: string;
+  vMissingToken: string;
+  vFailed: string;
+  vInvalid: string;
+  vVerified: string;
+  vTitleOk: string;
+  vTitleLoading: string;
+  vTitleErr: string;
+  vContinueWorkspace: string;
+}
+
+export const AUTHFLOW_STRINGS: Record<AppLocale, AuthFlowStrings> = {
+  en: {
+    loadingFallback: "Loading…",
+    fTitle: "Reset your password",
+    fDesc: "Enter your account email and we will generate a single-use password reset link valid for 60 minutes.",
+    fReqProcessed: "Reset Request Processed",
+    fDevLink: "Local dev link:",
+    fOpenResetForm: "Open Reset Form →",
+    fReturnLogin: "Return to Log in",
+    fWorkEmail: "Work Email Address",
+    fSending: "Sending…",
+    fSendLink: "Send Reset Link",
+    fBackLogin: "← Back to Log in",
+    fReqFailed: "Request failed",
+    fCouldNotSend: "Could not send reset link",
+    rTitle: "Choose a new password",
+    rMissingToken: "Missing password reset token. Please request a fresh reset link.",
+    rRequestNew: "Request New Reset Link",
+    rUpdated: "Password Updated",
+    rContinueLogin: "Continue to Log in →",
+    rNewPassword: "New Password (min 8 chars, letters + numbers)",
+    rConfirm: "Confirm New Password",
+    rPwMismatch: "Passwords do not match.",
+    rResetFailed: "Password reset failed",
+    rFailed: "Reset failed",
+    rUpdateBtn: "Update Password",
+    vVerifying: "Verifying your email address…",
+    vMissingToken: "Missing verification token.",
+    vFailed: "Verification failed",
+    vInvalid: "Invalid or expired verification link.",
+    vVerified: "Email verified.",
+    vTitleOk: "Email Verified",
+    vTitleLoading: "Verifying…",
+    vTitleErr: "Verification Failed",
+    vContinueWorkspace: "Continue to Workspace →",
+  },
+  de: {
+    loadingFallback: "Wird geladen…",
+    fTitle: "Passwort zurücksetzen",
+    fDesc: "Geben Sie Ihre Konto-E-Mail ein, und wir erstellen einen einmaligen Link zum Zurücksetzen des Passworts, der 60 Minuten gültig ist.",
+    fReqProcessed: "Zurücksetzungsanfrage verarbeitet",
+    fDevLink: "Lokaler Dev-Link:",
+    fOpenResetForm: "Zurücksetzungsformular öffnen →",
+    fReturnLogin: "Zurück zur Anmeldung",
+    fWorkEmail: "Geschäftliche E-Mail-Adresse",
+    fSending: "Wird gesendet…",
+    fSendLink: "Zurücksetzungslink senden",
+    fBackLogin: "← Zurück zur Anmeldung",
+    fReqFailed: "Anfrage fehlgeschlagen",
+    fCouldNotSend: "Zurücksetzungslink konnte nicht gesendet werden",
+    rTitle: "Neues Passwort wählen",
+    rMissingToken: "Kein Token zum Zurücksetzen des Passworts. Bitte fordern Sie einen neuen Link an.",
+    rRequestNew: "Neuen Zurücksetzungslink anfordern",
+    rUpdated: "Passwort aktualisiert",
+    rContinueLogin: "Weiter zur Anmeldung →",
+    rNewPassword: "Neues Passwort (mind. 8 Zeichen, Buchstaben + Zahlen)",
+    rConfirm: "Neues Passwort bestätigen",
+    rPwMismatch: "Die Passwörter stimmen nicht überein.",
+    rResetFailed: "Passwort-Zurücksetzung fehlgeschlagen",
+    rFailed: "Zurücksetzung fehlgeschlagen",
+    rUpdateBtn: "Passwort aktualisieren",
+    vVerifying: "Ihre E-Mail-Adresse wird verifiziert…",
+    vMissingToken: "Verifizierungs-Token fehlt.",
+    vFailed: "Verifizierung fehlgeschlagen",
+    vInvalid: "Ungültiger oder abgelaufener Verifizierungslink.",
+    vVerified: "E-Mail verifiziert.",
+    vTitleOk: "E-Mail verifiziert",
+    vTitleLoading: "Wird verifiziert…",
+    vTitleErr: "Verifizierung fehlgeschlagen",
+    vContinueWorkspace: "Weiter zum Workspace →",
+  },
+  fr: {
+    loadingFallback: "Chargement…",
+    fTitle: "Réinitialiser votre mot de passe",
+    fDesc: "Saisissez l'e-mail de votre compte et nous générerons un lien de réinitialisation à usage unique valable 60 minutes.",
+    fReqProcessed: "Demande de réinitialisation traitée",
+    fDevLink: "Lien de dév local :",
+    fOpenResetForm: "Ouvrir le formulaire de réinitialisation →",
+    fReturnLogin: "Retour à la connexion",
+    fWorkEmail: "Adresse e-mail professionnelle",
+    fSending: "Envoi…",
+    fSendLink: "Envoyer le lien de réinitialisation",
+    fBackLogin: "← Retour à la connexion",
+    fReqFailed: "Échec de la demande",
+    fCouldNotSend: "Impossible d'envoyer le lien de réinitialisation",
+    rTitle: "Choisir un nouveau mot de passe",
+    rMissingToken: "Jeton de réinitialisation manquant. Veuillez demander un nouveau lien.",
+    rRequestNew: "Demander un nouveau lien",
+    rUpdated: "Mot de passe mis à jour",
+    rContinueLogin: "Continuer vers la connexion →",
+    rNewPassword: "Nouveau mot de passe (min. 8 caractères, lettres + chiffres)",
+    rConfirm: "Confirmer le nouveau mot de passe",
+    rPwMismatch: "Les mots de passe ne correspondent pas.",
+    rResetFailed: "Échec de la réinitialisation du mot de passe",
+    rFailed: "Échec de la réinitialisation",
+    rUpdateBtn: "Mettre à jour le mot de passe",
+    vVerifying: "Vérification de votre adresse e-mail…",
+    vMissingToken: "Jeton de vérification manquant.",
+    vFailed: "Échec de la vérification",
+    vInvalid: "Lien de vérification invalide ou expiré.",
+    vVerified: "E-mail vérifié.",
+    vTitleOk: "E-mail vérifié",
+    vTitleLoading: "Vérification…",
+    vTitleErr: "Échec de la vérification",
+    vContinueWorkspace: "Continuer vers l'espace →",
+  },
+};

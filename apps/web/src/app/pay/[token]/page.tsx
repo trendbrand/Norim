@@ -1,6 +1,8 @@
 import Link from "next/link";
+import { cookies } from "next/headers";
 import QRCode from "qrcode";
-import { getInvoiceByPaymentToken } from "@/lib/db-store";
+import { getInvoiceByPaymentToken, getOrgLocale } from "@/lib/db-store";
+import { PAY_STRINGS } from "@/lib/i18n";
 
 export const dynamic = "force-dynamic";
 
@@ -9,9 +11,16 @@ export const metadata = {
   robots: { index: false, follow: false },
 };
 
-function money(amount: number, currency: string): string {
+type PayLocale = "en" | "de" | "fr";
+function normPayLocale(v: string | undefined | null): PayLocale {
+  const s = (v || "").toLowerCase();
+  return s === "de" || s === "fr" ? s : "en";
+}
+const LOCALE_TAG: Record<PayLocale, string> = { en: "en-IE", de: "de-DE", fr: "fr-FR" };
+
+function money(amount: number, currency: string, locale: PayLocale): string {
   try {
-    return new Intl.NumberFormat("de-DE", { style: "currency", currency }).format(amount);
+    return new Intl.NumberFormat(LOCALE_TAG[locale], { style: "currency", currency }).format(amount);
   } catch {
     return `${amount.toFixed(2)} ${currency}`;
   }
@@ -30,12 +39,14 @@ export default async function PayInvoicePage({ params }: { params: Promise<{ tok
   const inv = getInvoiceByPaymentToken(token);
 
   if (!inv) {
+    const cookieStore = await cookies();
+    const tx = PAY_STRINGS[normPayLocale(cookieStore.get("ni_locale")?.value)];
     return (
       <div className="flex min-h-screen items-center justify-center bg-navy-950 px-4">
         <div className="max-w-md rounded-2xl border border-navy-800 bg-navy-900 p-8 text-center text-navy-100">
-          <p className="text-lg font-extrabold text-white">Payment link invalid or expired</p>
+          <p className="text-lg font-extrabold text-white">{tx.invalidTitle}</p>
           <p className="mt-2 text-sm text-navy-300">
-            This payment link is not valid. Please ask the sender for an up-to-date link.
+            {tx.invalidText}
           </p>
           <Link href="/" className="mt-5 inline-block text-xs font-bold text-accent-400 hover:text-accent-300">
             NormInvoice — Product of Trend&amp;Brand
@@ -44,6 +55,10 @@ export default async function PayInvoicePage({ params }: { params: Promise<{ tok
       </div>
     );
   }
+
+  // Buyer-facing: render in the ISSUING organization's language (the invoice's locale).
+  const locale = normPayLocale(getOrgLocale(inv.orgId));
+  const t = PAY_STRINGS[locale];
 
   const balance = Math.max(0, inv.grossAmount - inv.paidAmount);
   const isPaid = inv.paymentStatus === "PAID" || balance <= 0;
@@ -73,60 +88,60 @@ export default async function PayInvoicePage({ params }: { params: Promise<{ tok
           {/* Header */}
           <div className="border-b border-slate-100 bg-slate-50 px-6 py-5">
             <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-              {inv.typeCode === 381 ? "Credit Note" : "Invoice"} {inv.invoiceNumber}
+              {inv.typeCode === 381 ? t.creditNote : t.invoice} {inv.invoiceNumber}
             </p>
             {isPaid ? (
-              <p className="mt-1 text-2xl font-extrabold text-emerald-700">Paid ✓</p>
+              <p className="mt-1 text-2xl font-extrabold text-emerald-700">{t.paid}</p>
             ) : (
               <>
-                <p className="mt-1 text-xs font-semibold text-slate-500">Amount due</p>
-                <p className="text-3xl font-extrabold tracking-tight text-navy-900">{money(balance, inv.currency)}</p>
-                {inv.dueDate && <p className="mt-0.5 text-[11px] text-slate-500">Due {inv.dueDate}</p>}
+                <p className="mt-1 text-xs font-semibold text-slate-500">{t.amountDue}</p>
+                <p className="text-3xl font-extrabold tracking-tight text-navy-900">{money(balance, inv.currency, locale)}</p>
+                {inv.dueDate && <p className="mt-0.5 text-[11px] text-slate-500">{t.due} {inv.dueDate}</p>}
               </>
             )}
           </div>
 
           <div className="px-6 py-6">
             <div className="flex justify-between text-xs">
-              <span className="text-slate-500">Billed to</span>
+              <span className="text-slate-500">{t.billedTo}</span>
               <span className="font-semibold text-navy-900">{inv.buyerName}</span>
             </div>
             <div className="mt-1.5 flex justify-between text-xs">
-              <span className="text-slate-500">Total</span>
-              <span className="font-mono font-semibold text-navy-900">{money(inv.grossAmount, inv.currency)}</span>
+              <span className="text-slate-500">{t.total}</span>
+              <span className="font-mono font-semibold text-navy-900">{money(inv.grossAmount, inv.currency, locale)}</span>
             </div>
             {inv.paidAmount > 0 && !isPaid && (
               <div className="mt-1.5 flex justify-between text-xs">
-                <span className="text-slate-500">Already paid</span>
-                <span className="font-mono font-semibold text-emerald-700">−{money(inv.paidAmount, inv.currency)}</span>
+                <span className="text-slate-500">{t.alreadyPaid}</span>
+                <span className="font-mono font-semibold text-emerald-700">−{money(inv.paidAmount, inv.currency, locale)}</span>
               </div>
             )}
 
             {isPaid ? (
               <div className="mt-6 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-center text-xs font-semibold text-emerald-800">
-                This invoice has been settled in full. Thank you.
+                {t.settledMsg}
               </div>
             ) : (
               <>
                 {/* Scan-to-pay (EPC SEPA GiroCode) */}
                 {qr ? (
                   <div className="mt-6 flex flex-col items-center rounded-xl border border-slate-200 bg-slate-50/60 p-5">
-                    <p className="text-sm font-extrabold text-navy-900">Pay now — scan to pay</p>
+                    <p className="text-sm font-extrabold text-navy-900">{t.payNowScan}</p>
                     <p className="mt-0.5 text-[11px] text-slate-500">
-                      Open your banking app and scan to pre-fill a SEPA transfer.
+                      {t.scanHint}
                     </p>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={qr} alt="SEPA GiroCode payment QR" className="mt-3 h-52 w-52 rounded-lg border border-slate-200 bg-white p-1.5" />
+                    <img src={qr} alt={t.qrAlt} className="mt-3 h-52 w-52 rounded-lg border border-slate-200 bg-white p-1.5" />
                   </div>
                 ) : (
                   <div className="mt-6 rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-900">
-                    Scan-to-pay is available for EUR invoices with a bank account on file. Please use the bank details below.
+                    {t.scanUnavailable}
                   </div>
                 )}
 
                 {/* Manual bank transfer details */}
                 <div className="mt-4 rounded-xl border border-slate-200 p-4 text-xs">
-                  <p className="font-bold text-navy-900">Or pay by bank transfer</p>
+                  <p className="font-bold text-navy-900">{t.orBankTransfer}</p>
                   <dl className="mt-2 space-y-1.5">
                     {iban && (
                       <div className="flex justify-between gap-3">
@@ -141,11 +156,11 @@ export default async function PayInvoicePage({ params }: { params: Promise<{ tok
                       </div>
                     )}
                     <div className="flex justify-between gap-3">
-                      <dt className="text-slate-500">Reference</dt>
+                      <dt className="text-slate-500">{t.reference}</dt>
                       <dd className="font-mono font-semibold text-navy-900">{inv.invoiceNumber}</dd>
                     </div>
                     <div className="flex justify-between gap-3">
-                      <dt className="text-slate-500">Beneficiary</dt>
+                      <dt className="text-slate-500">{t.beneficiary}</dt>
                       <dd className="font-semibold text-navy-900">{inv.canonical.seller.name}</dd>
                     </div>
                   </dl>
@@ -157,8 +172,7 @@ export default async function PayInvoicePage({ params }: { params: Promise<{ tok
             )}
 
             <p className="mt-5 text-center text-[10.5px] text-slate-400">
-              Secured by NormInvoice — Product of Trend&amp;Brand. Payment is made directly to the biller&apos;s bank
-              account; NormInvoice never holds your funds.
+              {t.securedBy}
             </p>
           </div>
         </div>
