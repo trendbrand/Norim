@@ -5908,3 +5908,265 @@ export const AUTOMATIONS_STRINGS: Record<AppLocale, AutomationsStrings> = {
     overdueShort: (d) => `${d} j de retard`,
   },
 };
+
+// ── Compliance hub page ──
+export interface ComplianceStrings {
+  title: string;
+  subtitle: string;
+  routeTitle: string;
+  routeDesc: string;
+  issuerCountry: string;
+  buyerCountry: string;
+  scenario: string;
+  scB2B: string;
+  scB2G: string;
+  scB2C: string;
+  sendReady: string;
+  partnerGate: string;
+  statusLive: string;
+  statusPartner: string;
+  statusRoadmap: string;
+  rulesetLine: (version: string, years: number) => string;
+  mandateTitle: string;
+  supportedFormats: string;
+  deliveryNetwork: string;
+  mandatoryFields: string;
+  peppolTitle: string;
+  peppolDesc: string;
+  countryFilter: string;
+  allPeppol: string;
+  companyNameVat: string;
+  searchBtn: string;
+  peppolError: string;
+  sourceLine: (source: string, n: number) => string;
+  acceptsBis: string;
+  registered: string;
+}
+
+export const COMPLIANCE_STRINGS: Record<AppLocale, ComplianceStrings> = {
+  en: {
+    title: "13-Market European Compliance Hub & Peppol Network",
+    subtitle: "One shared EN 16931 engine backed by versioned 13-country rulesets. Unsupported countries are never falsely marked send-ready.",
+    routeTitle: "Transaction-Aware Compliance Route Resolver",
+    routeDesc: "Resolves required format, ruleset version, and send-readiness from Seller Country, Buyer Country, and Scenario.",
+    issuerCountry: "Issuer Country",
+    buyerCountry: "Buyer Country",
+    scenario: "Transaction Scenario",
+    scB2B: "B2B (Business-to-Business)",
+    scB2G: "B2G (Public Sector / Gov)",
+    scB2C: "B2C (Consumer)",
+    sendReady: "✓ Send-Ready (LIVE)",
+    partnerGate: "⚠ Partner / Roadmap Gate",
+    statusLive: "Live",
+    statusPartner: "Partner",
+    statusRoadmap: "Roadmap",
+    rulesetLine: (v, y) => `Active Ruleset: ${v} · Statutory Retention: ${y} years`,
+    mandateTitle: "Regulatory Mandate Timeline",
+    supportedFormats: "Supported Formats",
+    deliveryNetwork: "Delivery Network & Exports",
+    mandatoryFields: "Mandatory Country Fields & Business Terms",
+    peppolTitle: "OpenPeppol Participant Lookup",
+    peppolDesc: "Verify if a Belgian, German, Dutch, or EU buyer is registered on the live OpenPeppol four-corner network.",
+    countryFilter: "Country Filter",
+    allPeppol: "All Peppol Countries",
+    companyNameVat: "Company Name, VAT, or Enterprise ID",
+    searchBtn: "Search OpenPeppol Directory",
+    peppolError: "Peppol lookup failed",
+    sourceLine: (s, n) => `Source: ${s} · ${n} result(s)`,
+    acceptsBis: "✓ Accepts Peppol BIS 3.0 Invoice",
+    registered: "Registered",
+  },
+  de: {
+    title: "Europäisches Compliance-Zentrum (13 Märkte) & Peppol-Netzwerk",
+    subtitle: "Eine gemeinsame EN-16931-Engine mit versionierten Regelwerken für 13 Länder. Nicht unterstützte Länder werden nie fälschlich als versandbereit markiert.",
+    routeTitle: "Transaktionsbewusster Compliance-Routen-Resolver",
+    routeDesc: "Ermittelt das erforderliche Format, die Regelwerksversion und die Versandbereitschaft aus Verkäuferland, Käuferland und Szenario.",
+    issuerCountry: "Ausstellerland",
+    buyerCountry: "Käuferland",
+    scenario: "Transaktionsszenario",
+    scB2B: "B2B (Business-to-Business)",
+    scB2G: "B2G (öffentlicher Sektor / Behörde)",
+    scB2C: "B2C (Verbraucher)",
+    sendReady: "✓ Versandbereit (LIVE)",
+    partnerGate: "⚠ Partner- / Roadmap-Gate",
+    statusLive: "Live",
+    statusPartner: "Partner",
+    statusRoadmap: "Roadmap",
+    rulesetLine: (v, y) => `Aktives Regelwerk: ${v} · Gesetzliche Aufbewahrung: ${y} Jahre`,
+    mandateTitle: "Zeitplan der gesetzlichen Pflicht",
+    supportedFormats: "Unterstützte Formate",
+    deliveryNetwork: "Liefernetzwerk & Exporte",
+    mandatoryFields: "Pflichtfelder & Geschäftsbegriffe des Landes",
+    peppolTitle: "OpenPeppol-Teilnehmersuche",
+    peppolDesc: "Prüfen Sie, ob ein belgischer, deutscher, niederländischer oder EU-Käufer im Live-OpenPeppol-Vier-Ecken-Netzwerk registriert ist.",
+    countryFilter: "Länderfilter",
+    allPeppol: "Alle Peppol-Länder",
+    companyNameVat: "Firmenname, USt-IdNr. oder Unternehmens-ID",
+    searchBtn: "OpenPeppol-Verzeichnis durchsuchen",
+    peppolError: "Peppol-Suche fehlgeschlagen",
+    sourceLine: (s, n) => `Quelle: ${s} · ${n} Ergebnis(se)`,
+    acceptsBis: "✓ Akzeptiert Peppol-BIS-3.0-Rechnung",
+    registered: "Registriert",
+  },
+  fr: {
+    title: "Centre de conformité européen (13 marchés) & réseau Peppol",
+    subtitle: "Un moteur EN 16931 commun, adossé à des jeux de règles versionnés pour 13 pays. Les pays non pris en charge ne sont jamais indiqués à tort comme prêts à l'envoi.",
+    routeTitle: "Résolveur de route de conformité selon la transaction",
+    routeDesc: "Détermine le format requis, la version du jeu de règles et l'aptitude à l'envoi à partir du pays du vendeur, du pays de l'acheteur et du scénario.",
+    issuerCountry: "Pays émetteur",
+    buyerCountry: "Pays acheteur",
+    scenario: "Scénario de transaction",
+    scB2B: "B2B (entreprise à entreprise)",
+    scB2G: "B2G (secteur public / administration)",
+    scB2C: "B2C (consommateur)",
+    sendReady: "✓ Prêt à l'envoi (LIVE)",
+    partnerGate: "⚠ Partenaire / feuille de route",
+    statusLive: "Live",
+    statusPartner: "Partenaire",
+    statusRoadmap: "Feuille de route",
+    rulesetLine: (v, y) => `Jeu de règles actif : ${v} · Conservation légale : ${y} ans`,
+    mandateTitle: "Calendrier de l'obligation réglementaire",
+    supportedFormats: "Formats pris en charge",
+    deliveryNetwork: "Réseau de livraison & exports",
+    mandatoryFields: "Champs obligatoires du pays & termes métier",
+    peppolTitle: "Recherche de participant OpenPeppol",
+    peppolDesc: "Vérifiez si un acheteur belge, allemand, néerlandais ou de l'UE est enregistré sur le réseau OpenPeppol à quatre coins en direct.",
+    countryFilter: "Filtre par pays",
+    allPeppol: "Tous les pays Peppol",
+    companyNameVat: "Nom d'entreprise, TVA ou identifiant d'entreprise",
+    searchBtn: "Rechercher dans l'annuaire OpenPeppol",
+    peppolError: "Échec de la recherche Peppol",
+    sourceLine: (s, n) => `Source : ${s} · ${n} résultat(s)`,
+    acceptsBis: "✓ Accepte la facture Peppol BIS 3.0",
+    registered: "Enregistré",
+  },
+};
+
+// ── Batch CSV converter page ──
+export interface BatchStrings {
+  badge: string;
+  title: string;
+  subtitle: string;
+  loadSample: string;
+  downloadTemplate: string;
+  uploadCsv: string;
+  uploadHint: string;
+  rawCsvInput: string;
+  validating: string;
+  validateRows: string;
+  pastePlaceholder: string;
+  errSampleFailed: string;
+  errParse: string;
+  errPreviewFailed: string;
+  errZipFailed: string;
+  errZipExport: string;
+  previewTitle: (n: number) => string;
+  validLabel: (n: number) => string;
+  haltedLabel: (n: number) => string;
+  building: string;
+  downloadZip: (n: number) => string;
+  thRow: string;
+  thInvoice: string;
+  thBuyer: string;
+  thProfile: string;
+  thGross: string;
+  thStatus: string;
+  readyForZip: string;
+  failed: string;
+}
+
+export const BATCH_STRINGS: Record<AppLocale, BatchStrings> = {
+  en: {
+    badge: "Bulk E-Invoicing Engine",
+    title: "CSV Batch E-Invoice Converter & DATEV ZIP Bundler",
+    subtitle: "Upload your monthly Excel or CSV export (comma or European semicolon format with decimal commas) → validate every row against EN 16931 → download all ZUGFeRD PDF/A-3 + XRechnung XML files + DATEV EXTF CSV in one ZIP.",
+    loadSample: "Load 4-Row EU Sample CSV",
+    downloadTemplate: "Download Template CSV",
+    uploadCsv: "Upload .CSV File",
+    uploadHint: "Supports semicolon (;) or comma (,) delimiters & European decimal commas (149,50)",
+    rawCsvInput: "Raw CSV Input",
+    validating: "Validating...",
+    validateRows: "Validate Rows",
+    pastePlaceholder: "Paste European CSV rows here or click 'Load 4-Row EU Sample CSV' above...",
+    errSampleFailed: "Failed to load sample",
+    errParse: "CSV parse error",
+    errPreviewFailed: "Preview failed",
+    errZipFailed: "ZIP generation failed",
+    errZipExport: "ZIP export error",
+    previewTitle: (n) => `Batch Validation Preview (${n} rows)`,
+    validLabel: (n) => `${n} Valid`,
+    haltedLabel: (n) => `${n} Halted (Skipped in ZIP, sent to Repair Queue)`,
+    building: "Building PDF/A-3 + XML + DATEV ZIP...",
+    downloadZip: (n) => `Download ${n} E-Invoices + DATEV (.zip)`,
+    thRow: "Row",
+    thInvoice: "Invoice",
+    thBuyer: "Buyer",
+    thProfile: "Profile",
+    thGross: "Gross",
+    thStatus: "EN 16931 Status",
+    readyForZip: "Ready for ZIP",
+    failed: "Failed",
+  },
+  de: {
+    badge: "Massen-E-Rechnungs-Engine",
+    title: "CSV-Stapel-E-Rechnungskonverter & DATEV-ZIP-Bündler",
+    subtitle: "Laden Sie Ihren monatlichen Excel- oder CSV-Export hoch (Komma- oder europäisches Semikolon-Format mit Dezimalkommas) → validieren Sie jede Zeile gegen EN 16931 → laden Sie alle ZUGFeRD-PDF/A-3- + XRechnung-XML-Dateien + DATEV-EXTF-CSV in einem ZIP herunter.",
+    loadSample: "4-zeiliges EU-Beispiel-CSV laden",
+    downloadTemplate: "Vorlagen-CSV herunterladen",
+    uploadCsv: ".CSV-Datei hochladen",
+    uploadHint: "Unterstützt Semikolon- (;) oder Komma- (,) Trennzeichen & europäische Dezimalkommas (149,50)",
+    rawCsvInput: "Roh-CSV-Eingabe",
+    validating: "Wird validiert...",
+    validateRows: "Zeilen validieren",
+    pastePlaceholder: "Europäische CSV-Zeilen hier einfügen oder oben „4-zeiliges EU-Beispiel-CSV laden“ klicken...",
+    errSampleFailed: "Beispiel konnte nicht geladen werden",
+    errParse: "CSV-Parsing-Fehler",
+    errPreviewFailed: "Vorschau fehlgeschlagen",
+    errZipFailed: "ZIP-Erstellung fehlgeschlagen",
+    errZipExport: "ZIP-Export-Fehler",
+    previewTitle: (n) => `Stapel-Validierungsvorschau (${n} Zeilen)`,
+    validLabel: (n) => `${n} gültig`,
+    haltedLabel: (n) => `${n} gestoppt (im ZIP übersprungen, in die Reparatur-Warteschlange gesendet)`,
+    building: "PDF/A-3 + XML + DATEV-ZIP wird erstellt...",
+    downloadZip: (n) => `${n} E-Rechnungen + DATEV herunterladen (.zip)`,
+    thRow: "Zeile",
+    thInvoice: "Rechnung",
+    thBuyer: "Käufer",
+    thProfile: "Profil",
+    thGross: "Brutto",
+    thStatus: "EN-16931-Status",
+    readyForZip: "Bereit für ZIP",
+    failed: "Fehlgeschlagen",
+  },
+  fr: {
+    badge: "Moteur d'e-facturation en masse",
+    title: "Convertisseur d'e-factures CSV par lot & archiveur ZIP DATEV",
+    subtitle: "Importez votre export mensuel Excel ou CSV (format à virgule ou point-virgule européen avec virgules décimales) → validez chaque ligne selon EN 16931 → téléchargez tous les fichiers ZUGFeRD PDF/A-3 + XML XRechnung + CSV DATEV EXTF dans un seul ZIP.",
+    loadSample: "Charger un CSV d'exemple UE (4 lignes)",
+    downloadTemplate: "Télécharger le CSV modèle",
+    uploadCsv: "Importer un fichier .CSV",
+    uploadHint: "Prend en charge les séparateurs point-virgule (;) ou virgule (,) & les virgules décimales européennes (149,50)",
+    rawCsvInput: "Entrée CSV brute",
+    validating: "Validation...",
+    validateRows: "Valider les lignes",
+    pastePlaceholder: "Collez ici des lignes CSV européennes ou cliquez sur « Charger un CSV d'exemple UE » ci-dessus...",
+    errSampleFailed: "Échec du chargement de l'exemple",
+    errParse: "Erreur d'analyse CSV",
+    errPreviewFailed: "Échec de l'aperçu",
+    errZipFailed: "Échec de la génération du ZIP",
+    errZipExport: "Erreur d'export ZIP",
+    previewTitle: (n) => `Aperçu de validation du lot (${n} lignes)`,
+    validLabel: (n) => `${n} valides`,
+    haltedLabel: (n) => `${n} arrêtées (ignorées dans le ZIP, envoyées à la file de réparation)`,
+    building: "Création du ZIP PDF/A-3 + XML + DATEV...",
+    downloadZip: (n) => `Télécharger ${n} e-factures + DATEV (.zip)`,
+    thRow: "Ligne",
+    thInvoice: "Facture",
+    thBuyer: "Acheteur",
+    thProfile: "Profil",
+    thGross: "Brut",
+    thStatus: "Statut EN 16931",
+    readyForZip: "Prêt pour le ZIP",
+    failed: "Échec",
+  },
+};

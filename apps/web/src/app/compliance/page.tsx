@@ -4,6 +4,8 @@ import React, { useState } from "react";
 import { CheckCircle2, Globe2, Loader2, Network, Search, ShieldCheck } from "lucide-react";
 import { EU_COUNTRY_MODULES, resolveComplianceRoute, type CountryComplianceModule } from "@norminvoice/einvoice-core";
 import { Alert, Card, PageHeader, apiJson, btnPrimary, inputCls, labelCls } from "@/components/ui";
+import { useLocale } from "@/components/LocaleProvider";
+import { COMPLIANCE_STRINGS } from "@/lib/i18n";
 
 interface PeppolMatch {
   participantId: string;
@@ -14,6 +16,8 @@ interface PeppolMatch {
 }
 
 export default function ComplianceHubPage() {
+  const { locale } = useLocale();
+  const t = COMPLIANCE_STRINGS[locale];
   const [selected, setSelected] = useState<CountryComplianceModule>(EU_COUNTRY_MODULES[0]!);
   const [routeSeller, setRouteSeller] = useState("DE");
   const [routeBuyer, setRouteBuyer] = useState("DE");
@@ -45,7 +49,7 @@ export default function ComplianceHubPage() {
       });
       setPeppolRes(r);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Peppol lookup failed");
+      setError(err instanceof Error ? err.message : t.peppolError);
     } finally {
       setSearching(false);
     }
@@ -54,40 +58,40 @@ export default function ComplianceHubPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="13-Market European Compliance Hub & Peppol Network"
-        subtitle="One shared EN 16931 engine backed by versioned 13-country rulesets. Unsupported countries are never falsely marked send-ready."
+        title={t.title}
+        subtitle={t.subtitle}
       />
 
       {/* Transaction-Aware Route Resolver (Master Plan Section 5.3) */}
       <Card
-        title="Transaction-Aware Compliance Route Resolver"
-        description="Resolves required format, ruleset version, and send-readiness from Seller Country, Buyer Country, and Scenario."
+        title={t.routeTitle}
+        description={t.routeDesc}
       >
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">
           <label className={labelCls}>
-            Issuer Country
+            {t.issuerCountry}
             <select className={inputCls} value={routeSeller} onChange={(e) => setRouteSeller(e.target.value)}>
               {EU_COUNTRY_MODULES.map((m) => <option key={m.code} value={m.code}>{m.code} — {m.name}</option>)}
             </select>
           </label>
           <label className={labelCls}>
-            Buyer Country
+            {t.buyerCountry}
             <select className={inputCls} value={routeBuyer} onChange={(e) => setRouteBuyer(e.target.value)}>
               {EU_COUNTRY_MODULES.map((m) => <option key={m.code} value={m.code}>{m.code} — {m.name}</option>)}
             </select>
           </label>
           <label className={labelCls}>
-            Transaction Scenario
+            {t.scenario}
             <select className={inputCls} value={routeScenario} onChange={(e) => setRouteScenario(e.target.value as any)}>
-              <option value="B2B">B2B (Business-to-Business)</option>
-              <option value="B2G">B2G (Public Sector / Gov)</option>
-              <option value="B2C">B2C (Consumer)</option>
+              <option value="B2B">{t.scB2B}</option>
+              <option value="B2G">{t.scB2G}</option>
+              <option value="B2C">{t.scB2C}</option>
             </select>
           </label>
           <div className="flex flex-col justify-center rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-xs">
             <span className="font-mono font-bold text-brand-700">{resolvedRoute.recommendedProfile}</span>
             <span className={`mt-0.5 text-[11px] font-bold ${resolvedRoute.sendReady ? "text-emerald-700" : "text-amber-700"}`}>
-              {resolvedRoute.sendReady ? "✓ Send-Ready (LIVE)" : "⚠ Partner / Roadmap Gate"}
+              {resolvedRoute.sendReady ? t.sendReady : t.partnerGate}
             </span>
           </div>
         </div>
@@ -121,7 +125,7 @@ export default function ComplianceHubPage() {
                         : "bg-slate-100 text-slate-600"
                 }`}
               >
-                {m.status === "LIVE_CORE" ? "Live" : m.status === "PARTNER_ADAPTER" ? "Partner" : "Roadmap"}
+                {m.status === "LIVE_CORE" ? t.statusLive : m.status === "PARTNER_ADAPTER" ? t.statusPartner : t.statusRoadmap}
               </span>
             </button>
           );
@@ -137,17 +141,17 @@ export default function ComplianceHubPage() {
               <Globe2 className="h-4 w-4 text-brand-600" /> {selected.name} ({selected.code}) — {selected.regionLabel}
             </span>
           }
-          description={`Active Ruleset: ${selected.rulesetVersion} · Statutory Retention: ${selected.retentionYears} years`}
+          description={t.rulesetLine(selected.rulesetVersion, selected.retentionYears)}
         >
           <div className="space-y-4 text-xs">
             <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
-              <p className="font-bold text-slate-900">Regulatory Mandate Timeline</p>
+              <p className="font-bold text-slate-900">{t.mandateTitle}</p>
               <p className="mt-1 text-slate-600">{selected.mandateTimeline}</p>
             </div>
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
-                <p className="font-bold uppercase tracking-wide text-slate-500">Supported Formats</p>
+                <p className="font-bold uppercase tracking-wide text-slate-500">{t.supportedFormats}</p>
                 <ul className="mt-2 space-y-1">
                   {selected.supportedFormats.map((f) => (
                     <li key={f} className="flex items-center gap-1.5 text-slate-800">
@@ -157,7 +161,7 @@ export default function ComplianceHubPage() {
                 </ul>
               </div>
               <div>
-                <p className="font-bold uppercase tracking-wide text-slate-500">Delivery Network & Exports</p>
+                <p className="font-bold uppercase tracking-wide text-slate-500">{t.deliveryNetwork}</p>
                 <p className="mt-2 font-semibold text-slate-800">{selected.networkModel}</p>
                 <ul className="mt-1.5 space-y-1 text-slate-600">
                   {selected.accountantExports.map((ex) => (
@@ -168,7 +172,7 @@ export default function ComplianceHubPage() {
             </div>
 
             <div>
-              <p className="font-bold uppercase tracking-wide text-slate-500">Mandatory Country Fields & Business Terms</p>
+              <p className="font-bold uppercase tracking-wide text-slate-500">{t.mandatoryFields}</p>
               <div className="mt-2 divide-y divide-slate-100 rounded-xl border border-slate-200">
                 {selected.requiredFields.map((rf) => (
                   <div key={rf.bt} className="flex flex-col justify-between gap-1 px-4 py-2.5 sm:flex-row sm:items-center">
@@ -194,25 +198,25 @@ export default function ComplianceHubPage() {
         <Card
           title={
             <span className="flex items-center gap-2">
-              <Network className="h-4 w-4 text-brand-600" /> OpenPeppol Participant Lookup
+              <Network className="h-4 w-4 text-brand-600" /> {t.peppolTitle}
             </span>
           }
-          description="Verify if a Belgian, German, Dutch, or EU buyer is registered on the live OpenPeppol four-corner network."
+          description={t.peppolDesc}
         >
           <form onSubmit={lookupPeppol} className="space-y-3">
             <label className={labelCls}>
-              Country Filter
+              {t.countryFilter}
               <select className={inputCls} value={peppolCountry} onChange={(e) => setPeppolCountry(e.target.value)}>
                 <option value="BE">Belgium (BE)</option>
                 <option value="DE">Germany (DE)</option>
                 <option value="NL">Netherlands (NL)</option>
                 <option value="FR">France (FR)</option>
                 <option value="AT">Austria (AT)</option>
-                <option value="">All Peppol Countries</option>
+                <option value="">{t.allPeppol}</option>
               </select>
             </label>
             <label className={labelCls}>
-              Company Name, VAT, or Enterprise ID
+              {t.companyNameVat}
               <input
                 className={inputCls}
                 value={peppolQuery}
@@ -221,7 +225,7 @@ export default function ComplianceHubPage() {
               />
             </label>
             <button type="submit" disabled={searching} className={`${btnPrimary} w-full`}>
-              {searching ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />} Search OpenPeppol Directory
+              {searching ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />} {t.searchBtn}
             </button>
           </form>
 
@@ -230,7 +234,7 @@ export default function ComplianceHubPage() {
           {peppolRes && (
             <div className="mt-4 space-y-2 text-xs">
               <p className="font-mono text-[11px] text-slate-500">
-                Source: {peppolRes.source} · {peppolRes.matches.length} result(s)
+                {t.sourceLine(peppolRes.source, peppolRes.matches.length)}
               </p>
               {peppolRes.note && <Alert kind="info">{peppolRes.note}</Alert>}
               {peppolRes.matches.map((m, i) => (
@@ -238,7 +242,7 @@ export default function ComplianceHubPage() {
                   <p className="font-bold text-slate-900">{m.name}</p>
                   <p className="mt-0.5 font-mono text-[11px] text-brand-700">{m.participantId}</p>
                   <p className="mt-1 text-[11px] text-slate-600">
-                    {m.countryCode} · {m.supportsBis3Invoice ? "✓ Accepts Peppol BIS 3.0 Invoice" : "Registered"}
+                    {m.countryCode} · {m.supportsBis3Invoice ? t.acceptsBis : t.registered}
                   </p>
                 </div>
               ))}
