@@ -10,7 +10,8 @@
   "scripts": {
     "dev": "pnpm --filter @norminvoice/web dev",
     "build": "pnpm --filter @norminvoice/einvoice-core build && pnpm --filter @norminvoice/db build && pnpm --filter @norminvoice/sdk build && pnpm --filter @norminvoice/worker build && pnpm --filter @norminvoice/web build",
-    "test": "pnpm --filter @norminvoice/einvoice-core test && pnpm --filter @norminvoice/db test && pnpm --filter @norminvoice/sdk test",
+    "test": "pnpm --filter @norminvoice/einvoice-core test && pnpm --filter @norminvoice/db test && pnpm --filter @norminvoice/sdk test && pnpm run i18n:check",
+    "i18n:check": "node --experimental-strip-types scripts/i18n-parity.mjs",
     "typecheck": "pnpm --filter @norminvoice/einvoice-core build && pnpm --filter @norminvoice/db build && pnpm --filter @norminvoice/sdk build && pnpm -r typecheck",
     "preflight": "node scripts/launch-preflight.mjs",
     "security:audit": "node scripts/security-audit.mjs",
