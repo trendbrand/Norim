@@ -3,7 +3,7 @@ import { listAllRuleEntries } from "@norminvoice/einvoice-core";
 import { COUNTRY_SLUG_MAP } from "@/lib/website-content";
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "https://norminvoice.eu";
+  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "https://norminvoice.com";
   const now = new Date();
 
   const publicStaticRoutes: Array<{ path: string; freq: "weekly" | "monthly" | "yearly"; priority: number }> = [
@@ -15,6 +15,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { path: "/integrations/stripe", freq: "monthly", priority: 0.85 },
     { path: "/integrations/woocommerce", freq: "monthly", priority: 0.85 },
     { path: "/tools/zugferd-vs-xrechnung", freq: "monthly", priority: 0.85 },
+    { path: "/tools/en16931-validator", freq: "monthly", priority: 0.85 },
     { path: "/solutions/small-business", freq: "monthly", priority: 0.8 },
     { path: "/solutions/finance-teams", freq: "monthly", priority: 0.8 },
     { path: "/solutions/accountants", freq: "monthly", priority: 0.8 },
@@ -27,6 +28,24 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { path: "/faq", freq: "monthly", priority: 0.75 },
     { path: "/docs", freq: "weekly", priority: 0.85 },
     { path: "/errors", freq: "weekly", priority: 0.85 },
+    { path: "/blog", freq: "weekly", priority: 0.85 },
+    { path: "/blog/eu-e-invoicing-mandate-2026-complete-guide", freq: "monthly", priority: 0.8 },
+    { path: "/blog/zugferd-vs-xrechnung-vs-factur-x", freq: "monthly", priority: 0.8 },
+    { path: "/blog/germany-e-invoicing-mandate-2025-2028", freq: "monthly", priority: 0.8 },
+    { path: "/blog/france-e-invoicing-ppf-2026", freq: "monthly", priority: 0.8 },
+    { path: "/blog/belgium-peppol-b2b-mandate-2026", freq: "monthly", priority: 0.8 },
+    { path: "/blog/en-16931-explained", freq: "monthly", priority: 0.75 },
+    { path: "/blog/peppol-e-invoicing-guide", freq: "monthly", priority: 0.75 },
+    { path: "/blog/gobd-compliance-e-invoicing", freq: "monthly", priority: 0.75 },
+    { path: "/blog/vida-vat-digital-age-eu", freq: "monthly", priority: 0.75 },
+    { path: "/glossary", freq: "monthly", priority: 0.7 },
+    { path: "/glossary/zugferd", freq: "monthly", priority: 0.65 },
+    { path: "/glossary/xrechnung", freq: "monthly", priority: 0.65 },
+    { path: "/glossary/factur-x", freq: "monthly", priority: 0.65 },
+    { path: "/glossary/en-16931", freq: "monthly", priority: 0.65 },
+    { path: "/glossary/peppol", freq: "monthly", priority: 0.65 },
+    { path: "/glossary/gobd", freq: "monthly", priority: 0.65 },
+    { path: "/glossary/vida", freq: "monthly", priority: 0.65 },
     { path: "/legal-notice", freq: "yearly", priority: 0.3 },
     { path: "/terms", freq: "yearly", priority: 0.4 },
     { path: "/subscription-billing", freq: "yearly", priority: 0.4 },

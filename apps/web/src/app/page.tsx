@@ -46,12 +46,13 @@ export default function HomePage() {
   const { locale } = useLocale();
   const h = HOME_STRINGS[locale];
 
-  const siteUrl = process.env.NEXT_PUBLIC_APP_URL || "https://norminvoice.eu";
+  const siteUrl = process.env.NEXT_PUBLIC_APP_URL || "https://norminvoice.com";
   const softwareJsonLd = {
     "@context": "https://schema.org",
     "@type": "SoftwareApplication",
     name: "NormInvoice — Product of Trend&Brand",
     applicationCategory: "BusinessApplication",
+    applicationSubCategory: "E-Invoicing Software",
     operatingSystem: "Web",
     url: siteUrl,
     description:
@@ -65,15 +66,23 @@ export default function HomePage() {
     },
     featureList: [
       "EN 16931 validation",
-      "ZUGFeRD 2.3",
+      "ZUGFeRD 2.3 / 2.4 hybrid PDF+XML",
       "Factur-X 1.07",
       "XRechnung 3.0.2",
       "Peppol BIS 3.0",
       "Incoming supplier inbox",
-      "Recurring invoices",
-      "GoBD audit archive",
-      "DATEV & FEC exports",
+      "Recurring invoices & credit notes",
+      "GoBD hash-chained audit archive",
+      "DATEV EXTF & French FEC exports",
+      "Free zero-retention e-invoice validator",
+      "Germany 2025-2028 mandate ready",
+      "France PPF/PDP 2026 reform ready",
+      "Belgium Peppol B2B 2026 mandate ready",
+      "Multi-tenant team collaboration",
     ],
+    screenshot: `${siteUrl}/og-image.png`,
+    softwareVersion: "1.0",
+    inLanguage: ["en", "de", "fr"],
   };
   const orgJsonLd = {
     "@context": "https://schema.org",
@@ -83,12 +92,47 @@ export default function HomePage() {
     url: siteUrl,
     description: "European EN 16931 e-invoicing software (ZUGFeRD, Factur-X, XRechnung, Peppol BIS).",
     areaServed: "EU",
+    knowsAbout: [
+      "EN 16931 e-invoicing",
+      "ZUGFeRD",
+      "Factur-X",
+      "XRechnung",
+      "Peppol BIS 3.0",
+      "GoBD compliance",
+      "ViDA VAT in the Digital Age",
+    ],
+  };
+  const faqJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: h.faqs.map((item) => ({
+      "@type": "Question",
+      name: item.q,
+      acceptedAnswer: { "@type": "Answer", text: item.a },
+    })),
+  };
+  const howToJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "HowTo",
+    name: locale === "de" ? "So erstellen Sie eine EN-16931-konforme E-Rechnung" : locale === "fr" ? "Comment créer une facture électronique conforme EN 16931" : "How to Create an EN 16931-Compliant E-Invoice",
+    description: locale === "de" ? "Erstellen, validieren und senden Sie eine europäische E-Rechnung in unter 5 Minuten." : locale === "fr" ? "Créez, validez et envoyez une facture électronique européenne en moins de 5 minutes." : "Create, validate, and send a European e-invoice in under 5 minutes.",
+    totalTime: "PT5M",
+    tool: { "@type": "SoftwareApplication", name: "NormInvoice" },
+    step: [
+      { "@type": "HowToStep", position: 1, name: h.lifeSteps[0]?.title, text: h.lifeSteps[0]?.text },
+      { "@type": "HowToStep", position: 2, name: h.lifeSteps[1]?.title, text: h.lifeSteps[1]?.text },
+      { "@type": "HowToStep", position: 3, name: h.lifeSteps[2]?.title, text: h.lifeSteps[2]?.text },
+      { "@type": "HowToStep", position: 4, name: h.lifeSteps[3]?.title, text: h.lifeSteps[3]?.text },
+      { "@type": "HowToStep", position: 5, name: h.lifeSteps[4]?.title, text: h.lifeSteps[4]?.text },
+    ],
   };
 
   return (
     <div>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(softwareJsonLd) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(orgJsonLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(howToJsonLd) }} />
 
       {/* 1. Deep Navy & Orange Enterprise Hero */}
       <section className="relative overflow-hidden bg-navy-900 text-white">
