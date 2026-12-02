@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { SESSION_COOKIE_NAME, signSessionToken } from "@/lib/auth";
+import { safeErrorMessage } from "@/lib/api-error";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import {
   createAuthTokenForEmail,
@@ -114,7 +115,7 @@ export async function POST(req: NextRequest) {
 
     return res;
   } catch (err) {
-    const msg = err instanceof Error ? err.message : "Registration failed";
+    const msg = safeErrorMessage(err, "Registration failed");
     return NextResponse.json(
       { error: msg === "EMAIL_ALREADY_EXISTS" ? "An account with this email already exists." : msg },
       { status: msg === "EMAIL_ALREADY_EXISTS" ? 409 : 400 }

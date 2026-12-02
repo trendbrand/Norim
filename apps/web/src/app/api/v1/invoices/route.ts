@@ -7,6 +7,7 @@ import {
   serializeToUblXml,
   validateCanonicalInvoice,
 } from "@norminvoice/einvoice-core";
+import { safeErrorMessage } from "@/lib/api-error";
 import {
   consumeNextInvoiceNumber,
   getInvoiceForOrg,
@@ -148,7 +149,7 @@ export async function POST(req: NextRequest) {
     });
   } catch (err) {
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Failed to generate e-invoice" },
+      { error: safeErrorMessage(err, "Failed to generate e-invoice") },
       { status: 500 }
     );
   }
@@ -177,7 +178,7 @@ export async function PATCH(req: NextRequest) {
     return NextResponse.json({ invoice: updated });
   } catch (err) {
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Patch failed" },
+      { error: safeErrorMessage(err, "Patch failed") },
       { status: 500 }
     );
   }

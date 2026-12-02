@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { SESSION_COOKIE_NAME, signSessionToken } from "@/lib/auth";
+import { safeErrorMessage } from "@/lib/api-error";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { consumeUserBackupCode, findUserByEmailDb, getOrgLocale, getUserTotp, verifyPasswordScrypt } from "@/lib/db-store";
 import { verifyTotp } from "@/lib/totp";
@@ -19,8 +20,8 @@ export async function POST(req: NextRequest) {
 
     const body = (await req.json()) as { email?: string; password?: string; demo?: boolean; totpCode?: string; backupCode?: string };
 
-    if (body.demo && process.env.ENABLE_DEMO_LOGIN === "false") {
-      return NextResponse.json({ error: "Demo login is disabled in production." }, { status: 403 });
+    if (body.demo && process.env.ENABLE_DEMO_LOGIN !== "true") {
+      return NextResponse.json({ error: "Demo login is not enabled." }, { status: 403 });
     }
 
     const user = body.demo
@@ -101,7 +102,7 @@ export async function POST(req: NextRequest) {
     return res;
   } catch (err) {
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Login failed" },
+      { error: safeErrorMessage(err, "Login failed") },
       { status: 400 }
     );
   }

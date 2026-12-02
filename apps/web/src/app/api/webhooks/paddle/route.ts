@@ -1,14 +1,9 @@
 import crypto from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
+import { safeErrorMessage } from "@/lib/api-error";
 import { markOrgPastDue, updateSubscriptionForOrg } from "@/lib/db-store";
+import { getPlanQuota, PAID_TIERS, type PlanTier } from "@/lib/plan-config";
 import { isWebhookTimestampFresh, timingSafeHexEqual } from "@/lib/security";
-
-const PLAN_QUOTAS: Record<"free" | "solo" | "business" | "agency", number> = {
-  free: 3,
-  solo: 100,
-  business: 500,
-  agency: 2500,
-};
 
 function verifyPaddleSignature(rawBody: string, header: string | null, secret: string): {
   valid: boolean;
@@ -44,31 +39,37 @@ export async function POST(req: NextRequest) {
       data?: { custom_data?: { plan_tier?: string; org_id?: string }; status?: string };
     };
 
-    const orgId = payload.data?.custom_data?.org_id || "org_demo_nordcloud_01";
+    const orgId = payload.data?.custom_data?.org_id;
+    if (!orgId) {
+      return NextResponse.json(
+        { error: "Missing custom_data.org_id in Paddle webhook payload" },
+        { status: 400 }
+      );
+    }
+
     const rawTier = payload.data?.custom_data?.plan_tier?.toLowerCase() ?? "solo";
-    const tier = (["free", "solo", "business", "agency"].includes(rawTier) ? rawTier : "solo") as keyof typeof PLAN_QUOTAS;
+    const allTiers: PlanTier[] = ["free", "starter", ...PAID_TIERS];
+    const tier: PlanTier = allTiers.includes(rawTier as PlanTier) ? (rawTier as PlanTier) : "solo";
 
     if (
       payload.event_type === "subscription.activated" ||
       payload.event_type === "subscription.updated" ||
       payload.event_type === "subscription.resumed"
     ) {
-      // Successful payment / plan change -> active (also clears any grace/suspension).
-      updateSubscriptionForOrg(orgId, tier, PLAN_QUOTAS[tier]);
+      updateSubscriptionForOrg(orgId, tier, getPlanQuota(tier));
     } else if (
       payload.event_type === "transaction.payment_failed" ||
       payload.event_type === "subscription.past_due"
     ) {
-      // Failed renewal -> start the 5-day grace window; the lifecycle job suspends after it expires.
       markOrgPastDue(orgId);
     } else if (payload.event_type === "subscription.canceled") {
-      updateSubscriptionForOrg(orgId, "free", PLAN_QUOTAS.free);
+      updateSubscriptionForOrg(orgId, "free", getPlanQuota("free"));
     }
 
     return NextResponse.json({ received: true, orgId, eventType: payload.event_type ?? "unknown" });
   } catch (err) {
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Paddle webhook failed" },
+      { error: safeErrorMessage(err, "Paddle webhook failed") },
       { status: 400 }
     );
   }

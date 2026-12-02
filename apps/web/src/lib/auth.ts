@@ -90,6 +90,7 @@ export async function getServerSession(): Promise<SessionPayload | null> {
 }
 
 const rateWindows = new Map<string, number[]>();
+let ratePruneCounter = 0;
 
 export function checkRateLimit(key: string, maxRequests: number, windowMs: number): {
   allowed: boolean;
@@ -103,5 +104,15 @@ export function checkRateLimit(key: string, maxRequests: number, windowMs: numbe
   }
   list.push(now);
   rateWindows.set(key, list);
+
+  // Prune stale keys every 500 calls to prevent unbounded Map growth.
+  if (++ratePruneCounter >= 500) {
+    ratePruneCounter = 0;
+    for (const [k, v] of rateWindows) {
+      const fresh = v.filter((ts) => ts > now - windowMs);
+      if (fresh.length === 0) rateWindows.delete(k);
+    }
+  }
+
   return { allowed: true, remaining: maxRequests - list.length };
 }

@@ -27,8 +27,13 @@ function daysUntil(iso: string | null): number {
 
 function appUrl(path: string): string {
   const d = process.env.APP_DOMAIN?.trim();
-  const base = d ? `https://${d.replace(/^https?:\/\//, "").replace(/\/$/, "")}` : process.env.NEXT_PUBLIC_APP_URL || "https://norminvoice.eu";
-  return `${base}${path}`;
+  if (d) return `https://${d.replace(/^https?:\/\//, "").replace(/\/$/, "")}${path}`;
+  const pub = process.env.NEXT_PUBLIC_APP_URL;
+  if (pub) return `${pub.replace(/\/$/, "")}${path}`;
+  if (process.env.NODE_ENV === "production") {
+    throw new Error("FATAL: APP_DOMAIN or NEXT_PUBLIC_APP_URL must be set in production.");
+  }
+  return `https://norminvoice.eu${path}`;
 }
 
 async function email(to: string, subject: string, html: string): Promise<void> {

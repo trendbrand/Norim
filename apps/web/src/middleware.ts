@@ -136,7 +136,8 @@ export async function middleware(req: NextRequest) {
     }
   }
 
-  // 2. CSRF Same-Origin Guard on browser-initiated API mutations
+  // 2. CSRF Same-Origin Guard on cookie-authenticated API mutations.
+  // Webhooks and Bearer-token requests are exempt (not cookie-authenticated).
   if (
     MUTATING_METHODS.has(req.method) &&
     pathname.startsWith("/api/") &&
@@ -145,7 +146,13 @@ export async function middleware(req: NextRequest) {
   ) {
     const origin = req.headers.get("origin");
     const host = req.headers.get("host");
-    if (origin && host) {
+    if (!origin) {
+      return NextResponse.json(
+        { type: "https://norminvoice.eu/problems/csrf-blocked", title: "Missing Origin Header", status: 403 },
+        { status: 403 }
+      );
+    }
+    if (host) {
       try {
         if (new URL(origin).host !== host) {
           return NextResponse.json(
