@@ -104,7 +104,7 @@ export async function middleware(req: NextRequest) {
   if (process.env.NODE_ENV === "production" && !edgeAuthSecretValid(process.env.AUTH_SECRET)) {
     return NextResponse.json(
       {
-        type: "https://norminvoice.eu/problems/misconfigured",
+        type: "https://norminvoice.com/problems/misconfigured",
         title: "Service Misconfigured",
         status: 503,
         detail: "AUTH_SECRET is not set to a strong production value.",
@@ -148,7 +148,7 @@ export async function middleware(req: NextRequest) {
     const host = req.headers.get("host");
     if (!origin) {
       return NextResponse.json(
-        { type: "https://norminvoice.eu/problems/csrf-blocked", title: "Missing Origin Header", status: 403 },
+        { type: "https://norminvoice.com/problems/csrf-blocked", title: "Missing Origin Header", status: 403 },
         { status: 403 }
       );
     }
@@ -156,7 +156,7 @@ export async function middleware(req: NextRequest) {
       try {
         if (new URL(origin).host !== host) {
           return NextResponse.json(
-            { type: "https://norminvoice.eu/problems/csrf-blocked", title: "Cross-Origin Request Blocked", status: 403 },
+            { type: "https://norminvoice.com/problems/csrf-blocked", title: "Cross-Origin Request Blocked", status: 403 },
             { status: 403 }
           );
         }

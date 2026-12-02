@@ -67,7 +67,7 @@ export default function DocsPage() {
             <Code2 className="h-4 w-4 text-brand-600" /> Validate Any ZUGFeRD PDF or XRechnung XML
           </h2>
           <pre className="mt-3 overflow-x-auto rounded-xl bg-slate-900 p-4 font-mono text-xs text-emerald-300">
-{`curl -X POST https://norminvoice.eu/api/v1/validate \\
+{`curl -X POST https://norminvoice.com/api/v1/validate \\
   -H "Authorization: Bearer ni_live_your_api_key" \\
   -F "file=@RE-2026-0101_ZUGFeRD.pdf"`}
           </pre>
@@ -80,7 +80,7 @@ export default function DocsPage() {
           <ol className="mt-3 list-decimal space-y-1.5 pl-4 text-xs text-slate-700">
             <li>Open Stripe Dashboard → Developers → Webhooks → Add Endpoint.</li>
             <li>
-              URL: <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono">https://norminvoice.eu/api/webhooks/stripe</code>
+              URL: <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono">https://norminvoice.com/api/webhooks/stripe</code>
             </li>
             <li>
               Subscribe to <code className="font-mono">invoice.finalized</code> and <code className="font-mono">credit_note.created</code>.

@@ -76,7 +76,7 @@ export async function requireTenantAuth(
         ok: false,
         response: NextResponse.json(
           {
-            type: "https://norminvoice.eu/problems/unauthorized",
+            type: "https://norminvoice.com/problems/unauthorized",
             title: "Invalid or Revoked API Key",
             status: 401,
           },
@@ -104,7 +104,7 @@ export async function requireTenantAuth(
       ok: false,
       response: NextResponse.json(
         {
-          type: "https://norminvoice.eu/problems/unauthorized",
+          type: "https://norminvoice.com/problems/unauthorized",
           title: "Authentication Required",
           status: 401,
           detail: "Please sign in at /login or pass a valid Authorization: Bearer ni_live_... API key.",
@@ -119,7 +119,7 @@ export async function requireTenantAuth(
       ok: false,
       response: NextResponse.json(
         {
-          type: "https://norminvoice.eu/problems/forbidden",
+          type: "https://norminvoice.com/problems/forbidden",
           title: "Insufficient Permissions",
           status: 403,
           detail: `Your workspace role (${session.role}) does not have permission for this action.`,
@@ -147,7 +147,7 @@ export async function requireTenantAuth(
         ok: false,
         response: NextResponse.json(
           {
-            type: "https://norminvoice.eu/problems/account-suspended",
+            type: "https://norminvoice.com/problems/account-suspended",
             title: "Workspace Paused",
             status: 402,
             detail:
@@ -204,7 +204,7 @@ export async function requireSuperAdmin(
       ok: false,
       response: NextResponse.json(
         {
-          type: "https://norminvoice.eu/problems/forbidden",
+          type: "https://norminvoice.com/problems/forbidden",
           title: "Platform Super-Admin Required",
           status: 403,
           detail: "Only designated platform operators can access the Super-Admin control plane.",

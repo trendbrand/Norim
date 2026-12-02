@@ -66,7 +66,7 @@ export default function AdminLoginPage() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               className="mt-1 w-full rounded-lg border border-navy-600 bg-navy-900 px-3 py-2.5 text-sm text-white placeholder-navy-300 outline-none focus:border-accent-500"
-              placeholder="operator@norminvoice.eu"
+              placeholder="operator@norminvoice.com"
             />
           </label>
           <label className="block text-xs font-bold text-navy-100">

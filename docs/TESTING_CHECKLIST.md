@@ -1,4 +1,4 @@
-# NormInvoice — Live Testing Checklist (finsightai.online)
+# NormInvoice — Live Testing Checklist (norminvoice.com)
 
 _Real-time verification on the live AWS deployment. Legend: ✅ pass · ⚠️ works with caveat · ❌ fail · ⬜ not yet tested_
 
@@ -33,7 +33,7 @@ _Real-time verification on the live AWS deployment. Legend: ✅ pass · ⚠️ w
 ## 5. Payments
 - ✅ Payment link minting
 - ✅ **Public pay page** (amount, IBAN, SEPA GiroCode QR) — no login needed
-- ✅ Payment-link URL now correct: `https://finsightai.online/pay/...` (was `0.0.0.0:3000`)
+- ✅ Payment-link URL now correct: `https://norminvoice.com/pay/...` (was `0.0.0.0:3000`)
 
 ## 6. Connectors / Webhooks
 - ✅ Stripe webhook rejects unsigned payload (400)

@@ -38,7 +38,7 @@ export default function PrivacyPage() {
               <Link href="/legal/impressum" className="font-semibold text-brand-600 underline">
                 Impressum / Legal Notice
               </Link>
-              . Privacy inquiries &amp; GDPR requests: <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-xs">privacy@norminvoice.eu</code>.
+              . Privacy inquiries &amp; GDPR requests: <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-xs">privacy@norminvoice.com</code>.
             </p>
           </section>
 
@@ -169,7 +169,7 @@ export default function PrivacyPage() {
               <strong>Erasure (Art. 17)</strong> (subject to mandatory tax archiving under § 147 AO / Art. 17(3)(b) GDPR),{" "}
               <strong>Restriction of Processing (Art. 18)</strong>, <strong>Data Portability (Art. 20)</strong> (instant
               XML/PDF/DATEV/FEC export), and to <strong>Object (Art. 21)</strong> by emailing{" "}
-              <code className="rounded bg-slate-100 px-1 py-0.5 font-mono text-xs">privacy@norminvoice.eu</code>.
+              <code className="rounded bg-slate-100 px-1 py-0.5 font-mono text-xs">privacy@norminvoice.com</code>.
             </p>
             <p className="mt-2">
               <strong>Right to Lodge a Complaint (Art. 77 GDPR):</strong> You also have the right to lodge a complaint

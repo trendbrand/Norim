@@ -42,7 +42,7 @@ async function sendMail(opts: {
   html: string;
   attachments?: Attachment[];
 }): Promise<EmailDispatchResult> {
-  const from = opts.from || process.env.EMAIL_FROM || "NormInvoice <noreply@norminvoice.eu>";
+  const from = opts.from || process.env.EMAIL_FROM || "NormInvoice <noreply@norminvoice.com>";
 
   // ── Provider 1: SMTP (Hostinger / any mailbox) ──
   const smtpHost = process.env.SMTP_HOST;
@@ -137,7 +137,7 @@ export async function dispatchEInvoiceEmail(params: EInvoiceEmailParams): Promis
     attachments.unshift({ filename: params.pdfAttachment.filename, content: params.pdfAttachment.contentBase64 });
   }
   return sendMail({
-    from: process.env.EMAIL_FROM || "NormInvoice E-Invoicing <invoices@norminvoice.eu>",
+    from: process.env.EMAIL_FROM || "NormInvoice E-Invoicing <invoices@norminvoice.com>",
     to: params.to,
     cc: params.cc,
     subject,

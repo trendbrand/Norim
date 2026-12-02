@@ -106,7 +106,7 @@ export async function POST(req: NextRequest) {
     if (!parsed.success) {
       return NextResponse.json(
         {
-          type: "https://norminvoice.eu/problems/validation-error",
+          type: "https://norminvoice.com/problems/validation-error",
           title: "Invalid Canonical EN 16931 Payload",
           status: 400,
           issues: parsed.error.issues,

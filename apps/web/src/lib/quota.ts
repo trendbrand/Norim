@@ -32,7 +32,7 @@ export function enforceOrgMonthlyQuota(
       allowed: false,
       response: NextResponse.json(
         {
-          type: "https://norminvoice.eu/problems/quota-exceeded",
+          type: "https://norminvoice.com/problems/quota-exceeded",
           title: "Monthly E-Invoice Quota Reached",
           status: 402,
           detail: `Your ${status.tier.toUpperCase()} plan allows ${status.monthlyLimit} finalized e-invoices per month (${status.usedThisMonth} used). Upgrade your plan in Settings -> Billing to issue more.`,

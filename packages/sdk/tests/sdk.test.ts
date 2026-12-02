@@ -32,7 +32,7 @@ describe("@norminvoice/sdk — Client SDK Suite", () => {
 
     const client = new NormInvoiceClient({
       apiKey: "ni_live_test_123456",
-      baseUrl: "https://norminvoice.eu/",
+      baseUrl: "https://norminvoice.com/",
       fetchImpl: mockFetch,
     });
 

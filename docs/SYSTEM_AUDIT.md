@@ -1,6 +1,6 @@
 # NormInvoice — Full System Audit (pre-launch)
 
-_Live system on finsightai.online. Legend: ✅ working · ⚠️ works with a gap · ❌ missing/misleading · 🔧 fixed this pass_
+_Live system on norminvoice.com. Legend: ✅ working · ⚠️ works with a gap · ❌ missing/misleading · 🔧 fixed this pass_
 
 ## 1. AI — is it real or hardcoded?
 - ❌ **The "AI Compliance Copilot" is NOT a real AI/LLM.** It's a **deterministic rules engine**: regex/keyword intent-matching that returns answers grounded in your live data + the EN 16931 rulebook + country modules. The code is explicit: *"Deterministic Compliance Copilot · Never hallucinates."* There is **no LLM anywhere** in the codebase (no Anthropic/OpenAI/etc.).
@@ -21,7 +21,7 @@ _Live system on finsightai.online. Legend: ✅ working · ⚠️ works with a ga
 
 ## 4. Stripe
 - ✅ Connector verified: simulator → validated e-invoice; signed webhook → 200; unsigned → 400
-- ✅ Webhook URL now correct (`finsightai.online`, shared `publicOrigin` helper)
+- ✅ Webhook URL now correct (`norminvoice.com`, shared `publicOrigin` helper)
 - **Nothing missing in code.** To go live, in Settings → Integrations → Stripe: copy the webhook URL, add it in your Stripe dashboard with a signing secret, paste the secret back.
 
 ## 5. Email
@@ -46,7 +46,7 @@ No database or deep code coupling to the domain. A domain swap is ~15 min of env
 
 ## 8. SEO — current state
 - ✅ Per-page `<title>`/description, `sitemap.ts`, correct `robots.txt` (public allowed, app disallowed)
-- ❌ Several `<title>`/meta still say **`$39`** and **`norminvoice.eu`** (stale) — should be `€` + `finsightai.online`
+- ❌ Several `<title>`/meta still say **`$39`** and **`norminvoice.com`** (stale) — should be `€` + `norminvoice.com`
 - ❌ No **JSON-LD structured data** (Organization / SoftwareApplication / FAQ) — big for rich results
 - ❌ No **hreflang** for the DE/FR versions
 - ❌ Keyword-targeted titles/H1s not researched

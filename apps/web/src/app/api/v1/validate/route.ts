@@ -25,7 +25,7 @@ export async function POST(req: NextRequest) {
   if (!rl.allowed) {
     return NextResponse.json(
       {
-        type: "https://norminvoice.eu/problems/rate-limited",
+        type: "https://norminvoice.com/problems/rate-limited",
         title: "Rate Limit Exceeded",
         status: 429,
       },
@@ -44,7 +44,7 @@ export async function POST(req: NextRequest) {
       if (!parsed.success) {
         return NextResponse.json(
           {
-            type: "https://norminvoice.eu/problems/invalid-schema",
+            type: "https://norminvoice.com/problems/invalid-schema",
             title: "Canonical EN 16931 Schema Error",
             status: 400,
             issues: parsed.error.issues,

@@ -2,7 +2,7 @@
 
 ## 1. Pre-Launch Production Checklist (Day 1–3)
 1. **Domain & EU Server (~€30/mo):**
-   - Register domain (e.g., `norminvoice.eu` or `fakturabridge.de`).
+   - Register domain (e.g., `norminvoice.com` or `fakturabridge.de`).
    - Provision **Hetzner Cloud `CPX41` (Falkenstein / Nuremberg, Germany)** + **Hetzner Object Storage** bucket with Object Lock enabled.
    - Sign Hetzner GDPR Art. 28 AVV (DPA) in Hetzner Cloud Console (1 click).
    - Run `./infra/deploy-hetzner.sh` and schedule `./infra/backup-postgres.sh` in root crontab (`0 2 * * *`).

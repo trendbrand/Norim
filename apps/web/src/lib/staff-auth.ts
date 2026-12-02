@@ -123,7 +123,7 @@ export async function requireStaffAuth(
       ok: false,
       response: NextResponse.json(
         {
-          type: "https://norminvoice.eu/problems/staff-unauthorized",
+          type: "https://norminvoice.com/problems/staff-unauthorized",
           title: "Staff Authentication Required",
           status: 401,
           detail: "The platform control plane requires a separate staff sign-in at /admin/login.",

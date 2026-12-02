@@ -7,7 +7,7 @@
    pnpm env:init
    ```
    Open the generated `.env` and fill:
-   - `APP_DOMAIN=norminvoice.eu` (your purchased domain)
+   - `APP_DOMAIN=norminvoice.com` (your purchased domain)
    - `S3_*` (Hetzner Object Storage Falkenstein/Nuremberg bucket with Object Lock enabled)
    - `RESEND_API_KEY` (verified EU sending domain)
    - `PADDLE_API_KEY`, `PADDLE_WEBHOOK_SECRET`, `NEXT_PUBLIC_PADDLE_CLIENT_TOKEN`, `NEXT_PUBLIC_PADDLE_ENV=production`
@@ -15,7 +15,7 @@
 2. **Update Legal Impressum:**
    - Replace the placeholder company name & street address in `apps/web/src/app/legal/impressum/page.tsx`.
 3. **Provision Hetzner Cloud `CPX41` (Germany — ~€27/mo):**
-   - Point DNS `A` record for `norminvoice.eu` (and `www`) to the Hetzner IPv4.
+   - Point DNS `A` record for `norminvoice.com` (and `www`) to the Hetzner IPv4.
    - SSH in, install Docker Engine + Compose plugin, clone repo, copy `.env`, and run:
      ```bash
      chmod +x infra/deploy-hetzner.sh infra/backup-sqlite.sh
@@ -24,14 +24,14 @@
    - Add daily SQLite backup cron (`crontab -e`): `0 2 * * * /opt/norminvoice/infra/backup-sqlite.sh >> /var/log/norminvoice-backup.log 2>&1`
 4. **Run Live E2E Pre-Flight Verification Against Production:**
    ```bash
-   node scripts/launch-preflight.mjs https://norminvoice.eu
+   node scripts/launch-preflight.mjs https://norminvoice.com
    ```
    All 10 end-to-end checks must report `[PASS]`.
 
 ---
 
 ## 2. Paddle Merchant of Record Approval (Pakistan & Worldwide Founders)
-1. Sign up at `paddle.com` → add your live domain `https://norminvoice.eu`.
+1. Sign up at `paddle.com` → add your live domain `https://norminvoice.com`.
 2. Paddle checks:
    - Live Pricing page (`/#pricing`) ✅
    - Live Terms of Service (`/legal/terms`) ✅
@@ -41,7 +41,7 @@
    - `PADDLE_PRICE_SOLO=pri_...`
    - `PADDLE_PRICE_BUSINESS=pri_...`
    - `PADDLE_PRICE_AGENCY=pri_...`
-4. Register Paddle Webhook URL: `https://norminvoice.eu/api/webhooks/paddle` (events: `subscription.activated`, `subscription.updated`, `subscription.canceled`).
+4. Register Paddle Webhook URL: `https://norminvoice.com/api/webhooks/paddle` (events: `subscription.activated`, `subscription.updated`, `subscription.canceled`).
 
 ---
 
@@ -58,7 +58,7 @@
   > 2. **Stripe & WooCommerce Auto-Bridge:** Converts finalized invoices + credit notes (TypeCode 381), verifies EU VAT via cached VIES (with circuit breakers), reconciles €0.01 Stripe rounding via `BT-114`, and pauses incomplete invoices in a 1-click Repair Queue so you never send a broken invoice.
   > 3. **Accountant Exports:** 1-click German DATEV EXTF v700, French DGFiP FEC, CSV Batch -> ZIP converter, and auto-generated GoBD Verfahrensdokumentation.
   >
-  > Try dropping a sample invoice at `https://norminvoice.eu` — zero signup needed! Would love feedback from EU founders and accountants.
+  > Try dropping a sample invoice at `https://norminvoice.com` — zero signup needed! Would love feedback from EU founders and accountants.
 
 ### Post B — German Communities (`r/selbststaendig`, `r/Finanzen`, `r/germany`)
 - **Titel:** `Kostenloser ZUGFeRD / XRechnung Prüfer & Viewer (DSGVO Zero-Retention, 100 % Hosting in DE) + Stripe/WooCommerce Bridge`

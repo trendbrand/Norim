@@ -1064,7 +1064,7 @@ function seedDemoWorkspaceIfEmpty(db: DatabaseSync) {
     saveInvoiceForOrg(demoOrgId, structuredClone(GOLDEN_FIXTURES[p.idx]!.invoice), {
       source: p.source,
       sourceRef: p.sourceRef,
-      actorEmail: "system@norminvoice.eu",
+      actorEmail: "system@norminvoice.com",
       markDelivered: p.delivered,
     });
   }
@@ -2730,7 +2730,7 @@ function ensureDemoCatalogAndInbox(db: DatabaseSync) {
     saveIncomingInvoiceForOrg(demoOrgId, sample, {
       filename: "Hetzner_SUP-2026-8812_ZUGFeRD.pdf",
       detectedStandard: "ZUGFeRD 2.3 (EN 16931)",
-      actorEmail: "system@norminvoice.eu",
+      actorEmail: "system@norminvoice.com",
     });
   }
 }

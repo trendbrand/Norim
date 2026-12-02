@@ -12,7 +12,7 @@ services:
     environment:
       # Domain Caddy requests the TLS certificate for (resolved from the root .env).
       # Without this the Caddyfile falls back to its default domain and ACME fails.
-      - APP_DOMAIN=${APP_DOMAIN:-norminvoice.eu}
+      - APP_DOMAIN=${APP_DOMAIN:-norminvoice.com}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data
@@ -29,7 +29,7 @@ services:
       dockerfile: infra/Dockerfile.web
       args:
         # Baked into the client bundle for correct canonical/SEO URLs.
-        NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:-https://norminvoice.eu}
+        NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:-https://norminvoice.com}
     restart: unless-stopped
     env_file: ../.env
     environment:

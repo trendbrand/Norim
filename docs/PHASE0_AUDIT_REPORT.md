@@ -90,7 +90,7 @@ if (body.demo && process.env.ENABLE_DEMO_LOGIN !== "true") {
 
 **Files**: `apps/web/src/lib/billing-lifecycle.ts:29-31`, email templates, registration flow
 
-**Issue**: The `appUrl()` helper falls back to `"https://norminvoice.eu"` when neither `APP_DOMAIN` nor `NEXT_PUBLIC_APP_URL` is set. For production deployment on `norminvoice.com`, this causes all email links (verification, password reset, billing upgrade, trial reminders) to point to the wrong domain.
+**Issue**: The `appUrl()` helper falls back to `"https://norminvoice.com"` when neither `APP_DOMAIN` nor `NEXT_PUBLIC_APP_URL` is set. For production deployment on `norminvoice.com`, this causes all email links (verification, password reset, billing upgrade, trial reminders) to point to the wrong domain.
 
 **Fix**: Add a fail-fast check in production:
 

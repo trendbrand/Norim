@@ -33,7 +33,7 @@ function appUrl(path: string): string {
   if (process.env.NODE_ENV === "production") {
     throw new Error("FATAL: APP_DOMAIN or NEXT_PUBLIC_APP_URL must be set in production.");
   }
-  return `https://norminvoice.eu${path}`;
+  return `https://norminvoice.com${path}`;
 }
 
 async function email(to: string, subject: string, html: string): Promise<void> {

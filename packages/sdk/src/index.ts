@@ -39,7 +39,7 @@ export class NormInvoiceClient {
       throw new Error("NormInvoiceClient requires a non-empty apiKey (ni_live_...).");
     }
     this.apiKey = options.apiKey.trim();
-    this.baseUrl = (options.baseUrl ?? "https://norminvoice.eu").replace(/\/+$/, "");
+    this.baseUrl = (options.baseUrl ?? "https://norminvoice.com").replace(/\/+$/, "");
     this.fetchFn = options.fetchImpl ?? fetch;
   }
 
