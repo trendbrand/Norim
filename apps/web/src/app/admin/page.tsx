@@ -1,29 +1,63 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Activity,
+  AlertTriangle,
+  ArrowDown,
+  ArrowUp,
+  ArrowUpDown,
   Ban,
+  BarChart3,
+  Bell,
   CheckCircle2,
   ChevronDown,
+  ChevronLeft,
   ChevronRight,
   Clock,
+  Copy,
+  Database,
+  Download,
   ExternalLink,
+  FileText,
+  Filter,
   Globe2,
+  Hash,
   Hourglass,
   KeyRound,
+  LayoutDashboard,
   Loader2,
+  LogOut,
   Mail,
   MailCheck,
+  Menu,
+  MoreHorizontal,
+  PanelLeftClose,
+  PanelLeftOpen,
   RefreshCw,
   Search,
+  Server,
+  Settings,
+  Shield,
   ShieldAlert,
   ShieldCheck,
+  Terminal,
+  TrendingDown,
+  TrendingUp,
+  User,
+  UserCheck,
+  Users,
   Webhook,
+  X,
   XCircle,
+  Zap,
 } from "lucide-react";
 import { EU_COUNTRY_MODULES } from "@norminvoice/einvoice-core";
-import { Alert, Card, PageHeader, apiJson, btnSecondary, formatMoney } from "@/components/ui";
+import { apiJson, formatMoney } from "@/components/ui";
+
+// ---------------------------------------------------------------------------
+// Types
+// ---------------------------------------------------------------------------
 
 interface AdminOverview {
   kpis: {
@@ -34,52 +68,60 @@ interface AdminOverview {
     estimatedMrrEur: number;
     openInquiries?: number;
   };
-  organizations: Array<{
-    id: string;
-    name: string;
-    slug: string;
-    orgStatus: "ACTIVE" | "SUSPENDED";
-    ownerEmail: string;
-    onboardingCompleted: boolean;
-    planTier: "free" | "trial" | "solo" | "business" | "agency";
-    monthlyQuota: number;
-    monthlyUsed: number;
-    invoiceCount: number;
-    incomingCount: number;
-    customerCount: number;
-    memberCount: number;
-    gobdChainVerified: boolean;
-    createdAt: string;
-  }>;
-  recentWebhooks: Array<{
-    id: number;
-    orgId: string;
-    provider: string;
-    eventType: string;
-    statusCode: number;
-    summary: string;
-    createdAt: string;
-  }>;
-  adminAudit: Array<{
-    id: number;
-    actorEmail: string;
-    action: string;
-    targetOrgId: string | null;
-    reason: string;
-    createdAt: string;
-  }>;
-  contactInquiries?: Array<{
-    id: string;
-    name: string;
-    email: string;
-    company: string;
-    country: string;
-    topic: string;
-    message: string;
-    marketingOptIn: boolean;
-    status: "OPEN" | "IN_REVIEW" | "RESOLVED";
-    createdAt: string;
-  }>;
+  organizations: OrgRow[];
+  recentWebhooks: WebhookRow[];
+  adminAudit: AuditRow[];
+  contactInquiries?: InquiryRow[];
+}
+
+interface OrgRow {
+  id: string;
+  name: string;
+  slug: string;
+  orgStatus: "ACTIVE" | "SUSPENDED";
+  ownerEmail: string;
+  onboardingCompleted: boolean;
+  planTier: "free" | "trial" | "solo" | "business" | "agency";
+  monthlyQuota: number;
+  monthlyUsed: number;
+  invoiceCount: number;
+  incomingCount: number;
+  customerCount: number;
+  memberCount: number;
+  gobdChainVerified: boolean;
+  createdAt: string;
+}
+
+interface WebhookRow {
+  id: number;
+  orgId: string;
+  provider: string;
+  eventType: string;
+  statusCode: number;
+  summary: string;
+  createdAt: string;
+}
+
+interface AuditRow {
+  id: number;
+  actorEmail: string;
+  action: string;
+  targetOrgId: string | null;
+  reason: string;
+  createdAt: string;
+}
+
+interface InquiryRow {
+  id: string;
+  name: string;
+  email: string;
+  company: string;
+  country: string;
+  topic: string;
+  message: string;
+  marketingOptIn: boolean;
+  status: "OPEN" | "IN_REVIEW" | "RESOLVED";
+  createdAt: string;
 }
 
 interface OrgMember {
@@ -122,21 +164,1261 @@ interface SystemHealth {
   counts: { suspendedOrgs: number; trialingOrgs: number; pastDueOrgs: number; unverifiedUsers: number; twoFaUsers: number };
 }
 
-function fmtDate(s: string | null): string {
+type Section = "dashboard" | "tenants" | "inquiries" | "rules" | "gateways" | "audit" | "system";
+
+type SortDir = "asc" | "desc";
+type OrgSortKey = "name" | "ownerEmail" | "planTier" | "invoiceCount" | "createdAt" | "orgStatus";
+
+// ---------------------------------------------------------------------------
+// Helpers
+// ---------------------------------------------------------------------------
+
+function fmtDate(s: string | null | undefined): string {
   return s ? s.slice(0, 19).replace("T", " ") : "—";
 }
 
-export default function SuperAdminPage() {
-  const [tab, setTab] = useState<"tenants" | "inquiries" | "rules" | "gateways" | "audit" | "system">("tenants");
-  const [data, setData] = useState<AdminOverview | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [savingOrg, setSavingOrg] = useState<string | null>(null);
-  const [toast, setToast] = useState<string | null>(null);
+function fmtRelative(seconds: number): string {
+  if (seconds < 60) return `${seconds}s`;
+  if (seconds < 3600) return `${Math.floor(seconds / 60)}m`;
+  if (seconds < 86400) return `${Math.floor(seconds / 3600)}h ${Math.floor((seconds % 3600) / 60)}m`;
+  return `${Math.floor(seconds / 86400)}d ${Math.floor((seconds % 86400) / 3600)}h`;
+}
+
+function planColor(tier: string): string {
+  const m: Record<string, string> = {
+    free: "bg-slate-100 text-slate-700",
+    trial: "bg-violet-100 text-violet-800",
+    starter: "bg-sky-100 text-sky-800",
+    solo: "bg-blue-100 text-blue-800",
+    business: "bg-emerald-100 text-emerald-800",
+    agency: "bg-amber-100 text-amber-900",
+  };
+  return m[tier] ?? "bg-slate-100 text-slate-700";
+}
+
+function statusDot(ok: boolean): string {
+  return ok ? "bg-emerald-500" : "bg-red-500";
+}
+
+function copyToClipboard(text: string) {
+  void navigator.clipboard.writeText(text);
+}
+
+// ---------------------------------------------------------------------------
+// Reusable components
+// ---------------------------------------------------------------------------
+
+function Modal({ open, onClose, title, children, wide }: { open: boolean; onClose: () => void; title: string; children: React.ReactNode; wide?: boolean }) {
+  if (!open) return null;
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm" onClick={onClose}>
+      <div
+        className={`relative mx-4 max-h-[85vh] overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-2xl ${wide ? "w-full max-w-3xl" : "w-full max-w-md"}`}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-slate-100 bg-white px-6 py-4">
+          <h3 className="text-sm font-bold text-navy-900">{title}</h3>
+          <button onClick={onClose} className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700">
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+        <div className="p-6">{children}</div>
+      </div>
+    </div>
+  );
+}
+
+function Badge({ children, color = "slate" }: { children: React.ReactNode; color?: string }) {
+  const cls: Record<string, string> = {
+    slate: "bg-slate-100 text-slate-700",
+    emerald: "bg-emerald-100 text-emerald-800",
+    red: "bg-red-100 text-red-700",
+    amber: "bg-amber-100 text-amber-800",
+    violet: "bg-violet-100 text-violet-800",
+    sky: "bg-sky-100 text-sky-800",
+    blue: "bg-blue-100 text-blue-800",
+  };
+  return (
+    <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ${cls[color] || cls.slate}`}>
+      {children}
+    </span>
+  );
+}
+
+function StatCard({ label, value, sub, icon: Icon, trend, accent }: {
+  label: string; value: string | number; sub?: string; icon?: React.ElementType; trend?: "up" | "down" | "flat"; accent?: boolean;
+}) {
+  return (
+    <div className={`group relative overflow-hidden rounded-2xl border p-5 transition-all duration-200 hover:shadow-lg ${accent ? "border-accent-200 bg-gradient-to-br from-accent-50 to-white" : "border-slate-200 bg-white"}`}>
+      <div className="flex items-start justify-between">
+        <div>
+          <p className="text-[11px] font-bold uppercase tracking-widest text-slate-500">{label}</p>
+          <p className={`mt-2 text-2xl font-extrabold tabular-nums ${accent ? "text-accent-600" : "text-navy-900"}`}>{value}</p>
+          {sub && <p className="mt-1 text-[11px] text-slate-500">{sub}</p>}
+        </div>
+        <div className="flex flex-col items-end gap-2">
+          {Icon && (
+            <div className={`rounded-xl p-2.5 ${accent ? "bg-accent-100 text-accent-600" : "bg-slate-100 text-slate-500"}`}>
+              <Icon className="h-4 w-4" />
+            </div>
+          )}
+          {trend && trend !== "flat" && (
+            <div className={`flex items-center gap-0.5 text-[11px] font-bold ${trend === "up" ? "text-emerald-600" : "text-red-600"}`}>
+              {trend === "up" ? <TrendingUp className="h-3 w-3" /> : <TrendingDown className="h-3 w-3" />}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function HealthIndicator({ ok, label, warn }: { ok: boolean; label: string; warn?: boolean }) {
+  return (
+    <div className="flex items-center gap-2.5 rounded-xl border border-slate-100 bg-white px-3 py-2.5">
+      {ok ? (
+        <div className="h-2.5 w-2.5 rounded-full bg-emerald-500 shadow-sm shadow-emerald-200" />
+      ) : warn ? (
+        <div className="h-2.5 w-2.5 rounded-full bg-amber-500 shadow-sm shadow-amber-200" />
+      ) : (
+        <div className="h-2.5 w-2.5 rounded-full bg-red-500 shadow-sm shadow-red-200" />
+      )}
+      <span className={`text-xs font-medium ${ok ? "text-navy-900" : warn ? "text-amber-700" : "text-red-700"}`}>{label}</span>
+    </div>
+  );
+}
+
+function SortButton({ active, dir, onClick }: { active: boolean; dir: SortDir; onClick: () => void }) {
+  return (
+    <button onClick={onClick} className="ml-1 inline-flex text-slate-400 hover:text-navy-900">
+      {!active ? <ArrowUpDown className="h-3 w-3" /> : dir === "asc" ? <ArrowUp className="h-3 w-3 text-accent-600" /> : <ArrowDown className="h-3 w-3 text-accent-600" />}
+    </button>
+  );
+}
+
+function EmptyRow({ cols, msg }: { cols: number; msg: string }) {
+  return (
+    <tr>
+      <td colSpan={cols} className="px-5 py-12 text-center text-xs text-slate-500">{msg}</td>
+    </tr>
+  );
+}
+
+function Toast({ message, onDismiss }: { message: string; onDismiss: () => void }) {
+  useEffect(() => {
+    const t = setTimeout(onDismiss, 5000);
+    return () => clearTimeout(t);
+  }, [onDismiss]);
+  return (
+    <div className="fixed bottom-6 right-6 z-50 flex items-center gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-semibold text-emerald-900 shadow-lg animate-in slide-in-from-bottom-4">
+      <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
+      <span>{message}</span>
+      <button onClick={onDismiss} className="ml-2 rounded p-0.5 hover:bg-emerald-100"><X className="h-3 w-3" /></button>
+    </div>
+  );
+}
+
+function ErrorBanner({ message, onDismiss }: { message: string; onDismiss: () => void }) {
+  return (
+    <div className="fixed bottom-6 right-6 z-50 flex items-center gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-semibold text-red-800 shadow-lg animate-in slide-in-from-bottom-4">
+      <XCircle className="h-4 w-4 shrink-0 text-red-600" />
+      <span className="max-w-sm">{message}</span>
+      <button onClick={onDismiss} className="ml-2 rounded p-0.5 hover:bg-red-100"><X className="h-3 w-3" /></button>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Sidebar
+// ---------------------------------------------------------------------------
+
+const NAV_ITEMS: { id: Section; label: string; icon: React.ElementType; badge?: boolean }[] = [
+  { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
+  { id: "tenants", label: "Organizations", icon: Users },
+  { id: "inquiries", label: "Inquiries", icon: Mail, badge: true },
+  { id: "rules", label: "Compliance Rules", icon: Globe2 },
+  { id: "gateways", label: "Gateway Logs", icon: Webhook },
+  { id: "audit", label: "Audit Trail", icon: Shield },
+  { id: "system", label: "System & Config", icon: Server },
+];
+
+function Sidebar({ section, setSection, collapsed, setCollapsed, inquiryCount }: {
+  section: Section; setSection: (s: Section) => void; collapsed: boolean; setCollapsed: (c: boolean) => void; inquiryCount: number;
+}) {
+  return (
+    <aside className={`fixed left-0 top-0 z-40 flex h-screen flex-col border-r border-slate-800 bg-navy-950 text-white transition-all duration-300 ${collapsed ? "w-16" : "w-60"}`}>
+      {/* Logo */}
+      <div className="flex h-16 items-center gap-3 border-b border-slate-800 px-4">
+        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-accent-500 text-xs font-black text-white">N</div>
+        {!collapsed && (
+          <div className="min-w-0">
+            <p className="truncate text-sm font-bold">NormInvoice</p>
+            <p className="text-[10px] text-slate-400">Control Plane</p>
+          </div>
+        )}
+      </div>
+
+      {/* Nav */}
+      <nav className="flex-1 overflow-y-auto px-2 py-4">
+        <div className="space-y-1">
+          {NAV_ITEMS.map((item) => {
+            const Icon = item.icon;
+            const active = section === item.id;
+            return (
+              <button
+                key={item.id}
+                onClick={() => setSection(item.id)}
+                className={`group flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-xs font-semibold transition-all duration-150 ${
+                  active
+                    ? "bg-accent-500/20 text-accent-400"
+                    : "text-slate-400 hover:bg-white/5 hover:text-white"
+                }`}
+                title={collapsed ? item.label : undefined}
+              >
+                <Icon className={`h-4 w-4 shrink-0 ${active ? "text-accent-400" : "text-slate-500 group-hover:text-white"}`} />
+                {!collapsed && <span className="truncate">{item.label}</span>}
+                {!collapsed && item.badge && inquiryCount > 0 && (
+                  <span className="ml-auto rounded-full bg-red-500 px-1.5 py-0.5 text-[9px] font-bold text-white">{inquiryCount}</span>
+                )}
+                {collapsed && item.badge && inquiryCount > 0 && (
+                  <span className="absolute left-10 top-1 h-2 w-2 rounded-full bg-red-500" />
+                )}
+              </button>
+            );
+          })}
+        </div>
+      </nav>
+
+      {/* Collapse toggle */}
+      <div className="border-t border-slate-800 p-2">
+        <button
+          onClick={() => setCollapsed(!collapsed)}
+          className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-xs text-slate-500 hover:bg-white/5 hover:text-white"
+        >
+          {collapsed ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
+          {!collapsed && <span>Collapse</span>}
+        </button>
+      </div>
+    </aside>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Dashboard Section
+// ---------------------------------------------------------------------------
+
+function DashboardSection({ data, system, onNavigate }: { data: AdminOverview; system: SystemHealth | null; onNavigate: (s: Section) => void }) {
+  const orgs = data.organizations;
+  const activeOrgs = orgs.filter((o) => o.orgStatus === "ACTIVE").length;
+  const suspendedOrgs = orgs.filter((o) => o.orgStatus === "SUSPENDED").length;
+  const totalDocs = data.kpis.totalOutgoingInvoices + data.kpis.totalIncomingInvoices;
+  const openInquiries = data.kpis.openInquiries ?? 0;
+  const avgDocsPerOrg = orgs.length > 0 ? Math.round(totalDocs / orgs.length) : 0;
+  const planDistribution = orgs.reduce<Record<string, number>>((acc, o) => {
+    acc[o.planTier] = (acc[o.planTier] || 0) + 1;
+    return acc;
+  }, {});
+
+  return (
+    <div className="space-y-6">
+      {/* KPI Grid */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <StatCard label="Monthly Recurring Revenue" value={formatMoney(data.kpis.estimatedMrrEur, "EUR")} icon={BarChart3} accent />
+        <StatCard label="Total Organizations" value={data.kpis.totalOrganizations} sub={`${activeOrgs} active · ${suspendedOrgs} suspended`} icon={Users} />
+        <StatCard label="Total Documents" value={totalDocs.toLocaleString()} sub={`${data.kpis.totalOutgoingInvoices} out · ${data.kpis.totalIncomingInvoices} in`} icon={FileText} />
+        <StatCard label="Total Users" value={data.kpis.totalUsers} sub={`${avgDocsPerOrg} docs/org avg`} icon={UserCheck} />
+      </div>
+
+      {/* Quick Stats Row */}
+      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
+        <div className="rounded-xl border border-slate-200 bg-white p-4">
+          <p className="text-[10px] font-bold uppercase tracking-widest text-slate-500">Open Inquiries</p>
+          <p className={`mt-1 text-xl font-extrabold ${openInquiries > 0 ? "text-red-600" : "text-navy-900"}`}>{openInquiries}</p>
+        </div>
+        {Object.entries(planDistribution).map(([plan, count]) => (
+          <div key={plan} className="rounded-xl border border-slate-200 bg-white p-4">
+            <p className="text-[10px] font-bold uppercase tracking-widest text-slate-500">{plan} Plan</p>
+            <p className="mt-1 text-xl font-extrabold text-navy-900">{count}</p>
+          </div>
+        ))}
+      </div>
+
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        {/* Platform Status */}
+        <div className="rounded-2xl border border-slate-200 bg-white p-6">
+          <div className="mb-4 flex items-center justify-between">
+            <h3 className="text-sm font-bold text-navy-900">Platform Status</h3>
+            <div className={`flex items-center gap-2 rounded-full px-3 py-1 text-[11px] font-bold ${
+              system && system.app.nodeEnv === "production" ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"
+            }`}>
+              <div className={`h-2 w-2 rounded-full ${system ? "bg-emerald-500 animate-pulse" : "bg-slate-400"}`} />
+              {system ? "Operational" : "Loading…"}
+            </div>
+          </div>
+          {system && (
+            <div className="space-y-3">
+              <div className="grid grid-cols-2 gap-2">
+                <HealthIndicator ok={true} label={`Node ${system.app.nodeVersion}`} />
+                <HealthIndicator ok={true} label={`Up ${fmtRelative(system.app.uptimeSeconds)}`} />
+                <HealthIndicator ok={system.schedulers.recurring} label="Invoice Scheduler" />
+                <HealthIndicator ok={system.schedulers.billingLifecycle} label="Billing Lifecycle" />
+                <HealthIndicator ok={system.engine.reachable} label="E-Invoice Engine" warn={!system.engine.reachable} />
+                <HealthIndicator ok={system.emailProvider !== "sandbox-log"} label={`Email: ${system.emailProvider}`} warn={system.emailProvider === "sandbox-log"} />
+              </div>
+              <div className="flex gap-2 pt-2">
+                <button onClick={() => onNavigate("system")} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 text-[11px] font-semibold text-navy-900 hover:bg-slate-50">
+                  <Settings className="h-3 w-3" /> Full System Health
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Recent Staff Activity */}
+        <div className="rounded-2xl border border-slate-200 bg-white p-6">
+          <div className="mb-4 flex items-center justify-between">
+            <h3 className="text-sm font-bold text-navy-900">Recent Staff Activity</h3>
+            <button onClick={() => onNavigate("audit")} className="text-[11px] font-semibold text-accent-600 hover:text-accent-700">View all</button>
+          </div>
+          {data.adminAudit.length === 0 ? (
+            <p className="py-6 text-center text-xs text-slate-500">No staff actions logged yet.</p>
+          ) : (
+            <div className="space-y-2">
+              {data.adminAudit.slice(0, 6).map((a) => (
+                <div key={a.id} className="flex items-center gap-3 rounded-lg px-2 py-1.5 hover:bg-slate-50">
+                  <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-navy-100 text-navy-700">
+                    <Shield className="h-3 w-3" />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-[11px] font-semibold text-navy-900">{a.action}</p>
+                    <p className="truncate text-[10px] text-slate-500">{a.actorEmail} {a.targetOrgId ? `· ${a.targetOrgId.slice(0, 12)}` : ""}</p>
+                  </div>
+                  <span className="shrink-0 text-[10px] text-slate-400">{fmtDate(a.createdAt).slice(5, 16)}</span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Recent Webhooks */}
+      <div className="rounded-2xl border border-slate-200 bg-white p-6">
+        <div className="mb-4 flex items-center justify-between">
+          <h3 className="text-sm font-bold text-navy-900">Recent Gateway Events</h3>
+          <button onClick={() => onNavigate("gateways")} className="text-[11px] font-semibold text-accent-600 hover:text-accent-700">View all</button>
+        </div>
+        {data.recentWebhooks.length === 0 ? (
+          <p className="py-6 text-center text-xs text-slate-500">No webhook events recorded yet.</p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="min-w-full text-xs">
+              <thead>
+                <tr className="border-b border-slate-100 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                  <th className="pb-2 pr-4 text-left">Time</th>
+                  <th className="pb-2 pr-4 text-left">Provider</th>
+                  <th className="pb-2 pr-4 text-left">Event</th>
+                  <th className="pb-2 pr-4 text-left">Status</th>
+                  <th className="pb-2 text-left">Summary</th>
+                </tr>
+              </thead>
+              <tbody>
+                {data.recentWebhooks.slice(0, 5).map((w) => (
+                  <tr key={w.id} className="border-b border-slate-50">
+                    <td className="py-2 pr-4 font-mono text-[11px] text-slate-500">{fmtDate(w.createdAt).slice(5, 16)}</td>
+                    <td className="py-2 pr-4 font-bold uppercase text-navy-900">{w.provider}</td>
+                    <td className="py-2 pr-4 font-mono text-slate-700">{w.eventType}</td>
+                    <td className="py-2 pr-4">
+                      {w.statusCode < 300 ? (
+                        <span className="inline-flex items-center gap-1 font-mono font-bold text-emerald-700"><CheckCircle2 className="h-3 w-3" />{w.statusCode}</span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 font-mono font-bold text-red-700"><XCircle className="h-3 w-3" />{w.statusCode}</span>
+                      )}
+                    </td>
+                    <td className="py-2 text-slate-600">{w.summary}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Tenant Manager Section
+// ---------------------------------------------------------------------------
+
+function TenantSection({ data, toast: showToast, setError, reload }: {
+  data: AdminOverview; toast: (msg: string) => void; setError: (msg: string) => void; reload: () => Promise<void>;
+}) {
   const [search, setSearch] = useState("");
+  const [sortKey, setSortKey] = useState<OrgSortKey>("createdAt");
+  const [sortDir, setSortDir] = useState<SortDir>("desc");
+  const [statusFilter, setStatusFilter] = useState<"all" | "ACTIVE" | "SUSPENDED">("all");
+  const [planFilter, setPlanFilter] = useState<string>("all");
+  const [page, setPage] = useState(0);
   const [expandedOrg, setExpandedOrg] = useState<string | null>(null);
   const [orgDetail, setOrgDetail] = useState<Record<string, OrgDetail>>({});
   const [detailLoading, setDetailLoading] = useState<string | null>(null);
+  const [savingOrg, setSavingOrg] = useState<string | null>(null);
+  const [modalAction, setModalAction] = useState<{ type: string; orgId: string; orgName: string; current?: string } | null>(null);
+  const [modalInput, setModalInput] = useState("");
+  const pageSize = 15;
+
+  const q = search.trim().toLowerCase();
+  const filtered = useMemo(() => {
+    let orgs = data.organizations;
+    if (q) {
+      orgs = orgs.filter(
+        (o) => o.name.toLowerCase().includes(q) || o.ownerEmail.toLowerCase().includes(q) || o.id.toLowerCase().includes(q) || o.planTier.includes(q)
+      );
+    }
+    if (statusFilter !== "all") orgs = orgs.filter((o) => o.orgStatus === statusFilter);
+    if (planFilter !== "all") orgs = orgs.filter((o) => o.planTier === planFilter);
+    orgs = [...orgs].sort((a, b) => {
+      const m = sortDir === "asc" ? 1 : -1;
+      if (sortKey === "name") return a.name.localeCompare(b.name) * m;
+      if (sortKey === "ownerEmail") return a.ownerEmail.localeCompare(b.ownerEmail) * m;
+      if (sortKey === "planTier") return a.planTier.localeCompare(b.planTier) * m;
+      if (sortKey === "invoiceCount") return (a.invoiceCount - b.invoiceCount) * m;
+      if (sortKey === "orgStatus") return a.orgStatus.localeCompare(b.orgStatus) * m;
+      return (new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()) * m;
+    });
+    return orgs;
+  }, [data.organizations, q, statusFilter, planFilter, sortKey, sortDir]);
+
+  const totalPages = Math.ceil(filtered.length / pageSize);
+  const paged = filtered.slice(page * pageSize, (page + 1) * pageSize);
+  const plans = [...new Set(data.organizations.map((o) => o.planTier))].sort();
+
+  function toggleSort(key: OrgSortKey) {
+    if (sortKey === key) setSortDir(sortDir === "asc" ? "desc" : "asc");
+    else { setSortKey(key); setSortDir("asc"); }
+  }
+
+  async function loadOrgDetail(orgId: string) {
+    setDetailLoading(orgId);
+    try {
+      const d = await apiJson<OrgDetail>(`/api/v1/admin/org?orgId=${encodeURIComponent(orgId)}`);
+      setOrgDetail((prev) => ({ ...prev, [orgId]: d }));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Failed to load detail");
+    } finally {
+      setDetailLoading(null);
+    }
+  }
+
+  async function toggleExpand(orgId: string) {
+    if (expandedOrg === orgId) { setExpandedOrg(null); return; }
+    setExpandedOrg(orgId);
+    if (!orgDetail[orgId]) await loadOrgDetail(orgId);
+  }
+
+  async function updateOrgPlan(orgId: string, planTier: string) {
+    setSavingOrg(orgId);
+    try {
+      await apiJson("/api/v1/admin/overview", {
+        method: "PATCH",
+        body: JSON.stringify({ orgId, action: "PLAN_OVERRIDE", planTier, reason: "Staff plan override" }),
+      });
+      showToast(`Plan updated to ${planTier.toUpperCase()}`);
+      await reload();
+    } catch (e) { setError(e instanceof Error ? e.message : "Update failed"); } finally { setSavingOrg(null); }
+  }
+
+  async function executeModalAction() {
+    if (!modalAction) return;
+    const { type, orgId } = modalAction;
+    const reason = modalInput.trim();
+
+    if (type === "SUSPEND" || type === "REACTIVATE") {
+      if (reason.length < 5) { setError("Reason must be at least 5 characters."); return; }
+      setSavingOrg(orgId);
+      try {
+        await apiJson("/api/v1/admin/overview", { method: "PATCH", body: JSON.stringify({ orgId, action: type, reason }) });
+        showToast(`Tenant ${type === "SUSPEND" ? "suspended" : "reactivated"} (reason logged).`);
+        await reload();
+      } catch (e) { setError(e instanceof Error ? e.message : "Action failed"); } finally { setSavingOrg(null); }
+    } else if (type === "EXTEND_TRIAL" || type === "GRANT_GRACE") {
+      const days = Math.floor(Number(reason));
+      if (!Number.isFinite(days) || days <= 0) { setError("Enter a positive number of days."); return; }
+      setSavingOrg(orgId);
+      try {
+        await apiJson("/api/v1/admin/overview", { method: "PATCH", body: JSON.stringify({ orgId, action: type, days }) });
+        showToast(`${type === "EXTEND_TRIAL" ? "Trial extended" : "Grace granted"} by ${days} day(s).`);
+        await Promise.all([reload(), loadOrgDetail(orgId)]);
+      } catch (e) { setError(e instanceof Error ? e.message : "Action failed"); } finally { setSavingOrg(null); }
+    }
+
+    setModalAction(null);
+    setModalInput("");
+  }
+
+  async function userAction(orgId: string, userId: string, action: "RESET_2FA" | "FORCE_VERIFY", email: string) {
+    setSavingOrg(userId);
+    try {
+      await apiJson("/api/v1/admin/overview", { method: "PATCH", body: JSON.stringify({ action, userId }) });
+      showToast(`${action === "RESET_2FA" ? "2FA reset" : "Email verified"} for ${email}`);
+      await loadOrgDetail(orgId);
+    } catch (e) { setError(e instanceof Error ? e.message : "Action failed"); } finally { setSavingOrg(null); }
+  }
+
+  function exportCSV() {
+    const header = "ID,Name,Owner,Plan,Status,Invoices,Incoming,Quota,Used,Created\n";
+    const rows = filtered.map((o) =>
+      `"${o.id}","${o.name}","${o.ownerEmail}",${o.planTier},${o.orgStatus},${o.invoiceCount},${o.incomingCount},${o.monthlyQuota},${o.monthlyUsed},"${o.createdAt}"`
+    ).join("\n");
+    const blob = new Blob([header + rows], { type: "text/csv" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `norminvoice-tenants-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  return (
+    <>
+      <Modal open={!!modalAction} onClose={() => { setModalAction(null); setModalInput(""); }} title={
+        modalAction?.type === "SUSPEND" ? `Suspend ${modalAction.orgName}` :
+        modalAction?.type === "REACTIVATE" ? `Reactivate ${modalAction.orgName}` :
+        modalAction?.type === "EXTEND_TRIAL" ? `Extend Trial — ${modalAction.orgName}` :
+        modalAction?.type === "GRANT_GRACE" ? `Grant Grace Period — ${modalAction.orgName}` : "Action"
+      }>
+        <div className="space-y-4">
+          {(modalAction?.type === "SUSPEND" || modalAction?.type === "REACTIVATE") && (
+            <>
+              <p className="text-xs text-slate-600">
+                {modalAction.type === "SUSPEND"
+                  ? "This will immediately suspend all access for this organization. A mandatory reason code is required."
+                  : "This will restore full access for this organization. A mandatory reason code is required."}
+              </p>
+              <div>
+                <label className="text-xs font-semibold text-navy-800">Reason (min 5 characters)</label>
+                <input value={modalInput} onChange={(e) => setModalInput(e.target.value)} placeholder="Enter reason code…"
+                  className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-navy-900 placeholder:text-slate-400 focus:border-accent-500 focus:outline-none focus:ring-2 focus:ring-accent-100"
+                />
+              </div>
+            </>
+          )}
+          {(modalAction?.type === "EXTEND_TRIAL" || modalAction?.type === "GRANT_GRACE") && (
+            <>
+              <p className="text-xs text-slate-600">
+                {modalAction.type === "EXTEND_TRIAL" ? "Extend the trial period by the specified number of days." : "Grant a payment grace period in days."}
+              </p>
+              <div>
+                <label className="text-xs font-semibold text-navy-800">Days</label>
+                <input type="number" value={modalInput} onChange={(e) => setModalInput(e.target.value)}
+                  placeholder={modalAction.type === "EXTEND_TRIAL" ? "15" : "5"} min={1}
+                  className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-navy-900 placeholder:text-slate-400 focus:border-accent-500 focus:outline-none focus:ring-2 focus:ring-accent-100"
+                />
+              </div>
+            </>
+          )}
+          <div className="flex justify-end gap-2 pt-2">
+            <button onClick={() => { setModalAction(null); setModalInput(""); }}
+              className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-bold text-navy-900 hover:bg-slate-50">
+              Cancel
+            </button>
+            <button onClick={() => void executeModalAction()} disabled={savingOrg !== null}
+              className={`rounded-xl px-4 py-2 text-xs font-bold text-white ${
+                modalAction?.type === "SUSPEND" ? "bg-red-600 hover:bg-red-700" : "bg-accent-500 hover:bg-accent-600"
+              } disabled:opacity-50`}>
+              {savingOrg ? <Loader2 className="h-3 w-3 animate-spin" /> : "Confirm"}
+            </button>
+          </div>
+        </div>
+      </Modal>
+
+      <div className="space-y-4">
+        {/* Toolbar */}
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="relative flex-1">
+            <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+            <input value={search} onChange={(e) => { setSearch(e.target.value); setPage(0); }}
+              placeholder="Search by name, email, ID or plan…"
+              className="w-full rounded-xl border border-slate-300 bg-white py-2.5 pl-9 pr-3 text-xs text-navy-900 placeholder:text-slate-400 focus:border-accent-500 focus:outline-none focus:ring-2 focus:ring-accent-100"
+            />
+          </div>
+          <select value={statusFilter} onChange={(e) => { setStatusFilter(e.target.value as any); setPage(0); }}
+            className="rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-xs font-semibold text-navy-900">
+            <option value="all">All Status</option>
+            <option value="ACTIVE">Active</option>
+            <option value="SUSPENDED">Suspended</option>
+          </select>
+          <select value={planFilter} onChange={(e) => { setPlanFilter(e.target.value); setPage(0); }}
+            className="rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-xs font-semibold text-navy-900">
+            <option value="all">All Plans</option>
+            {plans.map((p) => <option key={p} value={p}>{p.toUpperCase()}</option>)}
+          </select>
+          <button onClick={exportCSV} className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-xs font-semibold text-navy-900 hover:bg-slate-50">
+            <Download className="h-3.5 w-3.5" /> Export CSV
+          </button>
+        </div>
+
+        {/* Count bar */}
+        <div className="flex items-center justify-between text-[11px] text-slate-500">
+          <span>{filtered.length} organization{filtered.length !== 1 ? "s" : ""}{q || statusFilter !== "all" || planFilter !== "all" ? ` (filtered from ${data.organizations.length})` : ""}</span>
+          {totalPages > 1 && <span>Page {page + 1} of {totalPages}</span>}
+        </div>
+
+        {/* Table */}
+        <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
+          <table className="min-w-full divide-y divide-slate-200 text-xs">
+            <thead className="bg-slate-50 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+              <tr>
+                <th className="px-5 py-3 text-left">
+                  Organization <SortButton active={sortKey === "name"} dir={sortDir} onClick={() => toggleSort("name")} />
+                </th>
+                <th className="px-5 py-3 text-left">
+                  Owner <SortButton active={sortKey === "ownerEmail"} dir={sortDir} onClick={() => toggleSort("ownerEmail")} />
+                </th>
+                <th className="px-5 py-3 text-left">
+                  Plan <SortButton active={sortKey === "planTier"} dir={sortDir} onClick={() => toggleSort("planTier")} />
+                </th>
+                <th className="px-5 py-3 text-left">
+                  Status <SortButton active={sortKey === "orgStatus"} dir={sortDir} onClick={() => toggleSort("orgStatus")} />
+                </th>
+                <th className="px-5 py-3 text-left">
+                  Docs <SortButton active={sortKey === "invoiceCount"} dir={sortDir} onClick={() => toggleSort("invoiceCount")} />
+                </th>
+                <th className="px-5 py-3 text-left">GoBD</th>
+                <th className="px-5 py-3 text-left">
+                  Created <SortButton active={sortKey === "createdAt"} dir={sortDir} onClick={() => toggleSort("createdAt")} />
+                </th>
+                <th className="px-5 py-3 text-right">Controls</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {paged.length === 0 ? (
+                <EmptyRow cols={8} msg="No organizations match your filters." />
+              ) : paged.map((org) => {
+                const open = expandedOrg === org.id;
+                const detail = orgDetail[org.id];
+                return (
+                  <React.Fragment key={org.id}>
+                    <tr className="cursor-pointer transition-colors hover:bg-slate-50" onClick={() => void toggleExpand(org.id)}>
+                      <td className="px-5 py-3">
+                        <div className="flex items-center gap-2">
+                          {open ? <ChevronDown className="h-3.5 w-3.5 shrink-0 text-slate-400" /> : <ChevronRight className="h-3.5 w-3.5 shrink-0 text-slate-400" />}
+                          <div>
+                            <p className="font-bold text-navy-900">{org.name}</p>
+                            <button onClick={(e) => { e.stopPropagation(); copyToClipboard(org.id); }} className="group inline-flex items-center gap-1 font-mono text-[10px] text-slate-400 hover:text-accent-600">
+                              {org.id.slice(0, 12)}… <Copy className="h-2.5 w-2.5 opacity-0 group-hover:opacity-100" />
+                            </button>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="px-5 py-3 text-slate-700">{org.ownerEmail}</td>
+                      <td className="px-5 py-3">
+                        <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${planColor(org.planTier)}`}>{org.planTier}</span>
+                      </td>
+                      <td className="px-5 py-3">
+                        <span className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                          org.orgStatus === "SUSPENDED" ? "bg-red-100 text-red-700" : "bg-emerald-100 text-emerald-800"
+                        }`}>
+                          <div className={`h-1.5 w-1.5 rounded-full ${org.orgStatus === "SUSPENDED" ? "bg-red-500" : "bg-emerald-500"}`} />
+                          {org.orgStatus}
+                        </span>
+                      </td>
+                      <td className="px-5 py-3">
+                        <span className="font-mono text-slate-800">{org.invoiceCount}</span>
+                        <span className="text-slate-400"> / {org.incomingCount}</span>
+                        <p className="text-[10px] text-slate-400">{org.monthlyUsed}/{org.monthlyQuota} mo</p>
+                      </td>
+                      <td className="px-5 py-3">
+                        {org.gobdChainVerified ? (
+                          <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700"><ShieldCheck className="h-3.5 w-3.5" /> OK</span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 text-[11px] font-bold text-red-700"><ShieldAlert className="h-3.5 w-3.5" /> Broken</span>
+                        )}
+                      </td>
+                      <td className="px-5 py-3 font-mono text-[11px] text-slate-500">{org.createdAt.slice(0, 10)}</td>
+                      <td className="px-5 py-3 text-right" onClick={(e) => e.stopPropagation()}>
+                        <div className="inline-flex items-center gap-2">
+                          <select disabled={savingOrg === org.id} value={org.planTier}
+                            onChange={(e) => void updateOrgPlan(org.id, e.target.value)}
+                            className="rounded-lg border border-slate-300 bg-white px-2 py-1 text-[11px] font-bold uppercase">
+                            <option value="free">FREE</option>
+                            <option value="trial">TRIAL</option>
+                            <option value="starter">STARTER</option>
+                            <option value="solo">SOLO</option>
+                            <option value="business">BUSINESS</option>
+                            <option value="agency">AGENCY</option>
+                          </select>
+                          <button disabled={savingOrg === org.id}
+                            onClick={() => setModalAction({ type: org.orgStatus === "SUSPENDED" ? "REACTIVATE" : "SUSPEND", orgId: org.id, orgName: org.name, current: org.orgStatus })}
+                            className={`inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[10px] font-bold ${
+                              org.orgStatus === "SUSPENDED" ? "border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100" : "border border-red-200 bg-red-50 text-red-700 hover:bg-red-100"
+                            }`}>
+                            <Ban className="h-3 w-3" /> {org.orgStatus === "SUSPENDED" ? "Reactivate" : "Suspend"}
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                    {open && (
+                      <tr className="bg-slate-50/80">
+                        <td colSpan={8} className="px-5 py-4">
+                          {detailLoading === org.id && !detail ? (
+                            <div className="flex items-center gap-2 py-4 text-xs text-slate-500">
+                              <Loader2 className="h-3.5 w-3.5 animate-spin text-accent-500" /> Loading tenant detail…
+                            </div>
+                          ) : detail ? (
+                            <div className="space-y-5">
+                              {/* Billing info + lifecycle actions */}
+                              <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+                                <div className="rounded-xl border border-slate-200 bg-white p-4">
+                                  <h4 className="mb-3 text-[11px] font-bold uppercase tracking-wider text-slate-500">Billing & Lifecycle</h4>
+                                  {detail.billing ? (
+                                    <div className="space-y-2 text-[11px]">
+                                      <div className="flex justify-between"><span className="text-slate-500">Status</span><span className="font-bold text-navy-900">{detail.billing.status}</span></div>
+                                      <div className="flex justify-between"><span className="text-slate-500">Plan</span><span className="font-bold text-navy-900">{detail.billing.planTier}</span></div>
+                                      <div className="flex justify-between"><span className="text-slate-500">Quota</span><span className="font-mono">{detail.billing.monthlyQuota}/mo</span></div>
+                                      <div className="flex justify-between"><span className="text-slate-500">Trial Ends</span><span className="font-mono">{fmtDate(detail.billing.trialEndsAt)}</span></div>
+                                      <div className="flex justify-between"><span className="text-slate-500">Grace Until</span><span className="font-mono">{fmtDate(detail.billing.graceUntil)}</span></div>
+                                      <div className="flex justify-between"><span className="text-slate-500">Suspended</span><span className="font-mono">{fmtDate(detail.billing.suspendedAt)}</span></div>
+                                      <div className="flex justify-between"><span className="text-slate-500">Last Reminder</span><span className="font-mono">{fmtDate(detail.billing.lastReminderAt)}</span></div>
+                                    </div>
+                                  ) : <p className="text-[11px] text-slate-500">No billing record.</p>}
+                                  <div className="mt-4 flex flex-wrap gap-2">
+                                    <button disabled={savingOrg === org.id} onClick={() => { setModalAction({ type: "EXTEND_TRIAL", orgId: org.id, orgName: org.name }); setModalInput("15"); }}
+                                      className="inline-flex items-center gap-1 rounded-lg border border-accent-200 bg-accent-50 px-2.5 py-1.5 text-[11px] font-bold text-accent-700 hover:bg-accent-100">
+                                      <Clock className="h-3 w-3" /> Extend Trial
+                                    </button>
+                                    <button disabled={savingOrg === org.id} onClick={() => { setModalAction({ type: "GRANT_GRACE", orgId: org.id, orgName: org.name }); setModalInput("5"); }}
+                                      className="inline-flex items-center gap-1 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-[11px] font-bold text-amber-800 hover:bg-amber-100">
+                                      <Hourglass className="h-3 w-3" /> Grant Grace
+                                    </button>
+                                  </div>
+                                </div>
+
+                                {/* Members */}
+                                <div className="rounded-xl border border-slate-200 bg-white p-4">
+                                  <h4 className="mb-3 text-[11px] font-bold uppercase tracking-wider text-slate-500">Members ({detail.members.length})</h4>
+                                  <div className="space-y-2">
+                                    {detail.members.map((mbr) => (
+                                      <div key={mbr.userId} className="flex items-center justify-between rounded-lg border border-slate-100 bg-slate-50 px-3 py-2">
+                                        <div>
+                                          <p className="text-[11px] font-bold text-navy-900">{mbr.email}</p>
+                                          <p className="text-[10px] text-slate-500">{mbr.fullName || "—"} · {mbr.role}</p>
+                                        </div>
+                                        <div className="flex items-center gap-2">
+                                          <Badge color={mbr.emailVerified ? "emerald" : "amber"}>{mbr.emailVerified ? "Verified" : "Unverified"}</Badge>
+                                          <Badge color={mbr.totpEnabled ? "blue" : "slate"}>{mbr.totpEnabled ? "2FA" : "No 2FA"}</Badge>
+                                          <div className="flex gap-1">
+                                            {mbr.totpEnabled && (
+                                              <button disabled={savingOrg === mbr.userId} onClick={() => void userAction(org.id, mbr.userId, "RESET_2FA", mbr.email)}
+                                                className="rounded-lg border border-red-200 bg-red-50 p-1 text-red-600 hover:bg-red-100" title="Reset 2FA">
+                                                <KeyRound className="h-3 w-3" />
+                                              </button>
+                                            )}
+                                            {!mbr.emailVerified && (
+                                              <button disabled={savingOrg === mbr.userId} onClick={() => void userAction(org.id, mbr.userId, "FORCE_VERIFY", mbr.email)}
+                                                className="rounded-lg border border-emerald-200 bg-emerald-50 p-1 text-emerald-600 hover:bg-emerald-100" title="Force verify email">
+                                                <MailCheck className="h-3 w-3" />
+                                              </button>
+                                            )}
+                                          </div>
+                                        </div>
+                                      </div>
+                                    ))}
+                                  </div>
+                                </div>
+                              </div>
+
+                              {/* Recent org activity */}
+                              {detail.recentAudit.length > 0 && (
+                                <div className="rounded-xl border border-slate-200 bg-white p-4">
+                                  <h4 className="mb-3 text-[11px] font-bold uppercase tracking-wider text-slate-500">Recent Activity</h4>
+                                  <div className="space-y-1.5">
+                                    {detail.recentAudit.slice(0, 8).map((a) => (
+                                      <div key={a.id} className="flex items-center gap-3 rounded-lg px-2 py-1 text-[11px] hover:bg-slate-50">
+                                        <span className="shrink-0 font-mono text-slate-400">{fmtDate(a.createdAt).slice(5, 16)}</span>
+                                        <span className="font-semibold text-navy-900">{a.eventType}</span>
+                                        {a.invoiceNumber && <span className="font-mono text-slate-500">{a.invoiceNumber}</span>}
+                                        <span className="text-slate-500">{a.actorEmail}</span>
+                                      </div>
+                                    ))}
+                                  </div>
+                                </div>
+                              )}
+                            </div>
+                          ) : <p className="py-4 text-xs text-slate-500">No detail available.</p>}
+                        </td>
+                      </tr>
+                    )}
+                  </React.Fragment>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+
+        {/* Pagination */}
+        {totalPages > 1 && (
+          <div className="flex items-center justify-between">
+            <button disabled={page === 0} onClick={() => setPage(page - 1)}
+              className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-navy-900 hover:bg-slate-50 disabled:opacity-50">
+              <ChevronLeft className="h-3 w-3" /> Previous
+            </button>
+            <div className="flex gap-1">
+              {Array.from({ length: Math.min(totalPages, 7) }, (_, i) => {
+                const p = totalPages <= 7 ? i : i < 3 ? i : i < 5 ? Math.max(page - 1 + (i - 3), 3) : totalPages - (7 - i);
+                return (
+                  <button key={p} onClick={() => setPage(p)}
+                    className={`h-8 w-8 rounded-lg text-xs font-bold ${page === p ? "bg-navy-900 text-white" : "text-slate-600 hover:bg-slate-100"}`}>
+                    {p + 1}
+                  </button>
+                );
+              })}
+            </div>
+            <button disabled={page >= totalPages - 1} onClick={() => setPage(page + 1)}
+              className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-navy-900 hover:bg-slate-50 disabled:opacity-50">
+              Next <ChevronRight className="h-3 w-3" />
+            </button>
+          </div>
+        )}
+      </div>
+    </>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Inquiry Manager Section
+// ---------------------------------------------------------------------------
+
+function InquirySection({ data, toast: showToast, setError, reload }: {
+  data: AdminOverview; toast: (msg: string) => void; setError: (msg: string) => void; reload: () => Promise<void>;
+}) {
+  const inquiries = data.contactInquiries ?? [];
+  const [filter, setFilter] = useState<"all" | "OPEN" | "IN_REVIEW" | "RESOLVED">("all");
+  const [expanded, setExpanded] = useState<string | null>(null);
+  const [saving, setSaving] = useState<string | null>(null);
+
+  const filtered = filter === "all" ? inquiries : inquiries.filter((i) => i.status === filter);
+
+  async function updateStatus(id: string, status: "OPEN" | "IN_REVIEW" | "RESOLVED") {
+    setSaving(id);
+    try {
+      await apiJson("/api/v1/admin/overview", { method: "PATCH", body: JSON.stringify({ action: "UPDATE_INQUIRY", inquiryId: id, inquiryStatus: status }) });
+      showToast(`Inquiry updated to ${status}`);
+      await reload();
+    } catch (e) { setError(e instanceof Error ? e.message : "Update failed"); } finally { setSaving(null); }
+  }
+
+  const statusColor = (s: string) => s === "OPEN" ? "red" : s === "IN_REVIEW" ? "amber" : "emerald";
+  const counts = { all: inquiries.length, OPEN: inquiries.filter((i) => i.status === "OPEN").length, IN_REVIEW: inquiries.filter((i) => i.status === "IN_REVIEW").length, RESOLVED: inquiries.filter((i) => i.status === "RESOLVED").length };
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap gap-2">
+        {(["all", "OPEN", "IN_REVIEW", "RESOLVED"] as const).map((f) => (
+          <button key={f} onClick={() => setFilter(f)}
+            className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold transition ${filter === f ? "bg-navy-900 text-white" : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"}`}>
+            {f === "all" ? "All" : f.replace("_", " ")}
+            <span className={`rounded-full px-1.5 py-0.5 text-[9px] ${filter === f ? "bg-white/20" : "bg-slate-100"}`}>{counts[f]}</span>
+          </button>
+        ))}
+      </div>
+
+      {filtered.length === 0 ? (
+        <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-16 text-center">
+          <Mail className="mx-auto h-8 w-8 text-slate-300" />
+          <p className="mt-3 text-sm font-bold text-navy-900">No inquiries</p>
+          <p className="mt-1 text-xs text-slate-500">No contact inquiries match this filter.</p>
+        </div>
+      ) : (
+        <div className="space-y-3">
+          {filtered.map((inq) => (
+            <div key={inq.id} className="rounded-2xl border border-slate-200 bg-white transition-shadow hover:shadow-md">
+              <div className="flex items-start gap-4 px-5 py-4 cursor-pointer" onClick={() => setExpanded(expanded === inq.id ? null : inq.id)}>
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-navy-100 text-navy-700">
+                  <User className="h-4 w-4" />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-2">
+                    <p className="font-bold text-navy-900">{inq.name}</p>
+                    <Badge color={statusColor(inq.status)}>{inq.status.replace("_", " ")}</Badge>
+                    <span className="rounded-full bg-navy-50 px-2 py-0.5 text-[10px] font-bold uppercase text-navy-800">{inq.topic}</span>
+                  </div>
+                  <p className="mt-0.5 text-[11px] text-slate-600">{inq.email} {inq.company ? `· ${inq.company}` : ""} {inq.country ? `· ${inq.country}` : ""}</p>
+                  <p className="mt-1 line-clamp-2 text-xs text-slate-700">{inq.message}</p>
+                </div>
+                <div className="shrink-0 text-right">
+                  <p className="font-mono text-[10px] text-slate-400">{fmtDate(inq.createdAt).slice(0, 16)}</p>
+                  <ChevronDown className={`ml-auto mt-1 h-4 w-4 text-slate-400 transition-transform ${expanded === inq.id ? "rotate-180" : ""}`} />
+                </div>
+              </div>
+              {expanded === inq.id && (
+                <div className="border-t border-slate-100 px-5 py-4">
+                  <p className="whitespace-pre-wrap text-xs text-slate-700">{inq.message}</p>
+                  <div className="mt-4 flex items-center justify-between">
+                    <div className="flex items-center gap-2 text-[11px] text-slate-500">
+                      {inq.marketingOptIn && <Badge color="sky">Marketing opt-in</Badge>}
+                    </div>
+                    <div className="flex gap-2">
+                      {(["OPEN", "IN_REVIEW", "RESOLVED"] as const).filter((s) => s !== inq.status).map((s) => (
+                        <button key={s} disabled={saving === inq.id} onClick={() => void updateStatus(inq.id, s)}
+                          className={`rounded-lg px-3 py-1.5 text-[11px] font-bold ${
+                            s === "RESOLVED" ? "border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100" :
+                            s === "IN_REVIEW" ? "border border-amber-200 bg-amber-50 text-amber-700 hover:bg-amber-100" :
+                            "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                          }`}>
+                          {s.replace("_", " ")}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Rules Section
+// ---------------------------------------------------------------------------
+
+function RulesSection() {
+  const [search, setSearch] = useState("");
+  const q = search.trim().toLowerCase();
+  const filtered = q ? EU_COUNTRY_MODULES.filter((m) => m.code.toLowerCase().includes(q) || m.name.toLowerCase().includes(q)) : EU_COUNTRY_MODULES;
+
+  return (
+    <div className="space-y-4">
+      <div className="relative max-w-sm">
+        <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+        <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Filter countries…"
+          className="w-full rounded-xl border border-slate-300 bg-white py-2.5 pl-9 pr-3 text-xs text-navy-900 placeholder:text-slate-400 focus:border-accent-500 focus:outline-none focus:ring-2 focus:ring-accent-100"
+        />
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {filtered.map((m) => (
+          <div key={m.code} className="rounded-2xl border border-slate-200 bg-white p-5 transition-shadow hover:shadow-md">
+            <div className="flex items-start justify-between">
+              <div>
+                <p className="text-lg font-extrabold text-navy-900">{m.code}</p>
+                <p className="text-xs font-semibold text-slate-700">{m.name}</p>
+              </div>
+              <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                m.status === "LIVE_CORE" ? "bg-emerald-100 text-emerald-800" :
+                m.status === "PARTNER_ADAPTER" ? "bg-amber-100 text-amber-800" : "bg-slate-100 text-slate-600"
+              }`}>{m.status}</span>
+            </div>
+            <div className="mt-3 space-y-1.5 text-[11px]">
+              <div className="flex justify-between"><span className="text-slate-500">Ruleset</span><span className="text-right font-mono text-navy-900">{m.rulesetVersion.slice(0, 25)}</span></div>
+              <div className="flex justify-between"><span className="text-slate-500">Effective</span><span className="font-mono text-slate-700">{m.effectiveDate}</span></div>
+              <div className="flex justify-between"><span className="text-slate-500">Confidence</span><span className="font-bold text-navy-900">{m.confidence}</span></div>
+              <div className="flex justify-between"><span className="text-slate-500">Retention</span><span className="font-mono">{m.retentionYears}y</span></div>
+            </div>
+            <a href={m.sourceUrl} target="_blank" rel="noreferrer"
+              className="mt-3 inline-flex items-center gap-1 text-[11px] font-semibold text-accent-600 hover:text-accent-700 hover:underline">
+              Official source <ExternalLink className="h-3 w-3" />
+            </a>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Gateway Telemetry Section
+// ---------------------------------------------------------------------------
+
+function GatewaySection({ data }: { data: AdminOverview }) {
+  const [providerFilter, setProviderFilter] = useState<string>("all");
+  const [statusFilter, setStatusFilter] = useState<"all" | "success" | "error">("all");
+  const webhooks = data.recentWebhooks;
+  const providers = [...new Set(webhooks.map((w) => w.provider))].sort();
+
+  const filtered = webhooks.filter((w) => {
+    if (providerFilter !== "all" && w.provider !== providerFilter) return false;
+    if (statusFilter === "success" && w.statusCode >= 300) return false;
+    if (statusFilter === "error" && w.statusCode < 300) return false;
+    return true;
+  });
+
+  const successRate = webhooks.length > 0 ? Math.round((webhooks.filter((w) => w.statusCode < 300).length / webhooks.length) * 100) : 0;
+
+  return (
+    <div className="space-y-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <StatCard label="Total Events" value={webhooks.length} icon={Webhook} />
+        <StatCard label="Success Rate" value={`${successRate}%`} icon={CheckCircle2} />
+        <StatCard label="Providers" value={providers.length} icon={Zap} />
+      </div>
+
+      <div className="flex flex-wrap gap-3">
+        <select value={providerFilter} onChange={(e) => setProviderFilter(e.target.value)}
+          className="rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-xs font-semibold text-navy-900">
+          <option value="all">All Providers</option>
+          {providers.map((p) => <option key={p} value={p}>{p.toUpperCase()}</option>)}
+        </select>
+        <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value as any)}
+          className="rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-xs font-semibold text-navy-900">
+          <option value="all">All Status</option>
+          <option value="success">Success (2xx)</option>
+          <option value="error">Error (3xx+)</option>
+        </select>
+      </div>
+
+      <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <table className="min-w-full divide-y divide-slate-200 text-xs">
+          <thead className="bg-slate-50 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+            <tr>
+              <th className="px-5 py-3 text-left">Time</th>
+              <th className="px-5 py-3 text-left">Org</th>
+              <th className="px-5 py-3 text-left">Provider</th>
+              <th className="px-5 py-3 text-left">Event</th>
+              <th className="px-5 py-3 text-left">HTTP</th>
+              <th className="px-5 py-3 text-left">Summary</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-100">
+            {filtered.length === 0 ? <EmptyRow cols={6} msg="No webhook events match your filters." /> : filtered.map((w) => (
+              <tr key={w.id} className="hover:bg-slate-50">
+                <td className="px-5 py-2.5 font-mono text-[11px] text-slate-500">{fmtDate(w.createdAt)}</td>
+                <td className="px-5 py-2.5 font-mono text-[11px] text-slate-700">{w.orgId.slice(0, 12)}…</td>
+                <td className="px-5 py-2.5 font-bold uppercase text-navy-900">{w.provider}</td>
+                <td className="px-5 py-2.5 font-mono text-slate-700">{w.eventType}</td>
+                <td className="px-5 py-2.5">
+                  {w.statusCode < 300 ? (
+                    <span className="inline-flex items-center gap-1 font-mono font-bold text-emerald-700"><CheckCircle2 className="h-3 w-3" />{w.statusCode}</span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1 font-mono font-bold text-red-700"><XCircle className="h-3 w-3" />{w.statusCode}</span>
+                  )}
+                </td>
+                <td className="px-5 py-2.5 max-w-xs truncate text-slate-600">{w.summary}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Audit Log Section
+// ---------------------------------------------------------------------------
+
+function AuditSection({ data }: { data: AdminOverview }) {
+  const [search, setSearch] = useState("");
+  const [actionFilter, setActionFilter] = useState<string>("all");
+  const audit = data.adminAudit;
+  const actions = [...new Set(audit.map((a) => a.action))].sort();
+  const q = search.trim().toLowerCase();
+
+  const filtered = audit.filter((a) => {
+    if (actionFilter !== "all" && a.action !== actionFilter) return false;
+    if (q && !a.actorEmail.toLowerCase().includes(q) && !a.action.toLowerCase().includes(q) && !a.reason.toLowerCase().includes(q) && !(a.targetOrgId || "").toLowerCase().includes(q)) return false;
+    return true;
+  });
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="relative flex-1">
+          <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+          <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search audit log…"
+            className="w-full rounded-xl border border-slate-300 bg-white py-2.5 pl-9 pr-3 text-xs text-navy-900 placeholder:text-slate-400 focus:border-accent-500 focus:outline-none focus:ring-2 focus:ring-accent-100"
+          />
+        </div>
+        <select value={actionFilter} onChange={(e) => setActionFilter(e.target.value)}
+          className="rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-xs font-semibold text-navy-900">
+          <option value="all">All Actions</option>
+          {actions.map((a) => <option key={a} value={a}>{a}</option>)}
+        </select>
+      </div>
+
+      <p className="text-[11px] text-slate-500">{filtered.length} audit event{filtered.length !== 1 ? "s" : ""}</p>
+
+      <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <table className="min-w-full divide-y divide-slate-200 text-xs">
+          <thead className="bg-slate-50 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+            <tr>
+              <th className="px-5 py-3 text-left">Time</th>
+              <th className="px-5 py-3 text-left">Staff Actor</th>
+              <th className="px-5 py-3 text-left">Action</th>
+              <th className="px-5 py-3 text-left">Target Org</th>
+              <th className="px-5 py-3 text-left">Reason</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-100">
+            {filtered.length === 0 ? <EmptyRow cols={5} msg="No audit entries match your filters." /> : filtered.map((a) => (
+              <tr key={a.id} className="hover:bg-slate-50">
+                <td className="px-5 py-2.5 font-mono text-[11px] text-slate-500">{fmtDate(a.createdAt)}</td>
+                <td className="px-5 py-2.5 font-semibold text-navy-900">{a.actorEmail}</td>
+                <td className="px-5 py-2.5"><span className="rounded-full bg-navy-100 px-2 py-0.5 font-mono text-[10px] font-bold text-navy-800">{a.action}</span></td>
+                <td className="px-5 py-2.5 font-mono text-[11px] text-slate-600">{a.targetOrgId || "—"}</td>
+                <td className="px-5 py-2.5 max-w-xs truncate text-slate-600">{a.reason}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// System & Config Section
+// ---------------------------------------------------------------------------
+
+function SystemSection({ system, loading, onRefresh, onTestEmail, emailTesting }: {
+  system: SystemHealth | null; loading: boolean; onRefresh: () => void; onTestEmail: () => void; emailTesting: boolean;
+}) {
+  if (loading && !system) {
+    return (
+      <div className="flex items-center gap-2 py-16 text-sm text-slate-500">
+        <Loader2 className="h-4 w-4 animate-spin text-accent-500" /> Loading system diagnostics…
+      </div>
+    );
+  }
+  if (!system) return <p className="py-8 text-xs text-slate-500">System health unavailable.</p>;
+
+  const uptimeStr = fmtRelative(system.app.uptimeSeconds);
+
+  return (
+    <div className="space-y-6">
+      <div className="flex justify-end">
+        <button onClick={onRefresh} className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-bold text-navy-900 hover:bg-slate-50">
+          <RefreshCw className="h-3.5 w-3.5" /> Refresh
+        </button>
+      </div>
+
+      {/* Overview Cards */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <StatCard label="Environment" value={system.app.nodeEnv} icon={Terminal} accent={system.app.nodeEnv === "production"} />
+        <StatCard label="Uptime" value={uptimeStr} icon={Clock} />
+        <StatCard label="Node.js" value={system.app.nodeVersion} icon={Server} />
+        <StatCard label="Email Provider" value={system.emailProvider} icon={Mail} accent={system.emailProvider !== "sandbox-log"} />
+      </div>
+
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        {/* Services */}
+        <div className="rounded-2xl border border-slate-200 bg-white p-6">
+          <h3 className="mb-4 text-sm font-bold text-navy-900">Services</h3>
+          <div className="space-y-2">
+            <HealthIndicator ok={system.schedulers.recurring} label="Recurring-invoice scheduler" />
+            <HealthIndicator ok={system.schedulers.billingLifecycle} label="Billing lifecycle (reminder → lock → grace)" />
+            <HealthIndicator ok={system.engine.reachable} label={`E-invoice engine${system.engine.url ? ` (${system.engine.url})` : ""}`} warn={!system.engine.reachable} />
+          </div>
+          <div className="mt-4 border-t border-slate-100 pt-4">
+            <button disabled={emailTesting} onClick={onTestEmail}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-[11px] font-bold text-navy-900 hover:bg-slate-50 disabled:opacity-50">
+              {emailTesting ? <Loader2 className="h-3 w-3 animate-spin" /> : <Mail className="h-3 w-3" />}
+              Send test email to me
+            </button>
+            {system.emailProvider === "sandbox-log" && (
+              <p className="mt-2 text-[11px] text-amber-700">No SMTP/Resend configured — test emails only log, don&apos;t deliver.</p>
+            )}
+          </div>
+        </div>
+
+        {/* Config presence */}
+        <div className="rounded-2xl border border-slate-200 bg-white p-6">
+          <h3 className="mb-4 text-sm font-bold text-navy-900">Configuration</h3>
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <HealthIndicator ok={system.config.authSecret === true} label="AUTH_SECRET" />
+            <HealthIndicator ok={system.config.staffAuthSecret === true} label="STAFF_AUTH_SECRET" />
+            <HealthIndicator ok={system.config.encryptionKey === true} label="APP_ENCRYPTION_KEY" />
+            <HealthIndicator ok={system.config.emailFrom === true} label="EMAIL_FROM" />
+            <HealthIndicator ok={system.config.smtp === true || system.config.resend === true} label="SMTP / Resend" warn={system.config.smtp !== true && system.config.resend !== true} />
+            <HealthIndicator ok={system.config.anthropic === true} label="ANTHROPIC_API_KEY" warn={system.config.anthropic !== true} />
+            <HealthIndicator ok={system.config.paddleClientToken === true} label="Paddle Token" warn={system.config.paddleClientToken !== true} />
+            <HealthIndicator ok={system.config.paddleWebhookSecret === true} label="Paddle Webhook" warn={system.config.paddleWebhookSecret !== true} />
+            <HealthIndicator ok={system.config.stripeWebhookSecret === true} label="Stripe Webhook" warn={system.config.stripeWebhookSecret !== true} />
+          </div>
+          <div className="mt-3 flex flex-wrap gap-3 text-[11px] text-slate-500">
+            <span>Paddle: <span className="font-mono font-bold text-navy-900">{String(system.config.paddleEnv)}</span></span>
+            <span>Demo login: <span className="font-mono font-bold">{system.config.demoLoginEnabled ? "ON" : "off"}</span></span>
+          </div>
+        </div>
+      </div>
+
+      {/* Billing (Paddle) */}
+      <div className="rounded-2xl border border-slate-200 bg-white p-6">
+        <div className="mb-4 flex items-center justify-between">
+          <h3 className="text-sm font-bold text-navy-900">Billing (Paddle)</h3>
+          {system.paddle.readyForLive ? (
+            <Badge color="emerald"><CheckCircle2 className="h-3 w-3" /> Ready for live payments</Badge>
+          ) : (
+            <Badge color="amber"><AlertTriangle className="h-3 w-3" /> Not live — {system.paddle.env} mode</Badge>
+          )}
+        </div>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
+          <HealthIndicator ok={system.paddle.env === "production"} label={`Env: ${system.paddle.env}`} warn={system.paddle.env !== "production"} />
+          <HealthIndicator ok={system.paddle.clientToken} label="Client token" />
+          <HealthIndicator ok={system.paddle.webhookSecret} label="Webhook secret" />
+          <HealthIndicator ok={system.paddle.prices.starter} label="Starter €12/mo" />
+          <HealthIndicator ok={system.paddle.prices.solo} label="Solo €29/mo" />
+          <HealthIndicator ok={system.paddle.prices.business} label="Business €49/mo" />
+          <HealthIndicator ok={system.paddle.prices.agency} label="Agency €129/mo" />
+          <HealthIndicator ok={system.paddle.prices.starterAnnual} label="Starter annual" warn={!system.paddle.prices.starterAnnual} />
+          <HealthIndicator ok={system.paddle.prices.soloAnnual} label="Solo annual" warn={!system.paddle.prices.soloAnnual} />
+          <HealthIndicator ok={system.paddle.prices.businessAnnual} label="Business annual" warn={!system.paddle.prices.businessAnnual} />
+          <HealthIndicator ok={system.paddle.prices.agencyAnnual} label="Agency annual" warn={!system.paddle.prices.agencyAnnual} />
+        </div>
+      </div>
+
+      {/* Data store */}
+      <div className="rounded-2xl border border-slate-200 bg-white p-6">
+        <h3 className="mb-4 text-sm font-bold text-navy-900">Data Store</h3>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+          {[
+            { label: "Organizations", value: system.db.organizations, icon: Users },
+            { label: "Users", value: system.db.users, icon: UserCheck },
+            { label: "Invoices", value: system.db.invoices, icon: FileText },
+            { label: "Incoming", value: system.db.incomingInvoices, icon: Mail },
+            { label: "Subscriptions", value: system.db.subscriptions, icon: BarChart3 },
+            { label: "Webhook Logs", value: system.db.webhookLogs, icon: Webhook },
+          ].map((s) => {
+            const Icon = s.icon;
+            return (
+              <div key={s.label} className="rounded-xl border border-slate-200 bg-slate-50 p-3">
+                <div className="flex items-center gap-1.5">
+                  <Icon className="h-3 w-3 text-slate-400" />
+                  <p className="text-[10px] font-bold uppercase tracking-widest text-slate-500">{s.label}</p>
+                </div>
+                <p className="mt-1 text-lg font-extrabold tabular-nums text-navy-900">{s.value.toLocaleString()}</p>
+              </div>
+            );
+          })}
+        </div>
+        <div className="mt-4 flex flex-wrap gap-4 text-[11px] text-slate-500">
+          <span>DB file: <span className="font-mono font-bold">{system.db.fileBytes != null ? `${(system.db.fileBytes / 1_048_576).toFixed(2)} MB` : "—"}</span></span>
+          <span>Suspended: <span className="font-mono font-bold text-red-600">{system.counts.suspendedOrgs}</span></span>
+          <span>Trialing: <span className="font-mono font-bold text-violet-600">{system.counts.trialingOrgs}</span></span>
+          <span>Past-due: <span className="font-mono font-bold text-amber-700">{system.counts.pastDueOrgs}</span></span>
+          <span>Unverified: <span className="font-mono font-bold">{system.counts.unverifiedUsers}</span></span>
+          <span>2FA users: <span className="font-mono font-bold text-emerald-700">{system.counts.twoFaUsers}</span></span>
+          <span>Last webhook: <span className="font-mono">{fmtDate(system.db.lastWebhookAt)}</span></span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Main Admin Page
+// ---------------------------------------------------------------------------
+
+export default function SuperAdminPage() {
+  const [section, setSection] = useState<Section>("dashboard");
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+  const [data, setData] = useState<AdminOverview | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
   const [system, setSystem] = useState<SystemHealth | null>(null);
   const [systemLoading, setSystemLoading] = useState(false);
   const [emailTesting, setEmailTesting] = useState(false);
@@ -154,132 +1436,7 @@ export default function SuperAdminPage() {
     }
   }, []);
 
-  useEffect(() => {
-    void load();
-  }, [load]);
-
-  async function updateOrgPlan(orgId: string, planTier: "free" | "trial" | "solo" | "business" | "agency") {
-    setSavingOrg(orgId);
-    setToast(null);
-    try {
-      await apiJson("/api/v1/admin/overview", {
-        method: "PATCH",
-        body: JSON.stringify({ orgId, action: "PLAN_OVERRIDE", planTier, reason: "Staff plan override" }),
-      });
-      setToast(`Updated organization ${orgId} to ${planTier.toUpperCase()} plan (logged in staff audit).`);
-      await load();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Update failed");
-    } finally {
-      setSavingOrg(null);
-    }
-  }
-
-  async function toggleOrgStatus(orgId: string, current: "ACTIVE" | "SUSPENDED") {
-    const action = current === "SUSPENDED" ? "REACTIVATE" : "SUSPEND";
-    const reason = prompt(`Mandatory reason code to ${action} tenant ${orgId} (min 5 chars):`);
-    if (!reason || reason.trim().length < 5) return;
-    setSavingOrg(orgId);
-    setToast(null);
-    try {
-      await apiJson("/api/v1/admin/overview", {
-        method: "PATCH",
-        body: JSON.stringify({ orgId, action, reason }),
-      });
-      setToast(`Tenant ${orgId} ${action === "SUSPEND" ? "SUSPENDED" : "REACTIVATED"} (reason logged).`);
-      await load();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Status update failed");
-    } finally {
-      setSavingOrg(null);
-    }
-  }
-
-  async function setInquiryStatus(inquiryId: string, inquiryStatus: "OPEN" | "IN_REVIEW" | "RESOLVED") {
-    setSavingOrg(inquiryId);
-    setToast(null);
-    try {
-      await apiJson("/api/v1/admin/overview", {
-        method: "PATCH",
-        body: JSON.stringify({ action: "UPDATE_INQUIRY", inquiryId, inquiryStatus }),
-      });
-      setToast(`Inquiry ${inquiryId} updated to ${inquiryStatus}.`);
-      await load();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Inquiry update failed");
-    } finally {
-      setSavingOrg(null);
-    }
-  }
-
-  const loadOrgDetail = useCallback(async (orgId: string) => {
-    setDetailLoading(orgId);
-    try {
-      const d = await apiJson<OrgDetail>(`/api/v1/admin/org?orgId=${encodeURIComponent(orgId)}`);
-      setOrgDetail((prev) => ({ ...prev, [orgId]: d }));
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Failed to load tenant detail");
-    } finally {
-      setDetailLoading(null);
-    }
-  }, []);
-
-  async function toggleExpand(orgId: string) {
-    if (expandedOrg === orgId) {
-      setExpandedOrg(null);
-      return;
-    }
-    setExpandedOrg(orgId);
-    if (!orgDetail[orgId]) await loadOrgDetail(orgId);
-  }
-
-  async function orgLifecycleAction(orgId: string, action: "EXTEND_TRIAL" | "GRANT_GRACE") {
-    const label = action === "EXTEND_TRIAL" ? "extend the trial by (days)" : "grant payment grace for (days)";
-    const def = action === "EXTEND_TRIAL" ? "15" : "5";
-    const input = prompt(`How many days to ${label}?`, def);
-    if (input === null) return;
-    const days = Math.floor(Number(input));
-    if (!Number.isFinite(days) || days <= 0) {
-      setError("Enter a positive number of days.");
-      return;
-    }
-    setSavingOrg(orgId);
-    setToast(null);
-    try {
-      await apiJson("/api/v1/admin/overview", {
-        method: "PATCH",
-        body: JSON.stringify({ orgId, action, days }),
-      });
-      setToast(`${action === "EXTEND_TRIAL" ? "Trial extended" : "Grace granted"} by ${days} day(s) for ${orgId}.`);
-      await Promise.all([load(), loadOrgDetail(orgId)]);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Action failed");
-    } finally {
-      setSavingOrg(null);
-    }
-  }
-
-  async function userAction(orgId: string, userId: string, action: "RESET_2FA" | "FORCE_VERIFY", email: string) {
-    const confirmMsg =
-      action === "RESET_2FA"
-        ? `Reset (disable) 2FA for ${email}? They will sign in with password only until they re-enrol.`
-        : `Force-mark ${email} as email-verified?`;
-    if (!confirm(confirmMsg)) return;
-    setSavingOrg(userId);
-    setToast(null);
-    try {
-      await apiJson("/api/v1/admin/overview", {
-        method: "PATCH",
-        body: JSON.stringify({ action, userId }),
-      });
-      setToast(`${action === "RESET_2FA" ? "2FA reset" : "Email force-verified"} for ${email} (logged).`);
-      await loadOrgDetail(orgId);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Action failed");
-    } finally {
-      setSavingOrg(null);
-    }
-  }
+  useEffect(() => { void load(); }, [load]);
 
   const loadSystem = useCallback(async () => {
     setSystemLoading(true);
@@ -292,6 +1449,10 @@ export default function SuperAdminPage() {
       setSystemLoading(false);
     }
   }, []);
+
+  useEffect(() => {
+    if ((section === "system" || section === "dashboard") && !system && !systemLoading) void loadSystem();
+  }, [section, system, systemLoading, loadSystem]);
 
   async function sendTestEmail() {
     setEmailTesting(true);
@@ -306,636 +1467,99 @@ export default function SuperAdminPage() {
     }
   }
 
-  useEffect(() => {
-    if (tab === "system" && !system && !systemLoading) void loadSystem();
-  }, [tab, system, systemLoading, loadSystem]);
+  const inquiryCount = data?.contactInquiries?.filter((i) => i.status === "OPEN").length ?? 0;
+
+  const sectionTitles: Record<Section, string> = {
+    dashboard: "Dashboard",
+    tenants: "Organizations & Plans",
+    inquiries: "Contact Inquiries",
+    rules: "13-Country Compliance Rules",
+    gateways: "Gateway Telemetry",
+    audit: "Staff Audit Trail",
+    system: "System & Configuration",
+  };
 
   if (loading) {
     return (
-      <div className="flex items-center gap-2 py-20 text-sm text-slate-500">
-        <Loader2 className="h-4 w-4 animate-spin text-accent-500" /> Loading Platform Super-Admin Control Plane…
+      <div className="flex h-screen items-center justify-center bg-canvas">
+        <div className="text-center">
+          <Loader2 className="mx-auto h-8 w-8 animate-spin text-accent-500" />
+          <p className="mt-3 text-sm font-semibold text-navy-900">Loading Control Plane…</p>
+        </div>
       </div>
     );
   }
 
-  if (error || !data) {
+  if (error && !data) {
     return (
-      <div className="space-y-4">
-        <PageHeader title="Platform Super-Admin" subtitle="Restricted to designated NormInvoice platform operators." />
-        <Alert kind="error">{error || "Access denied (HTTP 403)."}</Alert>
+      <div className="flex h-screen items-center justify-center bg-canvas">
+        <div className="rounded-2xl border border-red-200 bg-red-50 px-8 py-6 text-center">
+          <ShieldAlert className="mx-auto h-8 w-8 text-red-600" />
+          <p className="mt-3 text-sm font-bold text-red-800">{error}</p>
+          <p className="mt-1 text-xs text-red-600">Staff authentication required at /admin/login</p>
+        </div>
       </div>
     );
   }
 
-  const inquiries = data.contactInquiries ?? [];
-  const q = search.trim().toLowerCase();
-  const filteredOrgs = q
-    ? data.organizations.filter(
-        (o) =>
-          o.name.toLowerCase().includes(q) ||
-          o.ownerEmail.toLowerCase().includes(q) ||
-          o.id.toLowerCase().includes(q) ||
-          o.planTier.toLowerCase().includes(q)
-      )
-    : data.organizations;
+  if (!data) return null;
 
   return (
-    <div className="space-y-6">
-      <PageHeader
-        title="Platform Super-Admin Control Plane"
-        subtitle="Separated staff operations — tenant directory, contact inquiries, 13-country rule packs, gateway telemetry, and immutable privileged audit log."
-        actions={
-          <>
-            <button type="button" onClick={() => void load()} className={btnSecondary}>
-              <RefreshCw className="h-4 w-4" /> Refresh
-            </button>
-            <button
-              type="button"
-              onClick={async () => {
-                await fetch("/api/v1/admin/auth", { method: "DELETE" });
-                window.location.href = "/admin/login";
-              }}
-              className={btnSecondary}
-            >
-              Sign out
-            </button>
-          </>
-        }
-      />
-
-      {toast && <Alert kind="success">{toast}</Alert>}
-
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
-        {[
-          { label: "Estimated MRR", value: formatMoney(data.kpis.estimatedMrrEur, "USD"), accent: true },
-          { label: "Organizations", value: String(data.kpis.totalOrganizations) },
-          { label: "Open Inquiries", value: String(data.kpis.openInquiries ?? 0) },
-          { label: "Outgoing E-Invoices", value: String(data.kpis.totalOutgoingInvoices) },
-          { label: "Incoming Archived", value: String(data.kpis.totalIncomingInvoices) },
-        ].map((k) => (
-          <div key={k.label} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-card">
-            <p className="text-[11px] font-bold uppercase tracking-wide text-slate-500">{k.label}</p>
-            <p className={`mt-2 text-2xl font-extrabold tabular-money ${k.accent ? "text-accent-600" : "text-navy-900"}`}>
-              {k.value}
-            </p>
+    <div className="flex h-screen bg-canvas">
+      {/* Mobile sidebar overlay */}
+      {mobileSidebarOpen && (
+        <div className="fixed inset-0 z-50 bg-black/40 lg:hidden" onClick={() => setMobileSidebarOpen(false)}>
+          <div className="w-60" onClick={(e) => e.stopPropagation()}>
+            <Sidebar section={section} setSection={(s) => { setSection(s); setMobileSidebarOpen(false); }} collapsed={false} setCollapsed={() => {}} inquiryCount={inquiryCount} />
           </div>
-        ))}
-      </div>
-
-      <div className="flex flex-wrap gap-1 rounded-2xl border border-slate-200 bg-white p-1.5 shadow-card">
-        {[
-          { id: "tenants", label: "Organizations & Plans", icon: ShieldCheck },
-          { id: "inquiries", label: `Contact Inquiries (${inquiries.length})`, icon: Mail },
-          { id: "rules", label: "13-Country Rule Packs", icon: Globe2 },
-          { id: "gateways", label: "Gateway Telemetry", icon: Webhook },
-          { id: "audit", label: "Privileged Staff Audit", icon: ShieldAlert },
-          { id: "system", label: "System Health", icon: Activity },
-        ].map((t) => {
-          const Icon = t.icon;
-          return (
-            <button
-              key={t.id}
-              type="button"
-              onClick={() => setTab(t.id as any)}
-              className={`inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-bold transition ${
-                tab === t.id ? "bg-navy-900 text-white" : "text-slate-600 hover:bg-slate-100"
-              }`}
-            >
-              <Icon className="h-3.5 w-3.5" /> {t.label}
-            </button>
-          );
-        })}
-      </div>
-
-      {tab === "tenants" && (
-        <Card
-          title={`Tenant Directory (${filteredOrgs.length}${q ? ` of ${data.organizations.length}` : ""})`}
-          description="Click a row to drill down: members, billing dates, and support actions. Suspensions require a mandatory reason code."
-        >
-          <div className="relative mb-3">
-            <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
-            <input
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search by organization, owner email, ID or plan…"
-              className="w-full rounded-xl border border-slate-300 bg-white py-2 pl-9 pr-3 text-xs text-navy-900 placeholder:text-slate-400 focus:border-accent-500 focus:outline-none focus:ring-2 focus:ring-accent-100"
-            />
-          </div>
-          <div className="-mx-6 overflow-x-auto">
-            <table className="min-w-full divide-y divide-slate-200 text-xs">
-              <thead className="bg-canvas uppercase text-slate-500">
-                <tr>
-                  <th className="px-5 py-3 text-left font-semibold">Organization</th>
-                  <th className="px-5 py-3 text-left font-semibold">Owner &amp; Status</th>
-                  <th className="px-5 py-3 text-left font-semibold">Docs (Out / In)</th>
-                  <th className="px-5 py-3 text-left font-semibold">GoBD Chain</th>
-                  <th className="px-5 py-3 text-right font-semibold">Controls</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {filteredOrgs.map((org) => {
-                  const open = expandedOrg === org.id;
-                  const detail = orgDetail[org.id];
-                  return (
-                    <React.Fragment key={org.id}>
-                      <tr className="cursor-pointer hover:bg-canvas" onClick={() => void toggleExpand(org.id)}>
-                        <td className="px-5 py-3">
-                          <div className="flex items-start gap-1.5">
-                            {open ? (
-                              <ChevronDown className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-400" />
-                            ) : (
-                              <ChevronRight className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-400" />
-                            )}
-                            <div>
-                              <p className="font-bold text-navy-900">{org.name}</p>
-                              <p className="font-mono text-[11px] text-slate-400">{org.id}</p>
-                            </div>
-                          </div>
-                        </td>
-                        <td className="px-5 py-3">
-                          <p className="text-slate-700">{org.ownerEmail}</p>
-                          <span className={`inline-block rounded-full px-2 py-0.5 text-[10px] font-bold ${org.orgStatus === "SUSPENDED" ? "bg-red-100 text-red-700" : "bg-emerald-100 text-emerald-800"}`}>
-                            {org.orgStatus}
-                          </span>
-                        </td>
-                        <td className="px-5 py-3 font-mono text-slate-800">
-                          {org.invoiceCount} / {org.incomingCount} ({org.monthlyUsed}/{org.monthlyQuota} mo)
-                        </td>
-                        <td className="px-5 py-3">
-                          {org.gobdChainVerified ? (
-                            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-bold text-emerald-800">
-                              <ShieldCheck className="h-3.5 w-3.5" /> Verified
-                            </span>
-                          ) : (
-                            <span className="inline-flex items-center gap-1 rounded-full bg-red-100 px-2 py-0.5 text-[11px] font-bold text-red-700">
-                              <ShieldAlert className="h-3.5 w-3.5" /> Broken
-                            </span>
-                          )}
-                        </td>
-                        <td className="px-5 py-3 text-right" onClick={(e) => e.stopPropagation()}>
-                          <div className="inline-flex items-center gap-2">
-                            <select
-                              disabled={savingOrg === org.id}
-                              value={org.planTier}
-                              onChange={(e) => void updateOrgPlan(org.id, e.target.value as any)}
-                              className="rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs font-bold uppercase"
-                            >
-                              <option value="free">FREE</option>
-                              <option value="trial">TRIAL (15d)</option>
-                              <option value="starter">STARTER (€12)</option>
-                              <option value="solo">SOLO (€29)</option>
-                              <option value="business">BUSINESS (€49)</option>
-                              <option value="agency">AGENCY (€129)</option>
-                            </select>
-                            <button
-                              type="button"
-                              disabled={savingOrg === org.id}
-                              onClick={() => void toggleOrgStatus(org.id, org.orgStatus)}
-                              className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-bold ${
-                                org.orgStatus === "SUSPENDED"
-                                  ? "border border-emerald-200 bg-emerald-50 text-emerald-700"
-                                  : "border border-red-200 bg-red-50 text-red-700"
-                              }`}
-                            >
-                              <Ban className="h-3 w-3" /> {org.orgStatus === "SUSPENDED" ? "Reactivate" : "Suspend"}
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                      {open && (
-                        <tr className="bg-slate-50/60">
-                          <td colSpan={5} className="px-5 py-4">
-                            {detailLoading === org.id && !detail ? (
-                              <p className="flex items-center gap-2 text-xs text-slate-500">
-                                <Loader2 className="h-3.5 w-3.5 animate-spin text-accent-500" /> Loading tenant detail…
-                              </p>
-                            ) : detail ? (
-                              <div className="space-y-4">
-                                {/* Billing + lifecycle actions */}
-                                <div className="flex flex-wrap items-center gap-2">
-                                  {detail.billing && (
-                                    <div className="flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-slate-600">
-                                      <span>Status: <span className="font-bold text-navy-900">{detail.billing.status}</span></span>
-                                      <span>Trial ends: <span className="font-mono">{fmtDate(detail.billing.trialEndsAt)}</span></span>
-                                      <span>Grace until: <span className="font-mono">{fmtDate(detail.billing.graceUntil)}</span></span>
-                                      <span>Suspended: <span className="font-mono">{fmtDate(detail.billing.suspendedAt)}</span></span>
-                                    </div>
-                                  )}
-                                  <div className="ml-auto flex gap-2">
-                                    <button
-                                      type="button"
-                                      disabled={savingOrg === org.id}
-                                      onClick={() => void orgLifecycleAction(org.id, "EXTEND_TRIAL")}
-                                      className="inline-flex items-center gap-1 rounded-lg border border-accent-200 bg-accent-50 px-2.5 py-1 text-[11px] font-bold text-accent-700 hover:bg-accent-100"
-                                    >
-                                      <Clock className="h-3 w-3" /> Extend trial
-                                    </button>
-                                    <button
-                                      type="button"
-                                      disabled={savingOrg === org.id}
-                                      onClick={() => void orgLifecycleAction(org.id, "GRANT_GRACE")}
-                                      className="inline-flex items-center gap-1 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1 text-[11px] font-bold text-amber-800 hover:bg-amber-100"
-                                    >
-                                      <Hourglass className="h-3 w-3" /> Grant grace
-                                    </button>
-                                  </div>
-                                </div>
-
-                                {/* Members + per-user support actions */}
-                                <div>
-                                  <p className="mb-1.5 text-[11px] font-bold uppercase tracking-wide text-slate-500">
-                                    Members ({detail.members.length})
-                                  </p>
-                                  <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
-                                    <table className="min-w-full divide-y divide-slate-100 text-[11px]">
-                                      <tbody className="divide-y divide-slate-100">
-                                        {detail.members.map((mbr) => (
-                                          <tr key={mbr.userId}>
-                                            <td className="px-3 py-2">
-                                              <p className="font-bold text-navy-900">{mbr.email}</p>
-                                              <p className="text-slate-400">{mbr.fullName || "—"} · {mbr.role}</p>
-                                            </td>
-                                            <td className="px-3 py-2">
-                                              <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${mbr.emailVerified ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"}`}>
-                                                {mbr.emailVerified ? "Email verified" : "Unverified"}
-                                              </span>{" "}
-                                              <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${mbr.totpEnabled ? "bg-navy-100 text-navy-800" : "bg-slate-100 text-slate-500"}`}>
-                                                {mbr.totpEnabled ? "2FA on" : "2FA off"}
-                                              </span>
-                                            </td>
-                                            <td className="px-3 py-2 text-right">
-                                              <div className="inline-flex gap-1.5">
-                                                {mbr.totpEnabled && (
-                                                  <button
-                                                    type="button"
-                                                    disabled={savingOrg === mbr.userId}
-                                                    onClick={() => void userAction(org.id, mbr.userId, "RESET_2FA", mbr.email)}
-                                                    className="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-red-50 px-2 py-1 text-[10px] font-bold text-red-700 hover:bg-red-100"
-                                                  >
-                                                    <KeyRound className="h-3 w-3" /> Reset 2FA
-                                                  </button>
-                                                )}
-                                                {!mbr.emailVerified && (
-                                                  <button
-                                                    type="button"
-                                                    disabled={savingOrg === mbr.userId}
-                                                    onClick={() => void userAction(org.id, mbr.userId, "FORCE_VERIFY", mbr.email)}
-                                                    className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2 py-1 text-[10px] font-bold text-emerald-700 hover:bg-emerald-100"
-                                                  >
-                                                    <MailCheck className="h-3 w-3" /> Verify
-                                                  </button>
-                                                )}
-                                              </div>
-                                            </td>
-                                          </tr>
-                                        ))}
-                                      </tbody>
-                                    </table>
-                                  </div>
-                                </div>
-
-                                {/* Recent org activity */}
-                                {detail.recentAudit.length > 0 && (
-                                  <div>
-                                    <p className="mb-1.5 text-[11px] font-bold uppercase tracking-wide text-slate-500">Recent activity</p>
-                                    <div className="space-y-1">
-                                      {detail.recentAudit.slice(0, 6).map((a) => (
-                                        <p key={a.id} className="font-mono text-[11px] text-slate-500">
-                                          {fmtDate(a.createdAt)} · <span className="text-navy-800">{a.eventType}</span>
-                                          {a.invoiceNumber ? ` · ${a.invoiceNumber}` : ""} · {a.actorEmail}
-                                        </p>
-                                      ))}
-                                    </div>
-                                  </div>
-                                )}
-                              </div>
-                            ) : (
-                              <p className="text-xs text-slate-500">No detail available.</p>
-                            )}
-                          </td>
-                        </tr>
-                      )}
-                    </React.Fragment>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        </Card>
-      )}
-
-      {tab === "inquiries" && (
-        <Card title={`Public Website Contact & Partner Inquiries (${inquiries.length})`} description="Real messages submitted through /contact.">
-          {inquiries.length === 0 ? (
-            <p className="text-xs text-slate-500">No contact inquiries submitted yet.</p>
-          ) : (
-            <div className="-mx-6 -my-6 overflow-x-auto">
-              <table className="min-w-full divide-y divide-slate-200 text-xs">
-                <thead className="bg-canvas uppercase text-slate-500">
-                  <tr>
-                    <th className="px-5 py-3 text-left font-semibold">Sender</th>
-                    <th className="px-5 py-3 text-left font-semibold">Topic &amp; Message</th>
-                    <th className="px-5 py-3 text-left font-semibold">Submitted</th>
-                    <th className="px-5 py-3 text-right font-semibold">Status</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {inquiries.map((inq) => (
-                    <tr key={inq.id} className="hover:bg-canvas">
-                      <td className="px-5 py-3 align-top">
-                        <p className="font-bold text-navy-900">{inq.name}</p>
-                        <p className="text-slate-600">{inq.email}</p>
-                        {(inq.company || inq.country) && (
-                          <p className="text-[11px] text-slate-400">
-                            {[inq.company, inq.country].filter(Boolean).join(" · ")}
-                          </p>
-                        )}
-                      </td>
-                      <td className="px-5 py-3 align-top max-w-md">
-                        <span className="inline-block rounded-full bg-navy-50 px-2 py-0.5 font-mono text-[10px] font-bold uppercase text-navy-800">
-                          {inq.topic}
-                        </span>
-                        <p className="mt-1 whitespace-pre-wrap text-slate-700">{inq.message}</p>
-                      </td>
-                      <td className="px-5 py-3 align-top font-mono text-[11px] text-slate-500">
-                        {inq.createdAt.slice(0, 19).replace("T", " ")}
-                      </td>
-                      <td className="px-5 py-3 align-top text-right">
-                        <select
-                          disabled={savingOrg === inq.id}
-                          value={inq.status}
-                          onChange={(e) => void setInquiryStatus(inq.id, e.target.value as any)}
-                          className="rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs font-bold"
-                        >
-                          <option value="OPEN">OPEN</option>
-                          <option value="IN_REVIEW">IN_REVIEW</option>
-                          <option value="RESOLVED">RESOLVED</option>
-                        </select>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </Card>
-      )}
-
-      {tab === "rules" && (
-        <Card title="Versioned 13-Country Compliance Rule Registry" description="Source-anchored national rulesets with confidence & effective dates.">
-          <div className="-mx-6 -my-6 overflow-x-auto">
-            <table className="min-w-full divide-y divide-slate-200 text-xs">
-              <thead className="bg-canvas uppercase text-slate-500">
-                <tr>
-                  <th className="px-5 py-3 text-left font-semibold">Country</th>
-                  <th className="px-5 py-3 text-left font-semibold">Ruleset Version</th>
-                  <th className="px-5 py-3 text-left font-semibold">Status</th>
-                  <th className="px-5 py-3 text-left font-semibold">Effective</th>
-                  <th className="px-5 py-3 text-left font-semibold">Confidence</th>
-                  <th className="px-5 py-3 text-right font-semibold">Authority Source</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {EU_COUNTRY_MODULES.map((m) => (
-                  <tr key={m.code} className="hover:bg-canvas">
-                    <td className="px-5 py-3 font-bold text-navy-900">{m.code} · {m.name}</td>
-                    <td className="px-5 py-3 font-mono text-[11px] text-slate-700">{m.rulesetVersion}</td>
-                    <td className="px-5 py-3">
-                      <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${m.status === "LIVE_CORE" ? "bg-emerald-100 text-emerald-800" : m.status === "PARTNER_ADAPTER" ? "bg-amber-100 text-amber-800" : "bg-slate-100 text-slate-600"}`}>
-                        {m.status}
-                      </span>
-                    </td>
-                    <td className="px-5 py-3 font-mono text-slate-600">{m.effectiveDate}</td>
-                    <td className="px-5 py-3 font-mono text-[11px]">{m.confidence}</td>
-                    <td className="px-5 py-3 text-right">
-                      <a href={m.sourceUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-semibold text-accent-700 hover:underline">
-                        Official <ExternalLink className="h-3 w-3" />
-                      </a>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </Card>
-      )}
-
-      {tab === "gateways" && (
-        <Card title="Platform-Wide Webhook & Gateway Telemetry">
-          {data.recentWebhooks.length === 0 ? (
-            <p className="text-xs text-slate-500">No webhook deliveries recorded yet.</p>
-          ) : (
-            <div className="-mx-6 -my-6 overflow-x-auto">
-              <table className="min-w-full divide-y divide-slate-200 text-xs">
-                <thead className="bg-canvas uppercase text-slate-500">
-                  <tr>
-                    <th className="px-5 py-2.5 text-left font-semibold">Time</th>
-                    <th className="px-5 py-2.5 text-left font-semibold">Org</th>
-                    <th className="px-5 py-2.5 text-left font-semibold">Provider</th>
-                    <th className="px-5 py-2.5 text-left font-semibold">Event</th>
-                    <th className="px-5 py-2.5 text-left font-semibold">HTTP</th>
-                    <th className="px-5 py-2.5 text-left font-semibold">Summary</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {data.recentWebhooks.map((w) => (
-                    <tr key={w.id}>
-                      <td className="px-5 py-2.5 font-mono text-[11px] text-slate-500">{w.createdAt.slice(0, 19).replace("T", " ")}</td>
-                      <td className="px-5 py-2.5 font-mono text-[11px]">{w.orgId}</td>
-                      <td className="px-5 py-2.5 font-bold uppercase">{w.provider}</td>
-                      <td className="px-5 py-2.5 font-mono">{w.eventType}</td>
-                      <td className="px-5 py-2.5">
-                        {w.statusCode < 300 ? (
-                          <span className="inline-flex items-center gap-1 font-mono font-bold text-emerald-700"><CheckCircle2 className="h-3.5 w-3.5" /> {w.statusCode}</span>
-                        ) : (
-                          <span className="inline-flex items-center gap-1 font-mono font-bold text-red-700"><XCircle className="h-3.5 w-3.5" /> {w.statusCode}</span>
-                        )}
-                      </td>
-                      <td className="px-5 py-2.5 text-slate-600">{w.summary}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </Card>
-      )}
-
-      {tab === "audit" && (
-        <Card title="Immutable Privileged Operator Audit Log">
-          {data.adminAudit.length === 0 ? (
-            <p className="text-xs text-slate-500">No privileged staff actions logged yet.</p>
-          ) : (
-            <div className="-mx-6 -my-6 overflow-x-auto">
-              <table className="min-w-full divide-y divide-slate-200 text-xs">
-                <thead className="bg-canvas uppercase text-slate-500">
-                  <tr>
-                    <th className="px-5 py-2.5 text-left font-semibold">Time</th>
-                    <th className="px-5 py-2.5 text-left font-semibold">Staff Actor</th>
-                    <th className="px-5 py-2.5 text-left font-semibold">Action</th>
-                    <th className="px-5 py-2.5 text-left font-semibold">Target Org</th>
-                    <th className="px-5 py-2.5 text-left font-semibold">Reason</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {data.adminAudit.map((a) => (
-                    <tr key={a.id}>
-                      <td className="px-5 py-2.5 font-mono text-[11px] text-slate-500">{a.createdAt.slice(0, 19).replace("T", " ")}</td>
-                      <td className="px-5 py-2.5 font-semibold text-navy-900">{a.actorEmail}</td>
-                      <td className="px-5 py-2.5 font-mono font-bold text-navy-900">{a.action}</td>
-                      <td className="px-5 py-2.5 font-mono text-[11px] text-slate-600">{a.targetOrgId || "—"}</td>
-                      <td className="px-5 py-2.5 text-slate-600">{a.reason}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </Card>
-      )}
-
-      {tab === "system" && (
-        <div className="space-y-4">
-          <div className="flex justify-end">
-            <button type="button" onClick={() => void loadSystem()} className={btnSecondary}>
-              <RefreshCw className="h-4 w-4" /> Refresh health
-            </button>
-          </div>
-
-          {systemLoading && !system ? (
-            <p className="flex items-center gap-2 py-6 text-sm text-slate-500">
-              <Loader2 className="h-4 w-4 animate-spin text-accent-500" /> Checking platform health…
-            </p>
-          ) : system ? (
-            <>
-              <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-                <Card title="Background automation" description="In-process schedulers started by the server boot hook.">
-                  <div className="space-y-2 text-xs">
-                    <HealthRow ok={system.schedulers.recurring} label="Recurring-invoice scheduler" />
-                    <HealthRow ok={system.schedulers.billingLifecycle} label="Billing lifecycle (reminder → lock → grace)" />
-                    <HealthRow ok={system.engine.reachable} label={`E-invoice engine${system.engine.url ? ` (${system.engine.url})` : ""}`} warnNotErr />
-                  </div>
-                </Card>
-
-                <Card title="Runtime" description="This server process.">
-                  <div className="space-y-1.5 text-xs text-slate-600">
-                    <p>Environment: <span className="font-mono font-bold text-navy-900">{system.app.nodeEnv}</span></p>
-                    <p>Node: <span className="font-mono">{system.app.nodeVersion}</span></p>
-                    <p>App domain: <span className="font-mono">{system.app.appDomain || "—"}</span></p>
-                    <p>App URL: <span className="font-mono">{system.app.appUrl || "—"}</span></p>
-                    <p>Uptime: <span className="font-mono">{Math.floor(system.app.uptimeSeconds / 3600)}h {Math.floor((system.app.uptimeSeconds % 3600) / 60)}m</span></p>
-                    <p>Email provider: <span className="font-mono font-bold text-navy-900">{system.emailProvider}</span></p>
-                    <button
-                      type="button"
-                      disabled={emailTesting}
-                      onClick={() => void sendTestEmail()}
-                      className="mt-1 inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-bold text-navy-900 hover:bg-slate-50 disabled:opacity-50"
-                    >
-                      {emailTesting ? <Loader2 className="h-3 w-3 animate-spin" /> : <Mail className="h-3 w-3" />}
-                      Send test email to me
-                    </button>
-                    {system.emailProvider === "sandbox-log" && (
-                      <p className="text-[11px] text-amber-700">No SMTP/Resend configured — a test will only log, not deliver.</p>
-                    )}
-                  </div>
-                </Card>
-              </div>
-
-              <Card title="Configuration presence" description="Whether each secret / setting is configured. Values are never shown.">
-                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
-                  <HealthRow ok={system.config.authSecret === true} label="AUTH_SECRET" />
-                  <HealthRow ok={system.config.staffAuthSecret === true} label="STAFF_AUTH_SECRET" />
-                  <HealthRow ok={system.config.encryptionKey === true} label="APP_ENCRYPTION_KEY_HEX" />
-                  <HealthRow ok={system.config.smtp === true} label="SMTP (email send)" warnNotErr={system.config.resend === true} />
-                  <HealthRow ok={system.config.emailFrom === true} label="EMAIL_FROM" />
-                  <HealthRow ok={system.config.anthropic === true} label="ANTHROPIC_API_KEY (real AI)" warnNotErr />
-                  <HealthRow ok={system.config.paddleClientToken === true} label="Paddle client token" warnNotErr />
-                  <HealthRow ok={system.config.paddleWebhookSecret === true} label="Paddle webhook secret" warnNotErr />
-                  <HealthRow ok={system.config.stripeWebhookSecret === true} label="Stripe webhook secret (global)" warnNotErr />
-                </div>
-                <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-slate-500">
-                  <span>Paddle env: <span className="font-mono font-bold">{String(system.config.paddleEnv)}</span></span>
-                  <span>Demo login: <span className="font-mono font-bold">{system.config.demoLoginEnabled ? "ENABLED" : "off"}</span></span>
-                </div>
-              </Card>
-
-              <Card
-                title="Billing (Paddle)"
-                description="Subscription revenue configuration. 'Ready for live payments' needs production env + client token + webhook secret + every monthly price ID."
-              >
-                <div className="mb-3 flex items-center gap-2">
-                  {system.paddle.readyForLive ? (
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-800">
-                      <CheckCircle2 className="h-3.5 w-3.5" /> Ready for live payments
-                    </span>
-                  ) : (
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-800">
-                      <ShieldAlert className="h-3.5 w-3.5" /> Not live yet — {system.paddle.env} mode
-                    </span>
-                  )}
-                </div>
-                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
-                  <HealthRow ok={system.paddle.env === "production"} label={`Environment: ${system.paddle.env}`} warnNotErr={system.paddle.env !== "production"} />
-                  <HealthRow ok={system.paddle.clientToken} label="Client token" />
-                  <HealthRow ok={system.paddle.webhookSecret} label="Webhook secret" />
-                  <HealthRow ok={system.paddle.prices.starter} label="Price: Starter (€12/mo)" />
-                  <HealthRow ok={system.paddle.prices.solo} label="Price: Solo (€29/mo)" />
-                  <HealthRow ok={system.paddle.prices.business} label="Price: Business (€49/mo)" />
-                  <HealthRow ok={system.paddle.prices.agency} label="Price: Agency (€129/mo)" />
-                  <HealthRow ok={system.paddle.prices.starterAnnual} label="Price: Starter annual" warnNotErr />
-                  <HealthRow ok={system.paddle.prices.soloAnnual} label="Price: Solo annual" warnNotErr />
-                  <HealthRow ok={system.paddle.prices.businessAnnual} label="Price: Business annual" warnNotErr />
-                  <HealthRow ok={system.paddle.prices.agencyAnnual} label="Price: Agency annual" warnNotErr />
-                </div>
-              </Card>
-
-              <Card title="Data store" description="SQLite single-node source of truth.">
-                <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-6 text-xs">
-                  {[
-                    { label: "Organizations", value: system.db.organizations },
-                    { label: "Users", value: system.db.users },
-                    { label: "Invoices", value: system.db.invoices },
-                    { label: "Incoming", value: system.db.incomingInvoices },
-                    { label: "Subscriptions", value: system.db.subscriptions },
-                    { label: "Webhook logs", value: system.db.webhookLogs },
-                  ].map((s) => (
-                    <div key={s.label} className="rounded-xl border border-slate-200 bg-white p-3">
-                      <p className="text-[10px] font-bold uppercase tracking-wide text-slate-500">{s.label}</p>
-                      <p className="mt-1 text-lg font-extrabold text-navy-900">{s.value}</p>
-                    </div>
-                  ))}
-                </div>
-                <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-slate-500">
-                  <span>DB file: <span className="font-mono">{system.db.fileBytes != null ? `${(system.db.fileBytes / 1_048_576).toFixed(2)} MB` : "—"}</span></span>
-                  <span>Suspended orgs: <span className="font-mono font-bold">{system.counts.suspendedOrgs}</span></span>
-                  <span>Trialing: <span className="font-mono font-bold">{system.counts.trialingOrgs}</span></span>
-                  <span>Past-due: <span className="font-mono font-bold">{system.counts.pastDueOrgs}</span></span>
-                  <span>Unverified users: <span className="font-mono font-bold">{system.counts.unverifiedUsers}</span></span>
-                  <span>2FA users: <span className="font-mono font-bold">{system.counts.twoFaUsers}</span></span>
-                  <span>Last webhook: <span className="font-mono">{fmtDate(system.db.lastWebhookAt)}</span></span>
-                </div>
-              </Card>
-            </>
-          ) : (
-            <p className="text-xs text-slate-500">No health data.</p>
-          )}
         </div>
       )}
-    </div>
-  );
-}
 
-function HealthRow({ ok, label, warnNotErr }: { ok: boolean; label: string; warnNotErr?: boolean }) {
-  return (
-    <div className="flex items-center gap-2">
-      {ok ? (
-        <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
-      ) : warnNotErr ? (
-        <ShieldAlert className="h-4 w-4 shrink-0 text-amber-500" />
-      ) : (
-        <XCircle className="h-4 w-4 shrink-0 text-red-600" />
-      )}
-      <span className={`text-xs ${ok ? "text-navy-900" : warnNotErr ? "text-amber-700" : "text-red-700"}`}>{label}</span>
+      {/* Desktop sidebar */}
+      <div className="hidden lg:block">
+        <Sidebar section={section} setSection={setSection} collapsed={sidebarCollapsed} setCollapsed={setSidebarCollapsed} inquiryCount={inquiryCount} />
+      </div>
+
+      {/* Main content */}
+      <main className={`flex-1 overflow-y-auto transition-all duration-300 ${sidebarCollapsed ? "lg:ml-16" : "lg:ml-60"}`}>
+        {/* Top bar */}
+        <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-slate-200 bg-white/95 px-6 backdrop-blur-sm">
+          <div className="flex items-center gap-4">
+            <button onClick={() => setMobileSidebarOpen(true)} className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 lg:hidden">
+              <Menu className="h-5 w-5" />
+            </button>
+            <div>
+              <h1 className="text-lg font-extrabold text-navy-900">{sectionTitles[section]}</h1>
+            </div>
+          </div>
+          <div className="flex items-center gap-3">
+            <button onClick={() => void load()} className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-navy-900 hover:bg-slate-50">
+              <RefreshCw className="h-3.5 w-3.5" /> Refresh
+            </button>
+            <button
+              onClick={async () => { await fetch("/api/v1/admin/auth", { method: "DELETE" }); window.location.href = "/admin/login"; }}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-red-600 hover:bg-red-50"
+            >
+              <LogOut className="h-3.5 w-3.5" /> Sign out
+            </button>
+          </div>
+        </header>
+
+        {/* Content */}
+        <div className="p-6">
+          {section === "dashboard" && <DashboardSection data={data} system={system} onNavigate={setSection} />}
+          {section === "tenants" && <TenantSection data={data} toast={(m) => setToast(m)} setError={(m) => setError(m)} reload={load} />}
+          {section === "inquiries" && <InquirySection data={data} toast={(m) => setToast(m)} setError={(m) => setError(m)} reload={load} />}
+          {section === "rules" && <RulesSection />}
+          {section === "gateways" && <GatewaySection data={data} />}
+          {section === "audit" && <AuditSection data={data} />}
+          {section === "system" && <SystemSection system={system} loading={systemLoading} onRefresh={() => void loadSystem()} onTestEmail={() => void sendTestEmail()} emailTesting={emailTesting} />}
+        </div>
+      </main>
+
+      {/* Toast notifications */}
+      {toast && <Toast message={toast} onDismiss={() => setToast(null)} />}
+      {error && data && <ErrorBanner message={error} onDismiss={() => setError(null)} />}
     </div>
   );
 }
