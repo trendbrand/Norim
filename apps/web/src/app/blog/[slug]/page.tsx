@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getBlogPost, getAllBlogSlugs } from "@/lib/blog-content";
+import { getBlogPost, getAllBlogSlugs, BLOG_POSTS } from "@/lib/blog-content";
 
 interface Props {
   params: Promise<{ slug: string }>;
@@ -103,7 +103,43 @@ export default async function BlogPostPage({ params }: Props) {
             </section>
           ))}
 
-          <div className="mt-12 rounded-2xl border border-accent-200 bg-accent-50 p-6 text-center">
+          {(() => {
+            const related = BLOG_POSTS.filter(
+              (p) => p.slug !== slug && p.tags.some((t) => post.tags.includes(t)),
+            ).slice(0, 3);
+            if (related.length === 0) return null;
+            return (
+              <div className="mt-12">
+                <h2 className="text-lg font-extrabold text-navy-900">Related Articles</h2>
+                <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
+                  {related.map((rp) => (
+                    <Link
+                      key={rp.slug}
+                      href={`/blog/${rp.slug}`}
+                      className="rounded-xl border border-slate-200 bg-canvas p-4 transition-all hover:border-accent-400"
+                    >
+                      <h3 className="text-xs font-extrabold text-navy-900 leading-snug line-clamp-2">{rp.title}</h3>
+                      <p className="mt-1.5 text-[10px] text-slate-500">{rp.readingTime} read</p>
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            );
+          })()}
+
+          <div className="mt-10 flex flex-wrap gap-3 border-t border-slate-200 pt-6">
+            <Link href="/tools/e-invoicing-readiness" className="text-xs font-bold text-accent-700 hover:underline">
+              E-Invoicing Readiness Checker →
+            </Link>
+            <Link href="/glossary" className="text-xs font-bold text-accent-700 hover:underline">
+              Glossary →
+            </Link>
+            <Link href="/countries" className="text-xs font-bold text-accent-700 hover:underline">
+              Country Guides →
+            </Link>
+          </div>
+
+          <div className="mt-10 rounded-2xl border border-accent-200 bg-accent-50 p-6 text-center">
             <h3 className="text-lg font-extrabold text-navy-900">Ready to Get Compliant?</h3>
             <p className="mt-2 text-sm text-slate-600">
               NormInvoice makes EU e-invoicing simple. Create, validate, and send compliant invoices in under 5 minutes.

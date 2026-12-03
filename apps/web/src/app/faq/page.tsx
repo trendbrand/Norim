@@ -15,8 +15,21 @@ export default async function FaqPage() {
   const locale = resolveLocale(cookieStore.get("ni_locale")?.value);
   const t = FAQ_STRINGS[locale];
   const fill = (s: string) => s.replace("{email}", BRAND_CONTACT.email).replace("{phone}", BRAND_CONTACT.phone);
+  const faqJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: t.groups.flatMap((group) =>
+      group.items.map((item) => ({
+        "@type": "Question",
+        name: item.q,
+        acceptedAnswer: { "@type": "Answer", text: fill(item.a) },
+      })),
+    ),
+  };
+
   return (
     <div className="bg-canvas py-14 sm:py-16">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }} />
       <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8 space-y-8">
         <section className="rounded-2xl bg-navy-900 p-8 text-white sm:p-10">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-navy-800 px-3 py-1 text-xs font-bold text-accent-400">

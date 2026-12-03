@@ -1,0 +1,63 @@
+# NormInvoice — EU E-Invoicing Software
+
+> NormInvoice is a cloud-based e-invoicing platform for European businesses. It creates, validates, sends, and archives EN 16931-compliant electronic invoices in ZUGFeRD, XRechnung, Factur-X, and Peppol BIS 3.0 formats.
+
+NormInvoice helps businesses comply with EU e-invoicing mandates across Germany, France, Belgium, Poland, Italy, Spain, Romania, Croatia, Greece, the Netherlands, Austria, and Portugal.
+
+## Core Capabilities
+
+- **Multi-format e-invoice generation**: ZUGFeRD 2.3 (CII XML in PDF/A-3b), XRechnung 3.0.2 (CII & UBL XML), Factur-X 1.07 (CII XML in PDF/A-3b), Peppol BIS Billing 3.0 (UBL 2.1 XML)
+- **EN 16931 validation**: 160+ business rules including core EN 16931 rules plus country-specific rules (BR-DE-*, BR-FR-*, PEPPOL-EN16931-*)
+- **GoBD-compliant archiving**: SHA-256 hash-chained tamper-evident 10-year archive with original format retention
+- **E-invoice inbox**: Accept and parse incoming structured e-invoices (XML, PDF/A-3b hybrid)
+- **Integration webhooks**: Stripe, WooCommerce, Shopify — automatic e-invoice generation from e-commerce events
+- **DATEV EXTF export**: Structured export for German tax advisors
+- **Multi-language**: English, German (Deutsch), French (Français)
+
+## Supported E-Invoicing Standards
+
+- EN 16931 (European e-invoicing semantic data model)
+- ZUGFeRD 2.3 (German hybrid PDF+XML format)
+- XRechnung 3.0.2 (German national standard, CII & UBL variants)
+- Factur-X 1.07 (Franco-German hybrid format)
+- Peppol BIS Billing 3.0 (Pan-European network format)
+- FatturaPA (Italian SDI format — data mapping)
+- CIUS-RO (Romanian e-Factura — data mapping)
+- FA(3) (Polish KSeF — data mapping)
+
+## EU Country Coverage
+
+- Germany: ZUGFeRD, XRechnung, GoBD archiving, DATEV export
+- France: Factur-X, FEC export, PDP connectivity
+- Belgium: Peppol BIS 3.0, Access Point integration
+- Poland: KSeF FA(3) data mapping, gateway adapters
+- Italy: FatturaPA SDI data mapping
+- Spain: Facturae and Verifactu preparation
+- Romania: CIUS-RO UBL mapping for RO e-Factura
+- Croatia: EN 16931 UBL/CII with Peppol connectivity
+- Greece: myDATA AFM field support
+- Netherlands, Austria, Portugal: EN 16931 compliant workflows
+
+## Key Links
+
+- Homepage: https://norminvoice.com
+- Features: https://norminvoice.com/features
+- Pricing: https://norminvoice.com/pricing
+- Blog: https://norminvoice.com/blog
+- Glossary: https://norminvoice.com/glossary
+- Country guides: https://norminvoice.com/countries
+- FAQ: https://norminvoice.com/faq
+- Documentation: https://norminvoice.com/docs
+- Validation rules: https://norminvoice.com/errors
+- Format comparison: https://norminvoice.com/tools/zugferd-vs-xrechnung
+
+## Pricing
+
+- Free plan: EN 16931-compliant e-invoice generation, validation, basic archiving
+- Professional plan: Higher volume, Peppol connectivity, integrations, priority support
+- Enterprise: Custom volume, dedicated support, SLA, on-premise option
+
+## Company
+
+NormInvoice is a product of Trend&Brand.
+Website: https://norminvoice.com
