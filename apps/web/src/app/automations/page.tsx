@@ -57,6 +57,13 @@ export default function AutomationsPage() {
   const [toast, setToast] = useState<{ kind: "success" | "error"; text: string } | null>(null);
   const [plan, setPlan] = useState<AutomationPlan | null>(null);
 
+  useEffect(() => {
+    if (!plan) return;
+    const h = (e: KeyboardEvent) => { if (e.key === "Escape") setPlan(null); };
+    window.addEventListener("keydown", h);
+    return () => window.removeEventListener("keydown", h);
+  }, [plan]);
+
   const load = useCallback(async () => {
     setLoading(true);
     try {

@@ -60,6 +60,13 @@ export default function IncomingInboxPage() {
   const [rawXmlLoading, setRawXmlLoading] = useState(false);
   const [toast, setToast] = useState<{ kind: "success" | "error"; text: string } | null>(null);
 
+  useEffect(() => {
+    if (!previewItem) return;
+    const h = (e: KeyboardEvent) => { if (e.key === "Escape") setPreviewItem(null); };
+    window.addEventListener("keydown", h);
+    return () => window.removeEventListener("keydown", h);
+  }, [previewItem]);
+
   function openPreview(it: IncomingInvoice) {
     setRawXml(null);
     setPreviewItem(it);

@@ -90,6 +90,13 @@ export default function AccountantWorkspacePage() {
   const [review, setReview] = useState<ClientReview | null>(null);
   const [reviewLoading, setReviewLoading] = useState<string | null>(null);
 
+  useEffect(() => {
+    if (!review) return;
+    const h = (e: KeyboardEvent) => { if (e.key === "Escape") setReview(null); };
+    window.addEventListener("keydown", h);
+    return () => window.removeEventListener("keydown", h);
+  }, [review]);
+
   async function openReview(orgId: string) {
     setReviewLoading(orgId);
     setToast(null);

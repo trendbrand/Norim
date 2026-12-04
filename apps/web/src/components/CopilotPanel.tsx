@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Loader2, Send, ShieldCheck, Sparkles, X } from "lucide-react";
 import { apiJson } from "./ui";
@@ -25,6 +25,13 @@ export function CopilotPanel({ open, onClose }: { open: boolean; onClose: () => 
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const [history, setHistory] = useState<CopilotReply[]>([]);
+
+  useEffect(() => {
+    if (!open) return;
+    const h = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    window.addEventListener("keydown", h);
+    return () => window.removeEventListener("keydown", h);
+  }, [open, onClose]);
 
   async function ask(q: string) {
     const trimmed = q.trim();

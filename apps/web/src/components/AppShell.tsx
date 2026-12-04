@@ -107,6 +107,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         e.preventDefault();
         setCmdOpen((v) => !v);
       }
+      if (e.key === "Escape") {
+        setNotifOpen(false);
+        setUserMenuOpen(false);
+      }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
