@@ -34,34 +34,43 @@ export function isAppRoute(pathname: string): boolean {
  * customer session) nor the public marketing nav — so a customer session can
  * neither render nor be required by the admin surface.
  */
+function SkipToContent() {
+  return (
+    <a
+      href="#main-content"
+      className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[9999] focus:rounded-xl focus:bg-brand-600 focus:px-4 focus:py-2.5 focus:text-sm focus:font-bold focus:text-white focus:shadow-lg"
+    >
+      Skip to content
+    </a>
+  );
+}
+
 export function SiteChrome({ children, footer }: { children: React.ReactNode; footer: React.ReactNode }) {
   const pathname = usePathname() || "/";
 
-  // Staff sign-in: full-screen, standalone.
   if (pathname === "/admin/login") {
-    return <main className="flex-1">{children}</main>;
+    return <><SkipToContent /><main id="main-content" className="flex-1">{children}</main></>;
   }
-  // Staff control plane: standalone shell, padded container, no customer AppShell.
   if (pathname === "/admin" || pathname.startsWith("/admin/")) {
     return (
-      <div className="min-h-screen bg-canvas">
-        <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">{children}</main>
-      </div>
+      <><SkipToContent /><div className="min-h-screen bg-canvas">
+        <main id="main-content" className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">{children}</main>
+      </div></>
     );
   }
 
-  // Public hosted payment page (shared with external buyers): standalone, no nav.
   if (pathname.startsWith("/pay/")) {
-    return <main className="flex-1">{children}</main>;
+    return <><SkipToContent /><main id="main-content" className="flex-1">{children}</main></>;
   }
 
   if (isAppRoute(pathname)) {
-    return <AppShell>{children}</AppShell>;
+    return <><SkipToContent /><AppShell>{children}</AppShell></>;
   }
   return (
     <>
+      <SkipToContent />
       <Navbar />
-      <main className="flex-1">{children}</main>
+      <main id="main-content" className="flex-1">{children}</main>
       {footer}
     </>
   );

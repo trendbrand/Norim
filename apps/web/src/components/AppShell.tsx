@@ -174,7 +174,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </button>
             </div>
           </header>
-          <main>{children}</main>
+          <main id="main-content">{children}</main>
         </div>
       </SessionCtx.Provider>
     );
@@ -564,7 +564,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </div>
           ) : null}
 
-          <main className="mx-auto max-w-7xl px-4 py-7 sm:px-6 lg:px-8">{children}</main>
+          <main id="main-content" className="mx-auto max-w-7xl px-4 py-7 sm:px-6 lg:px-8">{children}</main>
         </div>
 
         <CommandPalette open={cmdOpen} onClose={() => setCmdOpen(false)} />
