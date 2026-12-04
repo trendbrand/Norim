@@ -35,9 +35,9 @@ export default function DocsPage() {
           <table className="min-w-full divide-y divide-slate-200 text-xs">
             <thead className="bg-slate-50 uppercase text-slate-500">
               <tr>
-                <th className="px-5 py-3 text-left font-semibold">Method &amp; Endpoint</th>
-                <th className="px-5 py-3 text-left font-semibold">Auth</th>
-                <th className="px-5 py-3 text-left font-semibold">Description</th>
+                <th scope="col" className="px-5 py-3 text-left font-semibold">Method &amp; Endpoint</th>
+                <th scope="col" className="px-5 py-3 text-left font-semibold">Auth</th>
+                <th scope="col" className="px-5 py-3 text-left font-semibold">Description</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">

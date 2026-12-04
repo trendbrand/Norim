@@ -864,11 +864,11 @@ function SettingsInner() {
                 <table className="min-w-full divide-y divide-slate-200 text-xs">
                   <thead className="bg-slate-50 uppercase text-slate-500">
                     <tr>
-                      <th className="px-6 py-2.5 text-left font-semibold">{t.thTime}</th>
-                      <th className="px-6 py-2.5 text-left font-semibold">{t.thProvider}</th>
-                      <th className="px-6 py-2.5 text-left font-semibold">{t.thEvent}</th>
-                      <th className="px-6 py-2.5 text-left font-semibold">{t.thHttp}</th>
-                      <th className="px-6 py-2.5 text-left font-semibold">{t.thSummary}</th>
+                      <th scope="col" className="px-6 py-2.5 text-left font-semibold">{t.thTime}</th>
+                      <th scope="col" className="px-6 py-2.5 text-left font-semibold">{t.thProvider}</th>
+                      <th scope="col" className="px-6 py-2.5 text-left font-semibold">{t.thEvent}</th>
+                      <th scope="col" className="px-6 py-2.5 text-left font-semibold">{t.thHttp}</th>
+                      <th scope="col" className="px-6 py-2.5 text-left font-semibold">{t.thSummary}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
@@ -926,10 +926,10 @@ function SettingsInner() {
               <table className="min-w-full divide-y divide-slate-200 text-xs">
                 <thead className="bg-slate-50 uppercase text-slate-500">
                   <tr>
-                    <th className="px-6 py-2.5 text-left font-semibold">{t.thMember}</th>
-                    <th className="px-6 py-2.5 text-left font-semibold">{t.thRole}</th>
-                    <th className="px-6 py-2.5 text-left font-semibold">{t.thJoined}</th>
-                    <th className="px-6 py-2.5 text-right font-semibold">{t.thAction}</th>
+                    <th scope="col" className="px-6 py-2.5 text-left font-semibold">{t.thMember}</th>
+                    <th scope="col" className="px-6 py-2.5 text-left font-semibold">{t.thRole}</th>
+                    <th scope="col" className="px-6 py-2.5 text-left font-semibold">{t.thJoined}</th>
+                    <th scope="col" className="px-6 py-2.5 text-right font-semibold">{t.thAction}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -1008,11 +1008,11 @@ function SettingsInner() {
                 <table className="min-w-full divide-y divide-slate-200 text-xs">
                   <thead className="bg-slate-50 uppercase text-slate-500">
                     <tr>
-                      <th className="px-6 py-2.5 text-left font-semibold">{t.thName}</th>
-                      <th className="px-6 py-2.5 text-left font-semibold">{t.thPrefix}</th>
-                      <th className="px-6 py-2.5 text-left font-semibold">{t.thScopes}</th>
-                      <th className="px-6 py-2.5 text-left font-semibold">{t.thStatus}</th>
-                      <th className="px-6 py-2.5 text-right font-semibold">{t.thAction}</th>
+                      <th scope="col" className="px-6 py-2.5 text-left font-semibold">{t.thName}</th>
+                      <th scope="col" className="px-6 py-2.5 text-left font-semibold">{t.thPrefix}</th>
+                      <th scope="col" className="px-6 py-2.5 text-left font-semibold">{t.thScopes}</th>
+                      <th scope="col" className="px-6 py-2.5 text-left font-semibold">{t.thStatus}</th>
+                      <th scope="col" className="px-6 py-2.5 text-right font-semibold">{t.thAction}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
@@ -1283,11 +1283,11 @@ function SettingsInner() {
               <table className="min-w-full divide-y divide-slate-200 text-xs">
                 <thead className="bg-slate-50 uppercase text-slate-500">
                   <tr>
-                    <th className="px-6 py-2.5 text-left font-semibold">{t.thTime}</th>
-                    <th className="px-6 py-2.5 text-left font-semibold">{t.thEvent}</th>
-                    <th className="px-6 py-2.5 text-left font-semibold">{t.thRef}</th>
-                    <th className="px-6 py-2.5 text-left font-semibold">{t.thActor}</th>
-                    <th className="px-6 py-2.5 text-left font-semibold">{t.thHash}</th>
+                    <th scope="col" className="px-6 py-2.5 text-left font-semibold">{t.thTime}</th>
+                    <th scope="col" className="px-6 py-2.5 text-left font-semibold">{t.thEvent}</th>
+                    <th scope="col" className="px-6 py-2.5 text-left font-semibold">{t.thRef}</th>
+                    <th scope="col" className="px-6 py-2.5 text-left font-semibold">{t.thActor}</th>
+                    <th scope="col" className="px-6 py-2.5 text-left font-semibold">{t.thHash}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">

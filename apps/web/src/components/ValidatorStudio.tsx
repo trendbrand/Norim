@@ -463,12 +463,12 @@ export function ValidatorStudio() {
                   <table className="min-w-full divide-y divide-slate-200 text-sm">
                     <thead className="bg-slate-50 text-[11px] uppercase tracking-wider text-slate-500">
                       <tr>
-                        <th className="px-4 py-2.5 text-left font-semibold">#</th>
-                        <th className="px-4 py-2.5 text-left font-semibold">Line Description</th>
-                        <th className="px-4 py-2.5 text-right font-semibold">Quantity</th>
-                        <th className="px-4 py-2.5 text-right font-semibold">Unit Price</th>
-                        <th className="px-4 py-2.5 text-right font-semibold">VAT</th>
-                        <th className="px-4 py-2.5 text-right font-semibold">Net Amount</th>
+                        <th scope="col" className="px-4 py-2.5 text-left font-semibold">#</th>
+                        <th scope="col" className="px-4 py-2.5 text-left font-semibold">Line Description</th>
+                        <th scope="col" className="px-4 py-2.5 text-right font-semibold">Quantity</th>
+                        <th scope="col" className="px-4 py-2.5 text-right font-semibold">Unit Price</th>
+                        <th scope="col" className="px-4 py-2.5 text-right font-semibold">VAT</th>
+                        <th scope="col" className="px-4 py-2.5 text-right font-semibold">Net Amount</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100 bg-white">

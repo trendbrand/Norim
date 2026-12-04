@@ -90,9 +90,9 @@ export default function PrivacyPage() {
               <table className="min-w-full divide-y divide-slate-200 text-xs">
                 <thead className="bg-slate-50 uppercase text-slate-500">
                   <tr>
-                    <th className="px-4 py-2.5 text-left font-semibold">Processing Activity</th>
-                    <th className="px-4 py-2.5 text-left font-semibold">Legal Basis (GDPR)</th>
-                    <th className="px-4 py-2.5 text-left font-semibold">Retention Period</th>
+                    <th scope="col" className="px-4 py-2.5 text-left font-semibold">Processing Activity</th>
+                    <th scope="col" className="px-4 py-2.5 text-left font-semibold">Legal Basis (GDPR)</th>
+                    <th scope="col" className="px-4 py-2.5 text-left font-semibold">Retention Period</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -127,9 +127,9 @@ export default function PrivacyPage() {
               <table className="min-w-full divide-y divide-slate-200 text-xs">
                 <thead className="bg-slate-50 uppercase text-slate-500">
                   <tr>
-                    <th className="px-4 py-2.5 text-left font-semibold">Sub-Processor</th>
-                    <th className="px-4 py-2.5 text-left font-semibold">Location</th>
-                    <th className="px-4 py-2.5 text-left font-semibold">Purpose &amp; Safeguard</th>
+                    <th scope="col" className="px-4 py-2.5 text-left font-semibold">Sub-Processor</th>
+                    <th scope="col" className="px-4 py-2.5 text-left font-semibold">Location</th>
+                    <th scope="col" className="px-4 py-2.5 text-left font-semibold">Purpose &amp; Safeguard</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">

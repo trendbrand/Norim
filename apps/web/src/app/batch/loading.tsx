@@ -1,0 +1,13 @@
+import { SkeletonCard } from "@/components/ui";
+
+export default function BatchLoading() {
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <div className="skeleton-shimmer h-8 w-48 rounded-md" />
+        <div className="skeleton-shimmer h-10 w-36 rounded-xl" />
+      </div>
+      <SkeletonCard lines={5} />
+    </div>
+  );
+}

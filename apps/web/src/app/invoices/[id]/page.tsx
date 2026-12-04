@@ -611,11 +611,11 @@ export default function InvoiceDetailPage() {
               <table className="min-w-full divide-y divide-slate-200 text-xs">
                 <thead className="bg-slate-50 text-[11px] uppercase text-slate-500">
                   <tr>
-                    <th className="px-4 py-2.5 text-left font-semibold">{t.thItem}</th>
-                    <th className="px-4 py-2.5 text-right font-semibold">{t.thQty}</th>
-                    <th className="px-4 py-2.5 text-right font-semibold">{t.thUnitPrice}</th>
-                    <th className="px-4 py-2.5 text-right font-semibold">{t.thVat}</th>
-                    <th className="px-4 py-2.5 text-right font-semibold">{t.thNetTotal}</th>
+                    <th scope="col" className="px-4 py-2.5 text-left font-semibold">{t.thItem}</th>
+                    <th scope="col" className="px-4 py-2.5 text-right font-semibold">{t.thQty}</th>
+                    <th scope="col" className="px-4 py-2.5 text-right font-semibold">{t.thUnitPrice}</th>
+                    <th scope="col" className="px-4 py-2.5 text-right font-semibold">{t.thVat}</th>
+                    <th scope="col" className="px-4 py-2.5 text-right font-semibold">{t.thNetTotal}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">

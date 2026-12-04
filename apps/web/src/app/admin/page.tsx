@@ -514,11 +514,11 @@ function DashboardSection({ data, system, onNavigate }: { data: AdminOverview; s
             <table className="min-w-full text-xs">
               <thead>
                 <tr className="border-b border-slate-100 text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                  <th className="pb-2 pr-4 text-left">Time</th>
-                  <th className="pb-2 pr-4 text-left">Provider</th>
-                  <th className="pb-2 pr-4 text-left">Event</th>
-                  <th className="pb-2 pr-4 text-left">Status</th>
-                  <th className="pb-2 text-left">Summary</th>
+                  <th scope="col" className="pb-2 pr-4 text-left">Time</th>
+                  <th scope="col" className="pb-2 pr-4 text-left">Provider</th>
+                  <th scope="col" className="pb-2 pr-4 text-left">Event</th>
+                  <th scope="col" className="pb-2 pr-4 text-left">Status</th>
+                  <th scope="col" className="pb-2 text-left">Summary</th>
                 </tr>
               </thead>
               <tbody>
@@ -769,26 +769,26 @@ function TenantSection({ data, toast: showToast, setError, reload }: {
           <table className="min-w-full divide-y divide-slate-200 text-xs">
             <thead className="bg-slate-50 text-[10px] font-bold uppercase tracking-wider text-slate-500">
               <tr>
-                <th className="px-5 py-3 text-left">
+                <th scope="col" className="px-5 py-3 text-left">
                   Organization <SortButton active={sortKey === "name"} dir={sortDir} onClick={() => toggleSort("name")} />
                 </th>
-                <th className="px-5 py-3 text-left">
+                <th scope="col" className="px-5 py-3 text-left">
                   Owner <SortButton active={sortKey === "ownerEmail"} dir={sortDir} onClick={() => toggleSort("ownerEmail")} />
                 </th>
-                <th className="px-5 py-3 text-left">
+                <th scope="col" className="px-5 py-3 text-left">
                   Plan <SortButton active={sortKey === "planTier"} dir={sortDir} onClick={() => toggleSort("planTier")} />
                 </th>
-                <th className="px-5 py-3 text-left">
+                <th scope="col" className="px-5 py-3 text-left">
                   Status <SortButton active={sortKey === "orgStatus"} dir={sortDir} onClick={() => toggleSort("orgStatus")} />
                 </th>
-                <th className="px-5 py-3 text-left">
+                <th scope="col" className="px-5 py-3 text-left">
                   Docs <SortButton active={sortKey === "invoiceCount"} dir={sortDir} onClick={() => toggleSort("invoiceCount")} />
                 </th>
-                <th className="px-5 py-3 text-left">GoBD</th>
-                <th className="px-5 py-3 text-left">
+                <th scope="col" className="px-5 py-3 text-left">GoBD</th>
+                <th scope="col" className="px-5 py-3 text-left">
                   Created <SortButton active={sortKey === "createdAt"} dir={sortDir} onClick={() => toggleSort("createdAt")} />
                 </th>
-                <th className="px-5 py-3 text-right">Controls</th>
+                <th scope="col" className="px-5 py-3 text-right">Controls</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -1173,12 +1173,12 @@ function GatewaySection({ data }: { data: AdminOverview }) {
         <table className="min-w-full divide-y divide-slate-200 text-xs">
           <thead className="bg-slate-50 text-[10px] font-bold uppercase tracking-wider text-slate-500">
             <tr>
-              <th className="px-5 py-3 text-left">Time</th>
-              <th className="px-5 py-3 text-left">Org</th>
-              <th className="px-5 py-3 text-left">Provider</th>
-              <th className="px-5 py-3 text-left">Event</th>
-              <th className="px-5 py-3 text-left">HTTP</th>
-              <th className="px-5 py-3 text-left">Summary</th>
+              <th scope="col" className="px-5 py-3 text-left">Time</th>
+              <th scope="col" className="px-5 py-3 text-left">Org</th>
+              <th scope="col" className="px-5 py-3 text-left">Provider</th>
+              <th scope="col" className="px-5 py-3 text-left">Event</th>
+              <th scope="col" className="px-5 py-3 text-left">HTTP</th>
+              <th scope="col" className="px-5 py-3 text-left">Summary</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
@@ -1244,11 +1244,11 @@ function AuditSection({ data }: { data: AdminOverview }) {
         <table className="min-w-full divide-y divide-slate-200 text-xs">
           <thead className="bg-slate-50 text-[10px] font-bold uppercase tracking-wider text-slate-500">
             <tr>
-              <th className="px-5 py-3 text-left">Time</th>
-              <th className="px-5 py-3 text-left">Staff Actor</th>
-              <th className="px-5 py-3 text-left">Action</th>
-              <th className="px-5 py-3 text-left">Target Org</th>
-              <th className="px-5 py-3 text-left">Reason</th>
+              <th scope="col" className="px-5 py-3 text-left">Time</th>
+              <th scope="col" className="px-5 py-3 text-left">Staff Actor</th>
+              <th scope="col" className="px-5 py-3 text-left">Action</th>
+              <th scope="col" className="px-5 py-3 text-left">Target Org</th>
+              <th scope="col" className="px-5 py-3 text-left">Reason</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
