@@ -179,11 +179,11 @@ export default function IncomingInboxPage() {
             <table className="min-w-full divide-y divide-slate-200 text-xs">
               <thead className="bg-slate-50 uppercase text-slate-500">
                 <tr>
-                  <th className="px-5 py-3 text-left font-semibold">{t.thInvoicePo}</th>
-                  <th className="px-5 py-3 text-left font-semibold">{t.thSupplier}</th>
-                  <th className="px-5 py-3 text-left font-semibold">{t.thCompliance}</th>
-                  <th className="px-5 py-3 text-right font-semibold">{t.thGross}</th>
-                  <th className="px-5 py-3 text-right font-semibold">{t.thActions}</th>
+                  <th scope="col" className="px-5 py-3 text-left font-semibold">{t.thInvoicePo}</th>
+                  <th scope="col" className="px-5 py-3 text-left font-semibold">{t.thSupplier}</th>
+                  <th scope="col" className="px-5 py-3 text-left font-semibold">{t.thCompliance}</th>
+                  <th scope="col" className="px-5 py-3 text-right font-semibold">{t.thGross}</th>
+                  <th scope="col" className="px-5 py-3 text-right font-semibold">{t.thActions}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -329,10 +329,10 @@ export default function IncomingInboxPage() {
               <table className="min-w-full divide-y divide-slate-200 text-xs">
                 <thead className="bg-slate-50 text-[11px] uppercase text-slate-500">
                   <tr>
-                    <th className="px-3 py-2 text-left">{t.thLineItem}</th>
-                    <th className="px-3 py-2 text-right">{t.thQty}</th>
-                    <th className="px-3 py-2 text-right">{t.thUnitPrice}</th>
-                    <th className="px-3 py-2 text-right">{t.thVat}</th>
+                    <th scope="col" className="px-3 py-2 text-left">{t.thLineItem}</th>
+                    <th scope="col" className="px-3 py-2 text-right">{t.thQty}</th>
+                    <th scope="col" className="px-3 py-2 text-right">{t.thUnitPrice}</th>
+                    <th scope="col" className="px-3 py-2 text-right">{t.thVat}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">

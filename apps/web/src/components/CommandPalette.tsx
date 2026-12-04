@@ -69,21 +69,22 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
     hits.invoices.length + hits.incoming.length + hits.customers.length + hits.products.length > 0;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center bg-slate-900/50 px-4 pt-20 backdrop-blur-sm" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-start justify-center bg-slate-900/50 px-4 pt-20 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label="Command palette" onClick={onClose}>
       <div
         className="w-full max-w-xl overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center gap-3 border-b border-slate-200 px-4 py-3">
-          <Search className="h-4 w-4 text-slate-400" />
+        <div className="flex items-center gap-3 border-b border-slate-200 px-4 py-3" role="search">
+          <Search className="h-4 w-4 text-slate-400" aria-hidden="true" />
           <input
             autoFocus
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder="Search invoice #, customer, VAT ID, supplier, or command…"
+            aria-label="Search invoices, customers, or commands"
             className="flex-1 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none"
           />
-          <button type="button" onClick={onClose} className="rounded-lg p-1 text-slate-400 hover:bg-slate-100">
+          <button type="button" onClick={onClose} aria-label="Close search" className="rounded-lg p-1 text-slate-400 hover:bg-slate-100">
             <X className="h-4 w-4" />
           </button>
         </div>

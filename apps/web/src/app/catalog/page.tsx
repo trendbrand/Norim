@@ -205,11 +205,11 @@ export default function CatalogPage() {
             <table className="min-w-full divide-y divide-slate-200 text-xs">
               <thead className="bg-slate-50 uppercase text-slate-500">
                 <tr>
-                  <th className="px-6 py-3 text-left font-semibold">{t.thSkuItem}</th>
-                  <th className="px-6 py-3 text-left font-semibold">{t.thUnit}</th>
-                  <th className="px-6 py-3 text-right font-semibold">{t.thNetPrice}</th>
-                  <th className="px-6 py-3 text-right font-semibold">{t.thVat}</th>
-                  <th className="px-6 py-3 text-right font-semibold">{t.thActions}</th>
+                  <th scope="col" className="px-6 py-3 text-left font-semibold">{t.thSkuItem}</th>
+                  <th scope="col" className="px-6 py-3 text-left font-semibold">{t.thUnit}</th>
+                  <th scope="col" className="px-6 py-3 text-right font-semibold">{t.thNetPrice}</th>
+                  <th scope="col" className="px-6 py-3 text-right font-semibold">{t.thVat}</th>
+                  <th scope="col" className="px-6 py-3 text-right font-semibold">{t.thActions}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">

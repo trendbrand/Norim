@@ -107,13 +107,13 @@ export default function InvoicesPage() {
             <table className="min-w-full divide-y divide-slate-200 text-sm">
               <thead className="bg-slate-50 text-[11px] uppercase tracking-wide text-slate-500">
                 <tr>
-                  <th className="px-6 py-3 text-left font-semibold">{t.thNumber}</th>
-                  <th className="px-6 py-3 text-left font-semibold">{t.thCustomer}</th>
-                  <th className="px-6 py-3 text-left font-semibold">{t.thFormat}</th>
-                  <th className="px-6 py-3 text-left font-semibold">{t.thSource}</th>
-                  <th className="px-6 py-3 text-right font-semibold">{t.thAmount}</th>
-                  <th className="px-6 py-3 text-left font-semibold">{t.thStatus}</th>
-                  <th className="px-6 py-3 text-right font-semibold">{t.thFiles}</th>
+                  <th scope="col" className="px-6 py-3 text-left font-semibold">{t.thNumber}</th>
+                  <th scope="col" className="px-6 py-3 text-left font-semibold">{t.thCustomer}</th>
+                  <th scope="col" className="px-6 py-3 text-left font-semibold">{t.thFormat}</th>
+                  <th scope="col" className="px-6 py-3 text-left font-semibold">{t.thSource}</th>
+                  <th scope="col" className="px-6 py-3 text-right font-semibold">{t.thAmount}</th>
+                  <th scope="col" className="px-6 py-3 text-left font-semibold">{t.thStatus}</th>
+                  <th scope="col" className="px-6 py-3 text-right font-semibold">{t.thFiles}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">

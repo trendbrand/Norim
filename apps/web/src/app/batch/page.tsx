@@ -205,12 +205,12 @@ export default function BatchConverterPage() {
             <table className="min-w-full divide-y divide-slate-200 text-xs">
               <thead className="bg-slate-50 uppercase text-slate-500">
                 <tr>
-                  <th className="px-4 py-3 text-left font-semibold">{t.thRow}</th>
-                  <th className="px-4 py-3 text-left font-semibold">{t.thInvoice}</th>
-                  <th className="px-4 py-3 text-left font-semibold">{t.thBuyer}</th>
-                  <th className="px-4 py-3 text-left font-semibold">{t.thProfile}</th>
-                  <th className="px-4 py-3 text-right font-semibold">{t.thGross}</th>
-                  <th className="px-4 py-3 text-left font-semibold">{t.thStatus}</th>
+                  <th scope="col" className="px-4 py-3 text-left font-semibold">{t.thRow}</th>
+                  <th scope="col" className="px-4 py-3 text-left font-semibold">{t.thInvoice}</th>
+                  <th scope="col" className="px-4 py-3 text-left font-semibold">{t.thBuyer}</th>
+                  <th scope="col" className="px-4 py-3 text-left font-semibold">{t.thProfile}</th>
+                  <th scope="col" className="px-4 py-3 text-right font-semibold">{t.thGross}</th>
+                  <th scope="col" className="px-4 py-3 text-left font-semibold">{t.thStatus}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">

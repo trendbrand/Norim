@@ -47,11 +47,11 @@ export default function CountriesPage() {
             <table className="min-w-full divide-y divide-slate-200 text-xs">
               <thead className="bg-navy-900 text-white uppercase">
                 <tr>
-                  <th className="px-5 py-3.5 text-left font-bold">Country</th>
-                  <th className="px-5 py-3.5 text-left font-bold">Status</th>
-                  <th className="px-5 py-3.5 text-left font-bold">Formats / Network</th>
-                  <th className="px-5 py-3.5 text-left font-bold">Mandate Timeline</th>
-                  <th className="px-5 py-3.5 text-right font-bold">Guide</th>
+                  <th scope="col" className="px-5 py-3.5 text-left font-bold">Country</th>
+                  <th scope="col" className="px-5 py-3.5 text-left font-bold">Status</th>
+                  <th scope="col" className="px-5 py-3.5 text-left font-bold">Formats / Network</th>
+                  <th scope="col" className="px-5 py-3.5 text-left font-bold">Mandate Timeline</th>
+                  <th scope="col" className="px-5 py-3.5 text-right font-bold">Guide</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">

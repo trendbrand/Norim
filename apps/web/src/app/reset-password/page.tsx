@@ -77,6 +77,7 @@ function ResetInner() {
                 type="password"
                 required
                 minLength={8}
+                autoComplete="new-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 className={inputCls}
@@ -88,6 +89,7 @@ function ResetInner() {
                 type="password"
                 required
                 minLength={8}
+                autoComplete="new-password"
                 value={confirm}
                 onChange={(e) => setConfirm(e.target.value)}
                 className={inputCls}

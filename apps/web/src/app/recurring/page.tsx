@@ -216,11 +216,11 @@ export default function RecurringInvoicesPage() {
             <table className="min-w-full divide-y divide-slate-200 text-xs">
               <thead className="bg-slate-50 uppercase text-slate-500">
                 <tr>
-                  <th className="px-5 py-3 text-left font-semibold">{t.thSchedule}</th>
-                  <th className="px-5 py-3 text-left font-semibold">{t.thCadence}</th>
-                  <th className="px-5 py-3 text-right font-semibold">{t.thAmount}</th>
-                  <th className="px-5 py-3 text-left font-semibold">{t.thStatus}</th>
-                  <th className="px-5 py-3 text-right font-semibold">{t.thActions}</th>
+                  <th scope="col" className="px-5 py-3 text-left font-semibold">{t.thSchedule}</th>
+                  <th scope="col" className="px-5 py-3 text-left font-semibold">{t.thCadence}</th>
+                  <th scope="col" className="px-5 py-3 text-right font-semibold">{t.thAmount}</th>
+                  <th scope="col" className="px-5 py-3 text-left font-semibold">{t.thStatus}</th>
+                  <th scope="col" className="px-5 py-3 text-right font-semibold">{t.thActions}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">

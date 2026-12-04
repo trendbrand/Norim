@@ -289,10 +289,10 @@ export default function CustomersPage() {
             <table className="min-w-full divide-y divide-slate-200 text-sm">
               <thead className="bg-slate-50 text-[11px] uppercase tracking-wide text-slate-500">
                 <tr>
-                  <th className="px-6 py-3 text-left font-semibold">{t.thCompany}</th>
-                  <th className="px-6 py-3 text-left font-semibold">{t.thVat}</th>
-                  <th className="px-6 py-3 text-left font-semibold">{t.thRouting}</th>
-                  <th className="px-6 py-3 text-right font-semibold">{t.thActions}</th>
+                  <th scope="col" className="px-6 py-3 text-left font-semibold">{t.thCompany}</th>
+                  <th scope="col" className="px-6 py-3 text-left font-semibold">{t.thVat}</th>
+                  <th scope="col" className="px-6 py-3 text-left font-semibold">{t.thRouting}</th>
+                  <th scope="col" className="px-6 py-3 text-right font-semibold">{t.thActions}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">

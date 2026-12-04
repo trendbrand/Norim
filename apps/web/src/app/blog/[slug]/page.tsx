@@ -66,7 +66,7 @@ export default async function BlogPostPage({ params }: Props) {
 
       <section className="border-b border-slate-200 bg-navy-900 text-white py-12 sm:py-16">
         <div className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
-          <nav className="mb-6 text-xs text-navy-300">
+          <nav aria-label="Breadcrumb" className="mb-6 text-xs text-navy-300">
             <Link href="/" className="hover:text-white">Home</Link>
             <span className="mx-1.5">/</span>
             <Link href="/blog" className="hover:text-white">Blog</Link>

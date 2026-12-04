@@ -359,7 +359,7 @@ function Sidebar({ section, setSection, collapsed, setCollapsed, inquiryCount }:
       </div>
 
       {/* Nav */}
-      <nav className="flex-1 overflow-y-auto px-2 py-4">
+      <nav aria-label="Admin navigation" className="flex-1 overflow-y-auto px-2 py-4">
         <div className="space-y-1">
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon;

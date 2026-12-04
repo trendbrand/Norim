@@ -133,10 +133,10 @@ export default function ReportsPage() {
             <table className="min-w-full divide-y divide-slate-200 text-xs">
               <thead className="bg-slate-50 uppercase text-slate-500">
                 <tr>
-                  <th className="px-6 py-3 text-left font-semibold">{t.thCategory}</th>
-                  <th className="px-6 py-3 text-right font-semibold">{t.thRate}</th>
-                  <th className="px-6 py-3 text-right font-semibold">{t.thNet}</th>
-                  <th className="px-6 py-3 text-right font-semibold">{t.thVat}</th>
+                  <th scope="col" className="px-6 py-3 text-left font-semibold">{t.thCategory}</th>
+                  <th scope="col" className="px-6 py-3 text-right font-semibold">{t.thRate}</th>
+                  <th scope="col" className="px-6 py-3 text-right font-semibold">{t.thNet}</th>
+                  <th scope="col" className="px-6 py-3 text-right font-semibold">{t.thVat}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">

@@ -146,6 +146,7 @@ function ContactFormInner() {
                     <input
                       required
                       minLength={2}
+                      autoComplete="name"
                       value={name}
                       onChange={(e) => setName(e.target.value)}
                       placeholder={t.phName}
@@ -157,6 +158,7 @@ function ContactFormInner() {
                     <input
                       type="email"
                       required
+                      autoComplete="email"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       placeholder={t.phEmail}
@@ -169,6 +171,7 @@ function ContactFormInner() {
                   <label className={labelCls}>
                     {t.labelCompany}
                     <input
+                      autoComplete="organization"
                       value={company}
                       onChange={(e) => setCompany(e.target.value)}
                       placeholder={t.phCompany}
@@ -178,6 +181,7 @@ function ContactFormInner() {
                   <label className={labelCls}>
                     {t.labelCountry}
                     <input
+                      autoComplete="country-name"
                       value={country}
                       onChange={(e) => setCountry(e.target.value)}
                       placeholder={t.phCountry}

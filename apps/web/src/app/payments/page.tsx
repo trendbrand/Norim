@@ -338,12 +338,12 @@ export default function PaymentsPage() {
             <table className="min-w-full divide-y divide-slate-200 text-xs">
               <thead className="bg-slate-50 uppercase text-slate-500">
                 <tr>
-                  <th className="px-5 py-3 text-left font-semibold">{t.thInvoice}</th>
-                  <th className="px-5 py-3 text-left font-semibold">{t.thCustomer}</th>
-                  <th className="px-5 py-3 text-right font-semibold">{t.thGross}</th>
-                  <th className="px-5 py-3 text-right font-semibold">{t.thPaid}</th>
-                  <th className="px-5 py-3 text-right font-semibold">{t.thBalance}</th>
-                  <th className="px-5 py-3 text-left font-semibold">{t.thPayState}</th>
+                  <th scope="col" className="px-5 py-3 text-left font-semibold">{t.thInvoice}</th>
+                  <th scope="col" className="px-5 py-3 text-left font-semibold">{t.thCustomer}</th>
+                  <th scope="col" className="px-5 py-3 text-right font-semibold">{t.thGross}</th>
+                  <th scope="col" className="px-5 py-3 text-right font-semibold">{t.thPaid}</th>
+                  <th scope="col" className="px-5 py-3 text-right font-semibold">{t.thBalance}</th>
+                  <th scope="col" className="px-5 py-3 text-left font-semibold">{t.thPayState}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">

@@ -256,11 +256,11 @@ export default function AccountantWorkspacePage() {
             <table className="min-w-full divide-y divide-slate-200 text-xs">
               <thead className="bg-slate-50 uppercase text-slate-500">
                 <tr>
-                  <th className="px-4 py-2.5 text-left font-semibold">{t.thAdvisor}</th>
-                  <th className="px-4 py-2.5 text-left font-semibold">{t.thScope}</th>
-                  <th className="px-4 py-2.5 text-left font-semibold">{t.thExpires}</th>
-                  <th className="px-4 py-2.5 text-left font-semibold">{t.thStatus}</th>
-                  <th className="px-4 py-2.5 text-right font-semibold">{t.thAction}</th>
+                  <th scope="col" className="px-4 py-2.5 text-left font-semibold">{t.thAdvisor}</th>
+                  <th scope="col" className="px-4 py-2.5 text-left font-semibold">{t.thScope}</th>
+                  <th scope="col" className="px-4 py-2.5 text-left font-semibold">{t.thExpires}</th>
+                  <th scope="col" className="px-4 py-2.5 text-left font-semibold">{t.thStatus}</th>
+                  <th scope="col" className="px-4 py-2.5 text-right font-semibold">{t.thAction}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">

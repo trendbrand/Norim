@@ -516,12 +516,12 @@ export default function DashboardPage() {
               <table className="min-w-full text-xs">
                 <thead className="border-b border-slate-100 bg-canvas text-[11px] font-bold uppercase text-slate-500">
                   <tr>
-                    <th className="px-6 py-3 text-left">{t.thInvoiceNo}</th>
-                    <th className="px-4 py-3 text-left">{t.thCustomer}</th>
-                    <th className="px-4 py-3 text-left">{t.thDate}</th>
-                    <th className="px-4 py-3 text-right">{t.thAmount}</th>
-                    <th className="px-4 py-3 text-right">{t.thStatus}</th>
-                    <th className="px-6 py-3 text-right">{t.thView}</th>
+                    <th scope="col" className="px-6 py-3 text-left">{t.thInvoiceNo}</th>
+                    <th scope="col" className="px-4 py-3 text-left">{t.thCustomer}</th>
+                    <th scope="col" className="px-4 py-3 text-left">{t.thDate}</th>
+                    <th scope="col" className="px-4 py-3 text-right">{t.thAmount}</th>
+                    <th scope="col" className="px-4 py-3 text-right">{t.thStatus}</th>
+                    <th scope="col" className="px-6 py-3 text-right">{t.thView}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
