@@ -839,6 +839,57 @@ function getDb(): DatabaseSync {
     );
     CREATE INDEX IF NOT EXISTS idx_support_grant_case ON support_grants(case_id);
     CREATE INDEX IF NOT EXISTS idx_support_grant_org ON support_grants(org_id, revoked_at);
+
+    CREATE TABLE IF NOT EXISTS incidents (
+      id TEXT PRIMARY KEY,
+      title TEXT NOT NULL,
+      severity TEXT NOT NULL DEFAULT 'SEV3',
+      status TEXT NOT NULL DEFAULT 'OPEN',
+      affected_routes TEXT NOT NULL DEFAULT '',
+      owner_email TEXT NOT NULL,
+      description TEXT NOT NULL DEFAULT '',
+      resolution TEXT NOT NULL DEFAULT '',
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL,
+      resolved_at TEXT
+    );
+    CREATE INDEX IF NOT EXISTS idx_incident_status ON incidents(status, created_at DESC);
+
+    CREATE TABLE IF NOT EXISTS feature_flags (
+      id TEXT PRIMARY KEY,
+      flag_key TEXT UNIQUE NOT NULL,
+      description TEXT NOT NULL DEFAULT '',
+      enabled INTEGER NOT NULL DEFAULT 0,
+      scope_type TEXT NOT NULL DEFAULT 'GLOBAL',
+      scope_value TEXT NOT NULL DEFAULT '',
+      rollout_percent INTEGER NOT NULL DEFAULT 0,
+      created_by TEXT NOT NULL,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_ff_key ON feature_flags(flag_key);
+
+    CREATE TABLE IF NOT EXISTS help_articles (
+      id TEXT PRIMARY KEY,
+      slug TEXT UNIQUE NOT NULL,
+      title_en TEXT NOT NULL,
+      title_de TEXT NOT NULL DEFAULT '',
+      title_fr TEXT NOT NULL DEFAULT '',
+      body_en TEXT NOT NULL,
+      body_de TEXT NOT NULL DEFAULT '',
+      body_fr TEXT NOT NULL DEFAULT '',
+      category TEXT NOT NULL DEFAULT 'general',
+      seo_title TEXT NOT NULL DEFAULT '',
+      seo_description TEXT NOT NULL DEFAULT '',
+      status TEXT NOT NULL DEFAULT 'DRAFT',
+      author_email TEXT NOT NULL,
+      reviewer_email TEXT NOT NULL DEFAULT '',
+      published_at TEXT,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_article_slug ON help_articles(slug);
+    CREATE INDEX IF NOT EXISTS idx_article_status ON help_articles(status);
   `);
 
   // Safe idempotent column migrations for existing SQLite databases
@@ -4880,4 +4931,254 @@ export function getPendingGrantsForOrg(orgId: string): SupportGrant[] {
     revokedAt: null,
     revokedBy: null,
   }));
+}
+
+// ============================================================================
+// Incidents (A11)
+// ============================================================================
+
+export interface Incident {
+  id: string;
+  title: string;
+  severity: "SEV1" | "SEV2" | "SEV3" | "SEV4";
+  status: "OPEN" | "INVESTIGATING" | "MITIGATED" | "RESOLVED" | "CLOSED";
+  affectedRoutes: string;
+  ownerEmail: string;
+  description: string;
+  resolution: string;
+  createdAt: string;
+  updatedAt: string;
+  resolvedAt: string | null;
+}
+
+export function createIncident(
+  title: string,
+  severity: Incident["severity"],
+  ownerEmail: string,
+  description: string,
+  affectedRoutes = ""
+): Incident {
+  const db = getDb();
+  const id = `inc_${crypto.randomUUID()}`;
+  const now = new Date().toISOString();
+  db.prepare(
+    `INSERT INTO incidents (id, title, severity, status, affected_routes, owner_email, description, created_at, updated_at)
+     VALUES (?, ?, ?, 'OPEN', ?, ?, ?, ?, ?)`
+  ).run(id, title, severity, affectedRoutes, ownerEmail, description, now, now);
+  recordPlatformAdminAudit(ownerEmail, "INCIDENT_OPENED", null, `${severity} incident: ${title}`);
+  return { id, title, severity, status: "OPEN", affectedRoutes, ownerEmail, description, resolution: "", createdAt: now, updatedAt: now, resolvedAt: null };
+}
+
+export function listIncidents(statusFilter?: string): Incident[] {
+  const db = getDb();
+  let sql = "SELECT * FROM incidents";
+  const params: string[] = [];
+  if (statusFilter) { sql += " WHERE status = ?"; params.push(statusFilter); }
+  sql += " ORDER BY created_at DESC LIMIT 200";
+  const rows = db.prepare(sql).all(...params) as Array<Record<string, unknown>>;
+  return rows.map((r) => ({
+    id: r.id as string,
+    title: r.title as string,
+    severity: r.severity as Incident["severity"],
+    status: r.status as Incident["status"],
+    affectedRoutes: r.affected_routes as string,
+    ownerEmail: r.owner_email as string,
+    description: r.description as string,
+    resolution: r.resolution as string,
+    createdAt: r.created_at as string,
+    updatedAt: r.updated_at as string,
+    resolvedAt: (r.resolved_at as string) || null,
+  }));
+}
+
+export function updateIncidentStatus(id: string, status: Incident["status"], actorEmail: string, resolution = ""): boolean {
+  const db = getDb();
+  const now = new Date().toISOString();
+  const resolvedAt = status === "RESOLVED" || status === "CLOSED" ? now : null;
+  const result = db.prepare(
+    `UPDATE incidents SET status = ?, resolution = CASE WHEN ? != '' THEN ? ELSE resolution END, updated_at = ?, resolved_at = COALESCE(?, resolved_at) WHERE id = ?`
+  ).run(status, resolution, resolution, now, resolvedAt, id);
+  if (result.changes > 0) recordPlatformAdminAudit(actorEmail, `INCIDENT_${status}`, null, `Incident ${id}`);
+  return result.changes > 0;
+}
+
+// ============================================================================
+// Feature Flags (A13)
+// ============================================================================
+
+export interface FeatureFlag {
+  id: string;
+  flagKey: string;
+  description: string;
+  enabled: boolean;
+  scopeType: "GLOBAL" | "TENANT" | "PLAN" | "COUNTRY";
+  scopeValue: string;
+  rolloutPercent: number;
+  createdBy: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export function listFeatureFlags(): FeatureFlag[] {
+  const db = getDb();
+  const rows = db.prepare("SELECT * FROM feature_flags ORDER BY flag_key").all() as Array<Record<string, unknown>>;
+  return rows.map((r) => ({
+    id: r.id as string,
+    flagKey: r.flag_key as string,
+    description: r.description as string,
+    enabled: Boolean(r.enabled),
+    scopeType: r.scope_type as FeatureFlag["scopeType"],
+    scopeValue: r.scope_value as string,
+    rolloutPercent: r.rollout_percent as number,
+    createdBy: r.created_by as string,
+    createdAt: r.created_at as string,
+    updatedAt: r.updated_at as string,
+  }));
+}
+
+export function createFeatureFlag(
+  flagKey: string,
+  description: string,
+  createdBy: string,
+  scopeType: FeatureFlag["scopeType"] = "GLOBAL",
+  scopeValue = ""
+): FeatureFlag {
+  const db = getDb();
+  const id = `ff_${crypto.randomUUID()}`;
+  const now = new Date().toISOString();
+  db.prepare(
+    `INSERT INTO feature_flags (id, flag_key, description, enabled, scope_type, scope_value, rollout_percent, created_by, created_at, updated_at)
+     VALUES (?, ?, ?, 0, ?, ?, 0, ?, ?, ?)`
+  ).run(id, flagKey, description, scopeType, scopeValue, createdBy, now, now);
+  recordPlatformAdminAudit(createdBy, "FEATURE_FLAG_CREATED", null, `Flag: ${flagKey}`);
+  return { id, flagKey, description, enabled: false, scopeType, scopeValue, rolloutPercent: 0, createdBy, createdAt: now, updatedAt: now };
+}
+
+export function toggleFeatureFlag(id: string, enabled: boolean, actorEmail: string): boolean {
+  const db = getDb();
+  const now = new Date().toISOString();
+  const result = db.prepare("UPDATE feature_flags SET enabled = ?, updated_at = ? WHERE id = ?").run(enabled ? 1 : 0, now, id);
+  if (result.changes > 0) {
+    const ff = db.prepare("SELECT flag_key FROM feature_flags WHERE id = ?").get(id) as { flag_key: string } | undefined;
+    recordPlatformAdminAudit(actorEmail, enabled ? "FEATURE_FLAG_ENABLED" : "FEATURE_FLAG_DISABLED", null, `Flag: ${ff?.flag_key || id}`);
+  }
+  return result.changes > 0;
+}
+
+export function updateFeatureFlagRollout(id: string, rolloutPercent: number, actorEmail: string): boolean {
+  const db = getDb();
+  const now = new Date().toISOString();
+  const result = db.prepare("UPDATE feature_flags SET rollout_percent = ?, updated_at = ? WHERE id = ?").run(rolloutPercent, now, id);
+  if (result.changes > 0) {
+    const ff = db.prepare("SELECT flag_key FROM feature_flags WHERE id = ?").get(id) as { flag_key: string } | undefined;
+    recordPlatformAdminAudit(actorEmail, "FEATURE_FLAG_ROLLOUT", null, `Flag: ${ff?.flag_key || id} → ${rolloutPercent}%`);
+  }
+  return result.changes > 0;
+}
+
+// ============================================================================
+// Help Articles / Content (A12)
+// ============================================================================
+
+export interface HelpArticle {
+  id: string;
+  slug: string;
+  titleEn: string;
+  titleDe: string;
+  titleFr: string;
+  bodyEn: string;
+  bodyDe: string;
+  bodyFr: string;
+  category: string;
+  seoTitle: string;
+  seoDescription: string;
+  status: "DRAFT" | "IN_REVIEW" | "PUBLISHED" | "ARCHIVED";
+  authorEmail: string;
+  reviewerEmail: string;
+  publishedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export function listHelpArticles(statusFilter?: string): HelpArticle[] {
+  const db = getDb();
+  let sql = "SELECT * FROM help_articles";
+  const params: string[] = [];
+  if (statusFilter) { sql += " WHERE status = ?"; params.push(statusFilter); }
+  sql += " ORDER BY updated_at DESC LIMIT 200";
+  const rows = db.prepare(sql).all(...params) as Array<Record<string, unknown>>;
+  return rows.map((r) => ({
+    id: r.id as string,
+    slug: r.slug as string,
+    titleEn: r.title_en as string,
+    titleDe: r.title_de as string,
+    titleFr: r.title_fr as string,
+    bodyEn: r.body_en as string,
+    bodyDe: r.body_de as string,
+    bodyFr: r.body_fr as string,
+    category: r.category as string,
+    seoTitle: r.seo_title as string,
+    seoDescription: r.seo_description as string,
+    status: r.status as HelpArticle["status"],
+    authorEmail: r.author_email as string,
+    reviewerEmail: r.reviewer_email as string,
+    publishedAt: (r.published_at as string) || null,
+    createdAt: r.created_at as string,
+    updatedAt: r.updated_at as string,
+  }));
+}
+
+export function createHelpArticle(
+  slug: string,
+  titleEn: string,
+  bodyEn: string,
+  authorEmail: string,
+  category = "general"
+): HelpArticle {
+  const db = getDb();
+  const id = `art_${crypto.randomUUID()}`;
+  const now = new Date().toISOString();
+  db.prepare(
+    `INSERT INTO help_articles (id, slug, title_en, body_en, category, author_email, status, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, 'DRAFT', ?, ?)`
+  ).run(id, slug, titleEn, bodyEn, category, authorEmail, now, now);
+  recordPlatformAdminAudit(authorEmail, "ARTICLE_CREATED", null, `Article: ${slug}`);
+  return { id, slug, titleEn, titleDe: "", titleFr: "", bodyEn, bodyDe: "", bodyFr: "", category, seoTitle: "", seoDescription: "", status: "DRAFT", authorEmail, reviewerEmail: "", publishedAt: null, createdAt: now, updatedAt: now };
+}
+
+export function updateHelpArticleStatus(id: string, status: HelpArticle["status"], actorEmail: string): boolean {
+  const db = getDb();
+  const now = new Date().toISOString();
+  const publishedAt = status === "PUBLISHED" ? now : null;
+  const result = db.prepare(
+    `UPDATE help_articles SET status = ?, reviewer_email = CASE WHEN ? IN ('IN_REVIEW','PUBLISHED') THEN ? ELSE reviewer_email END, published_at = COALESCE(?, published_at), updated_at = ? WHERE id = ?`
+  ).run(status, status, actorEmail, publishedAt, now, id);
+  if (result.changes > 0) {
+    const art = db.prepare("SELECT slug FROM help_articles WHERE id = ?").get(id) as { slug: string } | undefined;
+    recordPlatformAdminAudit(actorEmail, `ARTICLE_${status}`, null, `Article: ${art?.slug || id}`);
+  }
+  return result.changes > 0;
+}
+
+export function updateHelpArticle(
+  id: string,
+  fields: Partial<Pick<HelpArticle, "titleEn" | "titleDe" | "titleFr" | "bodyEn" | "bodyDe" | "bodyFr" | "category" | "seoTitle" | "seoDescription">>,
+  actorEmail: string
+): boolean {
+  const db = getDb();
+  const now = new Date().toISOString();
+  const sets: string[] = ["updated_at = ?"];
+  const params: (string | number)[] = [now];
+  const colMap: Record<string, string> = {
+    titleEn: "title_en", titleDe: "title_de", titleFr: "title_fr",
+    bodyEn: "body_en", bodyDe: "body_de", bodyFr: "body_fr",
+    category: "category", seoTitle: "seo_title", seoDescription: "seo_description",
+  };
+  for (const [k, v] of Object.entries(fields)) {
+    if (v !== undefined && colMap[k]) { sets.push(`${colMap[k]} = ?`); params.push(v); }
+  }
+  params.push(id);
+  const result = db.prepare(`UPDATE help_articles SET ${sets.join(", ")} WHERE id = ?`).run(...params);
+  if (result.changes > 0) recordPlatformAdminAudit(actorEmail, "ARTICLE_UPDATED", null, `Article ${id}`);
+  return result.changes > 0;
 }

@@ -21,6 +21,8 @@ import {
   ExternalLink,
   FileText,
   Filter,
+  FileEdit,
+  Flag,
   Globe2,
   Headphones,
   Hash,
@@ -165,7 +167,7 @@ interface SystemHealth {
   counts: { suspendedOrgs: number; trialingOrgs: number; pastDueOrgs: number; unverifiedUsers: number; twoFaUsers: number };
 }
 
-type Section = "dashboard" | "tenants" | "inquiries" | "support" | "rules" | "gateways" | "audit" | "system";
+type Section = "dashboard" | "tenants" | "inquiries" | "support" | "rules" | "gateways" | "audit" | "system" | "security" | "incidents" | "content" | "flags";
 
 type SortDir = "asc" | "desc";
 type OrgSortKey = "name" | "ownerEmail" | "planTier" | "invoiceCount" | "createdAt" | "orgStatus";
@@ -346,6 +348,10 @@ const NAV_ITEMS: { id: Section; label: string; icon: React.ElementType; badge?: 
   { id: "support", label: "Support Cases", icon: Headphones },
   { id: "rules", label: "Compliance Rules", icon: Globe2 },
   { id: "gateways", label: "Gateway Logs", icon: Webhook },
+  { id: "security", label: "Security & Privacy", icon: ShieldCheck },
+  { id: "incidents", label: "Incidents", icon: AlertTriangle },
+  { id: "flags", label: "Feature Flags", icon: Flag },
+  { id: "content", label: "Content & SEO", icon: FileEdit },
   { id: "audit", label: "Audit Trail", icon: Shield },
   { id: "system", label: "System & Config", icon: Server },
 ];
@@ -1753,6 +1759,639 @@ function SupportSection({ toast }: { toast: (m: string) => void }) {
 }
 
 // ---------------------------------------------------------------------------
+// Security & Privacy Section (A09–A10)
+// ---------------------------------------------------------------------------
+
+function SecuritySection({ data, toast }: { data: AdminOverview | null; toast: (m: string) => void }) {
+  const audit = data?.adminAudit ?? [];
+  const authEvents = audit.filter((e) => e.action.includes("AUTH") || e.action.includes("GRANT") || e.action.includes("REVOKE") || e.action.includes("SESSION"));
+  const supportGrants = audit.filter((e) => e.action.includes("SUPPORT_GRANT"));
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h2 className="text-lg font-extrabold text-navy-900">Security & Privacy</h2>
+        <p className="text-xs text-slate-500">Staff access reviews, session tracking, and privacy governance</p>
+      </div>
+
+      {/* Staff access summary */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <div className="rounded-xl border border-slate-200 bg-white p-4">
+          <p className="text-[10px] font-bold uppercase text-slate-500">Auth Events (Recent)</p>
+          <p className="mt-1 text-2xl font-black text-navy-900">{authEvents.length}</p>
+        </div>
+        <div className="rounded-xl border border-slate-200 bg-white p-4">
+          <p className="text-[10px] font-bold uppercase text-slate-500">Support Grant Activity</p>
+          <p className="mt-1 text-2xl font-black text-navy-900">{supportGrants.length}</p>
+        </div>
+        <div className="rounded-xl border border-slate-200 bg-white p-4">
+          <p className="text-[10px] font-bold uppercase text-slate-500">Total Staff Actions</p>
+          <p className="mt-1 text-2xl font-black text-navy-900">{audit.length}</p>
+        </div>
+      </div>
+
+      {/* Staff sign-ins and privileged actions */}
+      <div className="rounded-xl border border-slate-200 bg-white">
+        <div className="border-b border-slate-200 px-4 py-3">
+          <h3 className="text-sm font-bold text-navy-900">Staff Authentication & Access Log</h3>
+          <p className="text-[11px] text-slate-500">Recent sign-ins, session activity, and privilege escalations</p>
+        </div>
+        {authEvents.length === 0 ? (
+          <p className="p-4 text-xs text-slate-400">No authentication events recorded</p>
+        ) : (
+          <div className="max-h-80 overflow-y-auto">
+            <table className="min-w-full divide-y divide-slate-200 text-xs">
+              <thead className="bg-slate-50 uppercase text-slate-500">
+                <tr>
+                  <th scope="col" className="px-4 py-2 text-left font-semibold">Actor</th>
+                  <th scope="col" className="px-4 py-2 text-left font-semibold">Action</th>
+                  <th scope="col" className="px-4 py-2 text-left font-semibold">Target</th>
+                  <th scope="col" className="px-4 py-2 text-left font-semibold">Time</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {authEvents.map((e) => (
+                  <tr key={e.id}>
+                    <td className="px-4 py-2 font-semibold text-navy-900">{e.actorEmail}</td>
+                    <td className="px-4 py-2"><span className="rounded-full bg-sky-100 px-2 py-0.5 text-[10px] font-bold text-sky-800">{e.action}</span></td>
+                    <td className="px-4 py-2 text-slate-500">{e.targetOrgId ? e.targetOrgId.slice(0, 8) + "…" : "—"}</td>
+                    <td className="px-4 py-2 font-mono text-slate-500">{fmtDate(e.createdAt)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
+      {/* Privacy requests placeholder */}
+      <div className="rounded-xl border border-slate-200 bg-white">
+        <div className="border-b border-slate-200 px-4 py-3">
+          <h3 className="text-sm font-bold text-navy-900">Privacy & Data Governance</h3>
+          <p className="text-[11px] text-slate-500">Data subject requests, retention policies, and legal holds</p>
+        </div>
+        <div className="flex flex-col items-center gap-2 p-8 text-center">
+          <Shield className="h-8 w-8 text-slate-300" />
+          <p className="text-sm font-bold text-slate-700">Privacy request tracking</p>
+          <p className="text-xs text-slate-500">GDPR/DSGVO data subject requests, controller instructions, and erasure coordination will be managed here. No pending requests.</p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Incidents Section (A11)
+// ---------------------------------------------------------------------------
+
+interface IncidentRow {
+  id: string;
+  title: string;
+  severity: "SEV1" | "SEV2" | "SEV3" | "SEV4";
+  status: "OPEN" | "INVESTIGATING" | "MITIGATED" | "RESOLVED" | "CLOSED";
+  affectedRoutes: string;
+  ownerEmail: string;
+  description: string;
+  resolution: string;
+  createdAt: string;
+  updatedAt: string;
+  resolvedAt: string | null;
+}
+
+function IncidentSection({ toast }: { toast: (m: string) => void }) {
+  const [incidents, setIncidents] = useState<IncidentRow[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [creating, setCreating] = useState(false);
+  const [form, setForm] = useState({ title: "", severity: "SEV3" as IncidentRow["severity"], description: "", affectedRoutes: "" });
+  const [busy, setBusy] = useState(false);
+  const [statusFilter, setStatusFilter] = useState("");
+
+  useEffect(() => {
+    if (!creating) return;
+    const h = (e: KeyboardEvent) => { if (e.key === "Escape") setCreating(false); };
+    window.addEventListener("keydown", h);
+    return () => window.removeEventListener("keydown", h);
+  }, [creating]);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    try {
+      const r = await apiJson<{ incidents: IncidentRow[] }>(`/api/v1/admin/incidents${statusFilter ? `?status=${statusFilter}` : ""}`);
+      setIncidents(r.incidents);
+    } finally {
+      setLoading(false);
+    }
+  }, [statusFilter]);
+
+  useEffect(() => { void load(); }, [load]);
+
+  async function create(e: React.FormEvent) {
+    e.preventDefault();
+    if (!form.title) return;
+    setBusy(true);
+    try {
+      await apiJson("/api/v1/admin/incidents", {
+        method: "POST",
+        body: JSON.stringify({ action: "CREATE", ...form }),
+      });
+      toast("Incident created");
+      setCreating(false);
+      setForm({ title: "", severity: "SEV3", description: "", affectedRoutes: "" });
+      await load();
+    } catch (err) {
+      toast(err instanceof Error ? err.message : "Failed");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function updateStatus(id: string, status: string, resolution = "") {
+    setBusy(true);
+    try {
+      await apiJson("/api/v1/admin/incidents", {
+        method: "POST",
+        body: JSON.stringify({ action: "UPDATE_STATUS", id, status, resolution }),
+      });
+      toast(`Incident → ${status}`);
+      await load();
+    } catch (err) {
+      toast(err instanceof Error ? err.message : "Failed");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const sevColor: Record<string, string> = { SEV1: "bg-red-100 text-red-800", SEV2: "bg-orange-100 text-orange-800", SEV3: "bg-amber-100 text-amber-800", SEV4: "bg-slate-100 text-slate-700" };
+  const statColor: Record<string, string> = { OPEN: "bg-red-100 text-red-800", INVESTIGATING: "bg-amber-100 text-amber-800", MITIGATED: "bg-sky-100 text-sky-800", RESOLVED: "bg-emerald-100 text-emerald-800", CLOSED: "bg-slate-200 text-slate-500" };
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between">
+        <div>
+          <h2 className="text-lg font-extrabold text-navy-900">Incidents & Maintenance</h2>
+          <p className="text-xs text-slate-500">Track service incidents, assign owners, and document resolution</p>
+        </div>
+        <div className="flex items-center gap-2">
+          <select aria-label="Filter by status" className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
+            <option value="">All</option>
+            <option value="OPEN">Open</option>
+            <option value="INVESTIGATING">Investigating</option>
+            <option value="MITIGATED">Mitigated</option>
+            <option value="RESOLVED">Resolved</option>
+            <option value="CLOSED">Closed</option>
+          </select>
+          <button type="button" onClick={() => setCreating(true)} className="inline-flex items-center gap-1.5 rounded-xl bg-red-600 px-4 py-2 text-xs font-bold text-white hover:bg-red-700">
+            + Declare Incident
+          </button>
+        </div>
+      </div>
+
+      {loading ? (
+        <div className="flex items-center gap-2 py-12 text-sm text-slate-400"><Loader2 className="h-4 w-4 animate-spin" /> Loading…</div>
+      ) : incidents.length === 0 ? (
+        <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-8 text-center">
+          <CheckCircle2 className="mx-auto h-8 w-8 text-emerald-500" />
+          <p className="mt-2 text-sm font-bold text-emerald-800">All clear — no active incidents</p>
+        </div>
+      ) : (
+        <div className="space-y-3">
+          {incidents.map((inc) => (
+            <div key={inc.id} className="rounded-xl border border-slate-200 bg-white p-4">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                <div>
+                  <div className="flex items-center gap-2">
+                    <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${sevColor[inc.severity] || ""}`}>{inc.severity}</span>
+                    <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${statColor[inc.status] || ""}`}>{inc.status}</span>
+                    <h3 className="text-sm font-bold text-navy-900">{inc.title}</h3>
+                  </div>
+                  {inc.description && <p className="mt-1 text-xs text-slate-600">{inc.description}</p>}
+                  {inc.affectedRoutes && <p className="mt-0.5 text-[11px] text-slate-500">Affected: {inc.affectedRoutes}</p>}
+                  <p className="mt-1 text-[10px] text-slate-400">Owner: {inc.ownerEmail} · Created {fmtDate(inc.createdAt)}{inc.resolvedAt ? ` · Resolved ${fmtDate(inc.resolvedAt)}` : ""}</p>
+                  {inc.resolution && <p className="mt-1 rounded bg-emerald-50 px-2 py-1 text-[11px] text-emerald-800">Resolution: {inc.resolution}</p>}
+                </div>
+                {inc.status !== "CLOSED" && (
+                  <div className="flex flex-wrap gap-1.5">
+                    {inc.status === "OPEN" && <button type="button" disabled={busy} onClick={() => void updateStatus(inc.id, "INVESTIGATING")} className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-1 text-[11px] font-bold text-amber-800 hover:bg-amber-100 disabled:opacity-50">Investigate</button>}
+                    {(inc.status === "INVESTIGATING" || inc.status === "OPEN") && <button type="button" disabled={busy} onClick={() => void updateStatus(inc.id, "MITIGATED")} className="rounded-lg border border-sky-200 bg-sky-50 px-3 py-1 text-[11px] font-bold text-sky-800 hover:bg-sky-100 disabled:opacity-50">Mitigate</button>}
+                    {inc.status !== "RESOLVED" && <button type="button" disabled={busy} onClick={() => void updateStatus(inc.id, "RESOLVED", "Resolved by operator")} className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1 text-[11px] font-bold text-emerald-800 hover:bg-emerald-100 disabled:opacity-50">Resolve</button>}
+                    <button type="button" disabled={busy} onClick={() => void updateStatus(inc.id, "CLOSED")} className="rounded-lg border border-slate-200 px-3 py-1 text-[11px] font-bold text-slate-600 hover:bg-slate-50 disabled:opacity-50">Close</button>
+                  </div>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {creating && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label="Declare incident" onClick={() => setCreating(false)}>
+          <div className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-base font-extrabold text-navy-900">Declare Incident</h3>
+              <button type="button" onClick={() => setCreating(false)} className="rounded-lg p-1 text-slate-400 hover:bg-slate-100"><X className="h-4 w-4" /></button>
+            </div>
+            <form onSubmit={(e) => void create(e)} className="space-y-3">
+              <label className="block text-xs font-semibold text-slate-700">
+                Title
+                <input aria-label="Incident title" className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-xs focus:border-accent-500 focus:outline-none" value={form.title} onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))} required />
+              </label>
+              <label className="block text-xs font-semibold text-slate-700">
+                Severity
+                <select aria-label="Incident severity" className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-xs" value={form.severity} onChange={(e) => setForm((f) => ({ ...f, severity: e.target.value as IncidentRow["severity"] }))}>
+                  <option value="SEV1">SEV1 — Critical</option>
+                  <option value="SEV2">SEV2 — Major</option>
+                  <option value="SEV3">SEV3 — Minor</option>
+                  <option value="SEV4">SEV4 — Low</option>
+                </select>
+              </label>
+              <label className="block text-xs font-semibold text-slate-700">
+                Affected Routes
+                <input aria-label="Affected routes" className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-xs focus:border-accent-500 focus:outline-none" placeholder="e.g. Peppol DE, XRechnung" value={form.affectedRoutes} onChange={(e) => setForm((f) => ({ ...f, affectedRoutes: e.target.value }))} />
+              </label>
+              <label className="block text-xs font-semibold text-slate-700">
+                Description
+                <textarea aria-label="Incident description" className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-xs focus:border-accent-500 focus:outline-none" rows={3} value={form.description} onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))} />
+              </label>
+              <div className="flex justify-end gap-2 pt-2">
+                <button type="button" onClick={() => setCreating(false)} className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50">Cancel</button>
+                <button type="submit" disabled={busy} className="inline-flex items-center gap-1.5 rounded-xl bg-red-600 px-4 py-2 text-xs font-bold text-white hover:bg-red-700 disabled:opacity-50">
+                  {busy && <Loader2 className="h-3.5 w-3.5 animate-spin" />} Declare
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Feature Flags Section (A13)
+// ---------------------------------------------------------------------------
+
+interface FlagRow {
+  id: string;
+  flagKey: string;
+  description: string;
+  enabled: boolean;
+  scopeType: string;
+  scopeValue: string;
+  rolloutPercent: number;
+  createdBy: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+function FeatureFlagSection({ toast }: { toast: (m: string) => void }) {
+  const [flags, setFlags] = useState<FlagRow[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [creating, setCreating] = useState(false);
+  const [form, setForm] = useState({ flagKey: "", description: "", scopeType: "GLOBAL" as string, scopeValue: "" });
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (!creating) return;
+    const h = (e: KeyboardEvent) => { if (e.key === "Escape") setCreating(false); };
+    window.addEventListener("keydown", h);
+    return () => window.removeEventListener("keydown", h);
+  }, [creating]);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    try {
+      const r = await apiJson<{ flags: FlagRow[] }>("/api/v1/admin/feature-flags");
+      setFlags(r.flags);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => { void load(); }, [load]);
+
+  async function create(e: React.FormEvent) {
+    e.preventDefault();
+    if (!form.flagKey) return;
+    setBusy(true);
+    try {
+      await apiJson("/api/v1/admin/feature-flags", { method: "POST", body: JSON.stringify({ action: "CREATE", ...form }) });
+      toast("Flag created");
+      setCreating(false);
+      setForm({ flagKey: "", description: "", scopeType: "GLOBAL", scopeValue: "" });
+      await load();
+    } catch (err) {
+      toast(err instanceof Error ? err.message : "Failed");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function toggle(id: string, enabled: boolean) {
+    try {
+      await apiJson("/api/v1/admin/feature-flags", { method: "POST", body: JSON.stringify({ action: "TOGGLE", id, enabled }) });
+      await load();
+    } catch (err) {
+      toast(err instanceof Error ? err.message : "Failed");
+    }
+  }
+
+  async function setRollout(id: string, rolloutPercent: number) {
+    try {
+      await apiJson("/api/v1/admin/feature-flags", { method: "POST", body: JSON.stringify({ action: "SET_ROLLOUT", id, rolloutPercent }) });
+      await load();
+    } catch (err) {
+      toast(err instanceof Error ? err.message : "Failed");
+    }
+  }
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between">
+        <div>
+          <h2 className="text-lg font-extrabold text-navy-900">Feature Flags & Pilots</h2>
+          <p className="text-xs text-slate-500">Scope features by tenant, plan, or country with rollout controls</p>
+        </div>
+        <button type="button" onClick={() => setCreating(true)} className="inline-flex items-center gap-1.5 rounded-xl bg-accent-600 px-4 py-2 text-xs font-bold text-white hover:bg-accent-700">
+          + New Flag
+        </button>
+      </div>
+
+      {loading ? (
+        <div className="flex items-center gap-2 py-12 text-sm text-slate-400"><Loader2 className="h-4 w-4 animate-spin" /> Loading…</div>
+      ) : flags.length === 0 ? (
+        <div className="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-400">No feature flags configured</div>
+      ) : (
+        <div className="space-y-3">
+          {flags.map((f) => (
+            <div key={f.id} className="rounded-xl border border-slate-200 bg-white p-4">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                  <div className="flex items-center gap-2">
+                    <code className="rounded bg-slate-100 px-2 py-0.5 text-xs font-bold text-navy-900">{f.flagKey}</code>
+                    <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${f.enabled ? "bg-emerald-100 text-emerald-800" : "bg-slate-200 text-slate-500"}`}>
+                      {f.enabled ? "ON" : "OFF"}
+                    </span>
+                    <span className="rounded-full bg-sky-100 px-2 py-0.5 text-[10px] font-bold text-sky-800">{f.scopeType}{f.scopeValue ? `: ${f.scopeValue}` : ""}</span>
+                  </div>
+                  {f.description && <p className="mt-1 text-xs text-slate-600">{f.description}</p>}
+                  <p className="mt-0.5 text-[10px] text-slate-400">Rollout: {f.rolloutPercent}% · By {f.createdBy} · Updated {fmtDate(f.updatedAt)}</p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <input type="range" min={0} max={100} aria-label="Rollout percentage" className="h-1.5 w-24 cursor-pointer accent-accent-600" value={f.rolloutPercent} onChange={(e) => void setRollout(f.id, Number(e.target.value))} />
+                  <span className="w-8 text-right font-mono text-[11px] font-bold text-navy-900">{f.rolloutPercent}%</span>
+                  <button
+                    type="button"
+                    onClick={() => void toggle(f.id, !f.enabled)}
+                    className={`rounded-lg px-3 py-1.5 text-[11px] font-bold ${f.enabled ? "bg-red-50 text-red-700 hover:bg-red-100" : "bg-emerald-50 text-emerald-700 hover:bg-emerald-100"}`}
+                  >
+                    {f.enabled ? "Disable" : "Enable"}
+                  </button>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {creating && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label="Create feature flag" onClick={() => setCreating(false)}>
+          <div className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-base font-extrabold text-navy-900">New Feature Flag</h3>
+              <button type="button" onClick={() => setCreating(false)} className="rounded-lg p-1 text-slate-400 hover:bg-slate-100"><X className="h-4 w-4" /></button>
+            </div>
+            <form onSubmit={(e) => void create(e)} className="space-y-3">
+              <label className="block text-xs font-semibold text-slate-700">
+                Flag Key
+                <input aria-label="Flag key" className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 font-mono text-xs focus:border-accent-500 focus:outline-none" placeholder="e.g. peppol_de_v2" value={form.flagKey} onChange={(e) => setForm((f) => ({ ...f, flagKey: e.target.value }))} required />
+              </label>
+              <label className="block text-xs font-semibold text-slate-700">
+                Description
+                <input aria-label="Flag description" className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-xs focus:border-accent-500 focus:outline-none" value={form.description} onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))} />
+              </label>
+              <div className="grid grid-cols-2 gap-3">
+                <label className="block text-xs font-semibold text-slate-700">
+                  Scope Type
+                  <select aria-label="Scope type" className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-xs" value={form.scopeType} onChange={(e) => setForm((f) => ({ ...f, scopeType: e.target.value }))}>
+                    <option value="GLOBAL">Global</option>
+                    <option value="TENANT">Tenant</option>
+                    <option value="PLAN">Plan</option>
+                    <option value="COUNTRY">Country</option>
+                  </select>
+                </label>
+                <label className="block text-xs font-semibold text-slate-700">
+                  Scope Value
+                  <input aria-label="Scope value" className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-xs focus:border-accent-500 focus:outline-none" placeholder="e.g. org_123 or DE" value={form.scopeValue} onChange={(e) => setForm((f) => ({ ...f, scopeValue: e.target.value }))} />
+                </label>
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button type="button" onClick={() => setCreating(false)} className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50">Cancel</button>
+                <button type="submit" disabled={busy} className="inline-flex items-center gap-1.5 rounded-xl bg-accent-600 px-4 py-2 text-xs font-bold text-white hover:bg-accent-700 disabled:opacity-50">
+                  {busy && <Loader2 className="h-3.5 w-3.5 animate-spin" />} Create Flag
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Content & SEO Section (A12)
+// ---------------------------------------------------------------------------
+
+interface ArticleRow {
+  id: string;
+  slug: string;
+  titleEn: string;
+  titleDe: string;
+  titleFr: string;
+  bodyEn: string;
+  category: string;
+  seoTitle: string;
+  seoDescription: string;
+  status: "DRAFT" | "IN_REVIEW" | "PUBLISHED" | "ARCHIVED";
+  authorEmail: string;
+  reviewerEmail: string;
+  publishedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+function ContentSection({ toast }: { toast: (m: string) => void }) {
+  const [articles, setArticles] = useState<ArticleRow[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [creating, setCreating] = useState(false);
+  const [form, setForm] = useState({ slug: "", titleEn: "", bodyEn: "", category: "general" });
+  const [busy, setBusy] = useState(false);
+  const [statusFilter, setStatusFilter] = useState("");
+
+  useEffect(() => {
+    if (!creating) return;
+    const h = (e: KeyboardEvent) => { if (e.key === "Escape") setCreating(false); };
+    window.addEventListener("keydown", h);
+    return () => window.removeEventListener("keydown", h);
+  }, [creating]);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    try {
+      const r = await apiJson<{ articles: ArticleRow[] }>(`/api/v1/admin/content${statusFilter ? `?status=${statusFilter}` : ""}`);
+      setArticles(r.articles);
+    } finally {
+      setLoading(false);
+    }
+  }, [statusFilter]);
+
+  useEffect(() => { void load(); }, [load]);
+
+  async function create(e: React.FormEvent) {
+    e.preventDefault();
+    if (!form.slug || !form.titleEn || !form.bodyEn) return;
+    setBusy(true);
+    try {
+      await apiJson("/api/v1/admin/content", { method: "POST", body: JSON.stringify({ action: "CREATE", ...form }) });
+      toast("Article created");
+      setCreating(false);
+      setForm({ slug: "", titleEn: "", bodyEn: "", category: "general" });
+      await load();
+    } catch (err) {
+      toast(err instanceof Error ? err.message : "Failed");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function updateStatus(id: string, status: string) {
+    try {
+      await apiJson("/api/v1/admin/content", { method: "POST", body: JSON.stringify({ action: "UPDATE_STATUS", id, status }) });
+      toast(`Article → ${status}`);
+      await load();
+    } catch (err) {
+      toast(err instanceof Error ? err.message : "Failed");
+    }
+  }
+
+  const statusColor: Record<string, string> = {
+    DRAFT: "bg-slate-100 text-slate-700",
+    IN_REVIEW: "bg-amber-100 text-amber-800",
+    PUBLISHED: "bg-emerald-100 text-emerald-800",
+    ARCHIVED: "bg-slate-200 text-slate-500",
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between">
+        <div>
+          <h2 className="text-lg font-extrabold text-navy-900">Content & Localization</h2>
+          <p className="text-xs text-slate-500">Manage help pages, SEO metadata, and EN/DE/FR localization</p>
+        </div>
+        <div className="flex items-center gap-2">
+          <select aria-label="Filter by status" className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
+            <option value="">All</option>
+            <option value="DRAFT">Draft</option>
+            <option value="IN_REVIEW">In Review</option>
+            <option value="PUBLISHED">Published</option>
+            <option value="ARCHIVED">Archived</option>
+          </select>
+          <button type="button" onClick={() => setCreating(true)} className="inline-flex items-center gap-1.5 rounded-xl bg-accent-600 px-4 py-2 text-xs font-bold text-white hover:bg-accent-700">
+            + New Article
+          </button>
+        </div>
+      </div>
+
+      {loading ? (
+        <div className="flex items-center gap-2 py-12 text-sm text-slate-400"><Loader2 className="h-4 w-4 animate-spin" /> Loading…</div>
+      ) : articles.length === 0 ? (
+        <div className="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-400">No articles yet. Create your first help article.</div>
+      ) : (
+        <div className="overflow-x-auto rounded-xl border border-slate-200">
+          <table className="min-w-full divide-y divide-slate-200 text-xs">
+            <thead className="bg-slate-50 uppercase text-slate-500">
+              <tr>
+                <th scope="col" className="px-4 py-2.5 text-left font-semibold">Title</th>
+                <th scope="col" className="px-4 py-2.5 text-left font-semibold">Slug</th>
+                <th scope="col" className="px-4 py-2.5 text-left font-semibold">Category</th>
+                <th scope="col" className="px-4 py-2.5 text-left font-semibold">Status</th>
+                <th scope="col" className="px-4 py-2.5 text-left font-semibold">Locales</th>
+                <th scope="col" className="px-4 py-2.5 text-right font-semibold">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100 bg-white">
+              {articles.map((a) => (
+                <tr key={a.id} className="hover:bg-slate-50/60">
+                  <td className="px-4 py-3 font-semibold text-navy-900">{a.titleEn}</td>
+                  <td className="px-4 py-3 font-mono text-slate-500">{a.slug}</td>
+                  <td className="px-4 py-3 text-slate-600">{a.category}</td>
+                  <td className="px-4 py-3"><span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${statusColor[a.status] || ""}`}>{a.status}</span></td>
+                  <td className="px-4 py-3">
+                    <span className="text-[10px] font-bold text-emerald-700">EN</span>
+                    {a.titleDe && <span className="ml-1 text-[10px] font-bold text-sky-700">DE</span>}
+                    {a.titleFr && <span className="ml-1 text-[10px] font-bold text-violet-700">FR</span>}
+                  </td>
+                  <td className="px-4 py-3 text-right">
+                    <div className="flex justify-end gap-1.5">
+                      {a.status === "DRAFT" && <button type="button" onClick={() => void updateStatus(a.id, "IN_REVIEW")} className="text-[11px] font-bold text-amber-700 hover:underline">Submit for Review</button>}
+                      {a.status === "IN_REVIEW" && <button type="button" onClick={() => void updateStatus(a.id, "PUBLISHED")} className="text-[11px] font-bold text-emerald-700 hover:underline">Publish</button>}
+                      {a.status === "PUBLISHED" && <button type="button" onClick={() => void updateStatus(a.id, "ARCHIVED")} className="text-[11px] font-bold text-slate-500 hover:underline">Archive</button>}
+                      {a.status === "ARCHIVED" && <button type="button" onClick={() => void updateStatus(a.id, "DRAFT")} className="text-[11px] font-bold text-sky-700 hover:underline">Restore</button>}
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {creating && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label="Create article" onClick={() => setCreating(false)}>
+          <div className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-base font-extrabold text-navy-900">New Help Article</h3>
+              <button type="button" onClick={() => setCreating(false)} className="rounded-lg p-1 text-slate-400 hover:bg-slate-100"><X className="h-4 w-4" /></button>
+            </div>
+            <form onSubmit={(e) => void create(e)} className="space-y-3">
+              <label className="block text-xs font-semibold text-slate-700">
+                URL Slug
+                <input aria-label="URL slug" className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 font-mono text-xs focus:border-accent-500 focus:outline-none" placeholder="e.g. getting-started-facturx" value={form.slug} onChange={(e) => setForm((f) => ({ ...f, slug: e.target.value }))} required />
+              </label>
+              <label className="block text-xs font-semibold text-slate-700">
+                Title (English)
+                <input aria-label="Article title" className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-xs focus:border-accent-500 focus:outline-none" value={form.titleEn} onChange={(e) => setForm((f) => ({ ...f, titleEn: e.target.value }))} required />
+              </label>
+              <label className="block text-xs font-semibold text-slate-700">
+                Category
+                <select aria-label="Article category" className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-xs" value={form.category} onChange={(e) => setForm((f) => ({ ...f, category: e.target.value }))}>
+                  <option value="general">General</option>
+                  <option value="getting-started">Getting Started</option>
+                  <option value="compliance">Compliance</option>
+                  <option value="billing">Billing</option>
+                  <option value="integrations">Integrations</option>
+                  <option value="faq">FAQ</option>
+                </select>
+              </label>
+              <label className="block text-xs font-semibold text-slate-700">
+                Body (English)
+                <textarea aria-label="Article body" className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-xs focus:border-accent-500 focus:outline-none" rows={6} value={form.bodyEn} onChange={(e) => setForm((f) => ({ ...f, bodyEn: e.target.value }))} required />
+              </label>
+              <div className="flex justify-end gap-2 pt-2">
+                <button type="button" onClick={() => setCreating(false)} className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50">Cancel</button>
+                <button type="submit" disabled={busy} className="inline-flex items-center gap-1.5 rounded-xl bg-accent-600 px-4 py-2 text-xs font-bold text-white hover:bg-accent-700 disabled:opacity-50">
+                  {busy && <Loader2 className="h-3.5 w-3.5 animate-spin" />} Create Article
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
 // Main Admin Page
 // ---------------------------------------------------------------------------
 
@@ -1821,6 +2460,10 @@ export default function SuperAdminPage() {
     support: "Support Cases",
     rules: "13-Country Compliance Rules",
     gateways: "Gateway Telemetry",
+    security: "Security & Privacy",
+    incidents: "Incidents & Maintenance",
+    flags: "Feature Flags & Pilots",
+    content: "Content & Localization",
     audit: "Staff Audit Trail",
     system: "System & Configuration",
   };
@@ -1899,6 +2542,10 @@ export default function SuperAdminPage() {
           {section === "support" && <SupportSection toast={(m) => setToast(m)} />}
           {section === "rules" && <RulesSection />}
           {section === "gateways" && <GatewaySection data={data} />}
+          {section === "security" && <SecuritySection data={data} toast={(m) => setToast(m)} />}
+          {section === "incidents" && <IncidentSection toast={(m) => setToast(m)} />}
+          {section === "flags" && <FeatureFlagSection toast={(m) => setToast(m)} />}
+          {section === "content" && <ContentSection toast={(m) => setToast(m)} />}
           {section === "audit" && <AuditSection data={data} />}
           {section === "system" && <SystemSection system={system} loading={systemLoading} onRefresh={() => void loadSystem()} onTestEmail={() => void sendTestEmail()} emailTesting={emailTesting} />}
         </div>
