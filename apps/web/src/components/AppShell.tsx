@@ -192,19 +192,23 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     .slice(0, 2)
     .toUpperCase();
 
-  const navItemCls = (active: boolean) =>
-    `flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-[13px] font-semibold transition-all duration-150 ${
+  const navItemProps = (active: boolean) => ({
+    className: `flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-[13px] font-semibold transition-all duration-150 ${
       active
         ? "bg-accent-500 text-white shadow-sm"
         : "text-navy-100 hover:bg-navy-800 hover:text-white"
-    }`;
+    }`,
+    ...(active ? { "aria-current": "page" as const } : {}),
+  });
 
-  const subItemCls = (active: boolean) =>
-    `flex items-center gap-2.5 rounded-lg py-2 pl-10 pr-3 text-xs font-medium transition-colors ${
+  const subItemProps = (active: boolean) => ({
+    className: `flex items-center gap-2.5 rounded-lg py-2 pl-10 pr-3 text-xs font-medium transition-colors ${
       active
         ? "bg-navy-800 text-accent-400 font-bold"
         : "text-navy-200 hover:bg-navy-800/70 hover:text-white"
-    }`;
+    }`,
+    ...(active ? { "aria-current": "page" as const } : {}),
+  });
 
   const sidebar = (
     <div className="flex h-full flex-col bg-navy-900 text-white">
@@ -236,7 +240,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       {/* Primary Navigation */}
       <nav aria-label="Workspace navigation" className="flex-1 space-y-1 overflow-y-auto px-3.5 pb-3">
-        <Link href="/dashboard" className={navItemCls(pathname === "/dashboard")}>
+        <Link href="/dashboard" {...navItemProps(pathname === "/dashboard")}>
           <LayoutDashboard className="h-4 w-4 shrink-0" /> {t.navDashboard}
         </Link>
 
@@ -244,6 +248,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <div>
           <button
             type="button"
+            aria-expanded={invoicesExpanded}
             onClick={() => setInvoicesExpanded((v) => !v)}
             className="flex w-full items-center justify-between rounded-xl px-3.5 py-2.5 text-[13px] font-semibold text-navy-100 hover:bg-navy-800 hover:text-white"
           >
@@ -254,34 +259,34 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </button>
           {invoicesExpanded && (
             <div className="mt-0.5 space-y-0.5">
-              <Link href="/invoices" className={subItemCls(pathname === "/invoices")}>
+              <Link href="/invoices" {...subItemProps(pathname === "/invoices")}>
                 {t.navAllInvoices}
               </Link>
-              <Link href="/invoices/new" className={subItemCls(pathname === "/invoices/new")}>
+              <Link href="/invoices/new" {...subItemProps(pathname === "/invoices/new")}>
                 {t.navCreateInvoice}
               </Link>
-              <Link href="/recurring" className={subItemCls(pathname.startsWith("/recurring"))}>
+              <Link href="/recurring" {...subItemProps(pathname.startsWith("/recurring"))}>
                 <Repeat className="h-3.5 w-3.5" /> {t.navRecurring}
               </Link>
-              <Link href="/inbox" className={subItemCls(pathname.startsWith("/inbox"))}>
+              <Link href="/inbox" {...subItemProps(pathname.startsWith("/inbox"))}>
                 <Inbox className="h-3.5 w-3.5" /> {t.navInbox}
               </Link>
-              <Link href="/batch" className={subItemCls(pathname.startsWith("/batch"))}>
+              <Link href="/batch" {...subItemProps(pathname.startsWith("/batch"))}>
                 <UploadCloud className="h-3.5 w-3.5" /> {t.navBatch}
               </Link>
             </div>
           )}
         </div>
 
-        <Link href="/customers" className={navItemCls(pathname.startsWith("/customers"))}>
+        <Link href="/customers" {...navItemProps(pathname.startsWith("/customers"))}>
           <Users className="h-4 w-4 shrink-0" /> {t.navCustomers}
         </Link>
 
-        <Link href="/catalog" className={navItemCls(pathname.startsWith("/catalog"))}>
+        <Link href="/catalog" {...navItemProps(pathname.startsWith("/catalog"))}>
           <Package className="h-4 w-4 shrink-0" /> {t.navProducts}
         </Link>
 
-        <Link href="/payments" className={navItemCls(pathname.startsWith("/payments"))}>
+        <Link href="/payments" {...navItemProps(pathname.startsWith("/payments"))}>
           <CreditCard className="h-4 w-4 shrink-0" /> {t.navPayments}
         </Link>
 
@@ -289,6 +294,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <div>
           <button
             type="button"
+            aria-expanded={reportsExpanded}
             onClick={() => setReportsExpanded((v) => !v)}
             className="flex w-full items-center justify-between rounded-xl px-3.5 py-2.5 text-[13px] font-semibold text-navy-100 hover:bg-navy-800 hover:text-white"
           >
@@ -299,34 +305,34 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </button>
           {reportsExpanded && (
             <div className="mt-0.5 space-y-0.5">
-              <Link href="/reports" className={subItemCls(pathname.startsWith("/reports"))}>
+              <Link href="/reports" {...subItemProps(pathname.startsWith("/reports"))}>
                 {t.navAnalytics}
               </Link>
-              <Link href="/exports" className={subItemCls(pathname.startsWith("/exports"))}>
+              <Link href="/exports" {...subItemProps(pathname.startsWith("/exports"))}>
                 <FileArchive className="h-3.5 w-3.5" /> {t.navExports}
               </Link>
             </div>
           )}
         </div>
 
-        <Link href="/compliance" className={navItemCls(pathname.startsWith("/compliance"))}>
+        <Link href="/compliance" {...navItemProps(pathname.startsWith("/compliance"))}>
           <Globe2 className="h-4 w-4 shrink-0" /> {t.navCompliance}
         </Link>
 
-        <Link href="/automations" className={navItemCls(pathname.startsWith("/automations"))}>
+        <Link href="/automations" {...navItemProps(pathname.startsWith("/automations"))}>
           <Zap className="h-4 w-4 shrink-0" /> {t.navAutomations}
         </Link>
 
-        <Link href="/accountant" className={navItemCls(pathname.startsWith("/accountant"))}>
+        <Link href="/accountant" {...navItemProps(pathname.startsWith("/accountant"))}>
           <Briefcase className="h-4 w-4 shrink-0" /> {t.navAccountant}
         </Link>
 
-        <Link href="/settings" className={navItemCls(pathname.startsWith("/settings"))}>
+        <Link href="/settings" {...navItemProps(pathname.startsWith("/settings"))}>
           <Settings className="h-4 w-4 shrink-0" /> {t.navSettings}
         </Link>
 
         {session.isSuperAdmin && (
-          <Link href="/admin" className={navItemCls(pathname.startsWith("/admin"))}>
+          <Link href="/admin" {...navItemProps(pathname.startsWith("/admin"))}>
             <ShieldAlert className="h-4 w-4 shrink-0 text-amber-300" /> {t.navSuperAdmin}
           </Link>
         )}

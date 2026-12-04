@@ -65,6 +65,15 @@ export function Navbar() {
       .catch(() => setUser(null));
   }, [pathname]);
 
+  useEffect(() => {
+    if (!openMenu) return;
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpenMenu(null);
+    };
+    document.addEventListener("keydown", handleKey);
+    return () => document.removeEventListener("keydown", handleKey);
+  }, [openMenu]);
+
   async function handleLogout() {
     await fetch("/api/auth/logout", { method: "POST" });
     setUser(null);
@@ -101,6 +110,7 @@ export function Navbar() {
           >
             <button
               type="button"
+              aria-expanded={openMenu === "product"}
               onClick={() => setOpenMenu((m) => (m === "product" ? null : "product"))}
               className="inline-flex items-center gap-1 rounded-lg px-3 py-2 text-sm font-semibold text-navy-800 hover:bg-navy-50 hover:text-navy-900"
             >
@@ -132,6 +142,7 @@ export function Navbar() {
           >
             <button
               type="button"
+              aria-expanded={openMenu === "solutions"}
               onClick={() => setOpenMenu((m) => (m === "solutions" ? null : "solutions"))}
               className="inline-flex items-center gap-1 rounded-lg px-3 py-2 text-sm font-semibold text-navy-800 hover:bg-navy-50 hover:text-navy-900"
             >
@@ -163,6 +174,7 @@ export function Navbar() {
           >
             <button
               type="button"
+              aria-expanded={openMenu === "countries"}
               onClick={() => setOpenMenu((m) => (m === "countries" ? null : "countries"))}
               className="inline-flex items-center gap-1 rounded-lg px-3 py-2 text-sm font-semibold text-navy-800 hover:bg-navy-50 hover:text-navy-900"
             >
@@ -197,6 +209,7 @@ export function Navbar() {
               <Link
                 key={link.href}
                 href={link.href}
+                aria-current={active ? "page" : undefined}
                 className={`rounded-lg px-3 py-2 text-sm font-semibold transition-colors ${
                   active ? "bg-accent-50 text-accent-700" : "text-navy-800 hover:bg-navy-50 hover:text-navy-900"
                 }`}
@@ -272,6 +285,7 @@ export function Navbar() {
           <button
             type="button"
             aria-label="Toggle navigation menu"
+            aria-expanded={mobileOpen}
             onClick={() => setMobileOpen((v) => !v)}
             className="inline-flex items-center justify-center rounded-xl border border-slate-200 p-2 text-navy-900 hover:bg-navy-50 lg:hidden"
           >
