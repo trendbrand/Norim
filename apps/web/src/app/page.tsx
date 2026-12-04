@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import {
   ArrowRight,
   Briefcase,
@@ -20,12 +21,13 @@ import {
   Users,
   Webhook,
 } from "lucide-react";
-import { EU_COUNTRY_MODULES } from "@norminvoice/einvoice-core";
-import { ValidatorStudio } from "@/components/ValidatorStudio";
-import { PaddlePricingSection } from "@/components/PaddlePricingSection";
+import { EU_COUNTRY_MODULES } from "@norminvoice/einvoice-core/country-modules";
 import { COUNTRY_SLUG_MAP } from "@/lib/website-content";
 import { useLocale } from "@/components/LocaleProvider";
 import { HOME_STRINGS } from "@/lib/i18n";
+
+const ValidatorStudio = dynamic(() => import("@/components/ValidatorStudio").then((m) => m.ValidatorStudio), { ssr: false });
+const PaddlePricingSection = dynamic(() => import("@/components/PaddlePricingSection").then((m) => m.PaddlePricingSection), { ssr: false });
 
 const CODE_TO_SLUG = Object.fromEntries(
   Object.values(COUNTRY_SLUG_MAP).map((c) => [c.code, c.slug])

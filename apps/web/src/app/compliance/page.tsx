@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import { CheckCircle2, Globe2, Loader2, Network, Search, ShieldCheck } from "lucide-react";
-import { EU_COUNTRY_MODULES, resolveComplianceRoute, type CountryComplianceModule } from "@norminvoice/einvoice-core";
+import { EU_COUNTRY_MODULES, resolveComplianceRoute, type CountryComplianceModule } from "@norminvoice/einvoice-core/country-modules";
 import { Alert, Card, PageHeader, apiJson, btnPrimary, inputCls, labelCls } from "@/components/ui";
 import { useLocale } from "@/components/LocaleProvider";
 import { COMPLIANCE_STRINGS } from "@/lib/i18n";

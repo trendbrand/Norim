@@ -8,6 +8,14 @@
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
+    },
+    "./country-modules": {
+      "types": "./dist/country-modules.d.ts",
+      "import": "./dist/country-modules.js"
+    },
+    "./calculator": {
+      "types": "./dist/calculator.d.ts",
+      "import": "./dist/calculator.js"
     }
   },
   "scripts": {

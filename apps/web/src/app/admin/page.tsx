@@ -52,7 +52,7 @@ import {
   XCircle,
   Zap,
 } from "lucide-react";
-import { EU_COUNTRY_MODULES } from "@norminvoice/einvoice-core";
+import { EU_COUNTRY_MODULES } from "@norminvoice/einvoice-core/country-modules";
 import { apiJson, formatMoney } from "@/components/ui";
 
 // ---------------------------------------------------------------------------

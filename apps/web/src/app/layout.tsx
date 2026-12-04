@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import { Inter, JetBrains_Mono } from "next/font/google";
+import dynamic from "next/dynamic";
 import "./globals.css";
 import { LocaleProvider } from "@/components/LocaleProvider";
 import { SiteChrome } from "@/components/SiteChrome";
 import { PublicFooter } from "@/components/PublicFooter";
-import { CookieConsent } from "@/components/CookieConsent";
+
+const CookieConsent = dynamic(() => import("@/components/CookieConsent").then((m) => m.CookieConsent), { ssr: false });
 
 const inter = Inter({
   subsets: ["latin"],
