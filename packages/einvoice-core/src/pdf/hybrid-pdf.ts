@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import {
   AFRelationship,
   PDFArray,
@@ -8,14 +10,27 @@ import {
   PDFRawStream,
   PDFStream,
   PDFString,
-  StandardFonts,
   decodePDFRawStream,
   rgb,
 } from "pdf-lib";
+import fontkit from "@pdf-lib/fontkit";
 import { computeCanonicalTotals, formatDecimal2 } from "../calculator.js";
 import { SRGB_ICC_PROFILE_BASE64 } from "./srgb-icc.js";
 import { serializeToCiiXml } from "../serializers/cii.js";
 import { CanonicalInvoice } from "../types.js";
+
+const FONTS_DIR = resolve(process.cwd(), "packages/einvoice-core/fonts");
+let _fontRegularBytes: Uint8Array | null = null;
+let _fontBoldBytes: Uint8Array | null = null;
+
+function getFontBytes(weight: "regular" | "bold"): Uint8Array {
+  if (weight === "regular") {
+    if (!_fontRegularBytes) _fontRegularBytes = readFileSync(resolve(FONTS_DIR, "NotoSans-Regular.ttf"));
+    return _fontRegularBytes;
+  }
+  if (!_fontBoldBytes) _fontBoldBytes = readFileSync(resolve(FONTS_DIR, "NotoSans-Bold.ttf"));
+  return _fontBoldBytes;
+}
 
 const KNOWN_XML_FILENAMES = [
   "factur-x.xml",
@@ -37,7 +52,6 @@ function formatPdfMoney(amount: number, locale: "de" | "fr" | "en", currency: st
 }
 
 function sanitizeWinAnsi(input: string): string {
-  // pdf-lib StandardFonts (Helvetica) use WinAnsi encoding; replace unsupported chars cleanly
   return input
     .replace(/€|EUR/g, "EUR")
     .replace(/[–—]/g, "-")
@@ -224,8 +238,9 @@ export async function generateHybridEInvoicePdf(
   pdfDoc.setProducer("NormInvoice PDF/A-3b Pipeline");
 
   const page = pdfDoc.addPage([595.28, 841.89]); // A4 portrait
-  const fontRegular = await pdfDoc.embedFont(StandardFonts.Helvetica);
-  const fontBold = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
+  pdfDoc.registerFontkit(fontkit);
+  const fontRegular = await pdfDoc.embedFont(getFontBytes("regular"), { subset: true });
+  const fontBold = await pdfDoc.embedFont(getFontBytes("bold"), { subset: true });
 
   const slate900 = rgb(0.06, 0.09, 0.16);
   const slate600 = rgb(0.35, 0.4, 0.48);

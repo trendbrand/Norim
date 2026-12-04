@@ -4,6 +4,9 @@ const nextConfig: NextConfig = {
   output: process.env.NEXT_STANDALONE === "true" ? "standalone" : undefined,
   transpilePackages: ["@norminvoice/einvoice-core"],
   serverExternalPackages: ["node:sqlite"],
+  outputFileTracingIncludes: {
+    "/api/**": ["../../packages/einvoice-core/fonts/**"],
+  },
   poweredByHeader: false,
   async headers() {
     return [
