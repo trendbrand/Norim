@@ -8,6 +8,8 @@ export const metadata = {
   title: "E-Invoicing for Accountants & Tax Advisors | NormInvoice",
   description:
     "Streamline client document handoffs with consent-gated multi-client review, DATEV EXTF, French FEC exports, and verified GoBD audit chains.",
+
+  alternates: { canonical: "/solutions/accountants" },
 };
 
 const CARD_ICONS = [Users, FileArchive, ShieldCheck];

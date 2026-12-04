@@ -5,6 +5,8 @@ export const metadata = {
   title: "EN 16931, ZUGFeRD & XRechnung Error Code Wiki — NormInvoice",
   description:
     "Complete German, French & English troubleshooting guide for KoSIT, EN 16931, XRechnung 3.0.2 (BR-DE-*), mathematical (BR-CO-*), and PDF/A-3b validation errors.",
+
+  alternates: { canonical: "/errors" },
 };
 
 export default function ErrorsIndexPage() {

@@ -15,6 +15,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   return {
     title: `${info.name} E-Invoicing Workflows | NormInvoice`,
     description: info.summary,
+    alternates: { canonical: `/countries/${slug}` },
   };
 }
 

@@ -4,6 +4,8 @@ export const metadata = {
   title: "Privacy Policy / Datenschutzerklärung (GDPR / DSGVO & TDDDG) — NormInvoice",
   description:
     "Full EU GDPR (Art. 13/14 DSGVO) & German TDDDG § 25 Privacy Policy for NormInvoice: Zero-Retention Validator, 100% Germany Hosting (Hetzner), Self-Hosted Fonts, Sub-Processors & Data Subject Rights.",
+
+  alternates: { canonical: "/legal/privacy" },
 };
 
 export default function PrivacyPage() {

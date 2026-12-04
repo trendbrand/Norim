@@ -5,6 +5,8 @@ export const metadata = {
   title: "WooCommerce ZUGFeRD, Factur-X & XRechnung Plugin — NormInvoice",
   description:
     "Download the official NormInvoice WordPress/WooCommerce plugin to add EU VAT ID & Leitweg-ID checkout fields and generate compliant EN 16931 e-invoices automatically.",
+
+  alternates: { canonical: "/integrations/woocommerce" },
 };
 
 export default function WooCommerceIntegrationPage() {

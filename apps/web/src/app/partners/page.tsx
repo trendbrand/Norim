@@ -6,6 +6,8 @@ export const metadata = {
   title: "Partners & Developers | NormInvoice — Product of Trend&Brand",
   description:
     "Partner with NormInvoice on Peppol Access Point connectivity, national e-invoicing gateways, accounting firms, ERP integrations, and developer APIs.",
+
+  alternates: { canonical: "/partners" },
 };
 
 export default function PartnersPage() {

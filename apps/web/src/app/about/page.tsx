@@ -8,6 +8,8 @@ export const metadata = {
   title: "About NormInvoice | A Trend&Brand Product",
   description:
     "Learn about NormInvoice — subscription-based European e-invoicing and financial workflow software developed under the Trend&Brand business group.",
+
+  alternates: { canonical: "/about" },
 };
 
 export default async function AboutPage() {

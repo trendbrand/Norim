@@ -90,12 +90,6 @@ export const metadata: Metadata = {
   ],
   alternates: {
     canonical: "/",
-    languages: {
-      "en": appUrl,
-      "de": appUrl,
-      "fr": appUrl,
-      "x-default": appUrl,
-    },
   },
   openGraph: {
     type: "website",

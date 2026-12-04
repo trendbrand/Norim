@@ -8,6 +8,8 @@ export const metadata = {
   title: "EU Trust, Security & GDPR Compliance Center — NormInvoice",
   description:
     "Live security architecture, 100% Germany EU data sovereignty, GDPR Art. 28 DPA/AVV, GoBD BEG IV immutability, OWASP controls, and EN 16931 standards coverage.",
+
+  alternates: { canonical: "/trust" },
 };
 
 const CARD_ICONS = [Server, Lock, Database, FileCheck2];

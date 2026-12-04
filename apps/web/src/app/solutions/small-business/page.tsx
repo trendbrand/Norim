@@ -8,6 +8,8 @@ export const metadata = {
   title: "E-Invoicing for Small Businesses | NormInvoice",
   description:
     "Spend less time managing invoices. Create compliant EN 16931 invoices, track paid vs. overdue bills, and export ready-to-file records.",
+
+  alternates: { canonical: "/solutions/small-business" },
 };
 
 const CARD_ICONS = [FileText, Repeat, ShieldCheck];

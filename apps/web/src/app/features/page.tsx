@@ -22,6 +22,8 @@ export const metadata = {
   title: "E-Invoicing Features — Create & Validate XRechnung, ZUGFeRD & Factur-X | NormInvoice",
   description:
     "Explore NormInvoice's production capabilities: EN 16931 creation & validation, incoming supplier inbox, recurring billing, payments, GoBD audit logs, and accounting exports.",
+
+  alternates: { canonical: "/features" },
 };
 
 // Icon order matches FEATURES_STRINGS.modules order (translatable text lives in i18n).

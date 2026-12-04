@@ -8,6 +8,8 @@ export const metadata = {
   title: "Frequently Asked Questions (FAQ) | NormInvoice",
   description:
     "Clear answers about NormInvoice plans, 15-day free trials, European e-invoicing compliance boundaries, integrations, and privacy.",
+
+  alternates: { canonical: "/faq" },
 };
 
 export default async function FaqPage() {

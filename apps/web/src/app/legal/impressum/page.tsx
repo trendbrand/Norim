@@ -4,6 +4,8 @@ import { BRAND_CONTACT } from "@/lib/website-content";
 export const metadata = {
   title: "Impressum (§ 5 DDG) / Legal Notice — NormInvoice — Product of Trend&Brand",
   description: "Statutory German provider identification pursuant to § 5 DDG and § 18 Abs. 2 MStV for NormInvoice.",
+
+  alternates: { canonical: "/legal/impressum" },
 };
 
 export default function ImpressumPage() {

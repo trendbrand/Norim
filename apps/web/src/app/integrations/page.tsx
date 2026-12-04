@@ -8,6 +8,8 @@ export const metadata = {
   title: "Integrations | NormInvoice — Stripe, WooCommerce, DATEV, FEC & API",
   description:
     "Connect NormInvoice to Stripe, WooCommerce, DATEV EXTF, French FEC, REST APIs, and configured European e-invoicing exchange networks.",
+
+  alternates: { canonical: "/integrations" },
 };
 
 const ITEM_META = [

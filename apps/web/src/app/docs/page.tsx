@@ -5,6 +5,8 @@ export const metadata = {
   title: "Developer API & Integration Documentation — NormInvoice",
   description:
     "REST API reference, Stripe Webhook Bridge setup, WooCommerce PHP Plugin installation, and EN 16931 dual validation integration guide.",
+
+  alternates: { canonical: "/docs" },
 };
 
 export default function DocsPage() {

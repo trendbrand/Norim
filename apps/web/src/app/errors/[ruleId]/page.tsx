@@ -16,6 +16,7 @@ export async function generateMetadata({
   return {
     title: `${rule.ruleId} (${rule.fieldBt}) — ${rule.titleEn} | NormInvoice`,
     description: `${rule.messageEn} ${rule.fixHintEn}`,
+    alternates: { canonical: `/errors/${ruleId}` },
   };
 }
 

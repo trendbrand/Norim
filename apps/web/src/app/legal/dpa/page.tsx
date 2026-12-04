@@ -2,6 +2,8 @@ export const metadata = {
   title: "GDPR Art. 28 Data Processing Agreement (AVV / DPA) — NormInvoice",
   description:
     "Standard EU GDPR Article 28 Data Processing Agreement (Auftragsverarbeitungsvertrag — AVV) and Technical & Organizational Measures (TOMs Art. 32 GDPR) for NormInvoice B2B customers.",
+
+  alternates: { canonical: "/legal/dpa" },
 };
 
 export default function DpaPage() {

@@ -7,6 +7,8 @@ export const metadata = {
   title: "Countries & Standards (13 European Markets) | NormInvoice",
   description:
     "Explore NormInvoice's 13-country European e-invoicing compliance matrix: Germany, Belgium, France, Poland, Italy, Spain, Romania, Croatia, Greece, Netherlands, Austria, Portugal, and UK.",
+
+  alternates: { canonical: "/countries" },
 };
 
 const CODE_TO_SLUG = Object.fromEntries(Object.values(COUNTRY_SLUG_MAP).map((c) => [c.code, c.slug]));

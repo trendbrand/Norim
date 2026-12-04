@@ -8,6 +8,8 @@ export const metadata = {
   title: "E-Invoicing for Finance Teams | NormInvoice",
   description:
     "One workspace for finance operations: outgoing billing, incoming supplier inbox, approvals, receivables ageing, and audit logs.",
+
+  alternates: { canonical: "/solutions/finance-teams" },
 };
 
 const CARD_ICONS = [Inbox, BarChart3, ShieldCheck];

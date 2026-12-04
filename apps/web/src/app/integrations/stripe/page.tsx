@@ -5,6 +5,8 @@ export const metadata = {
   title: "Stripe EU E-Invoicing Bridge (ZUGFeRD 2.3, Factur-X 1.07 & XRechnung) — NormInvoice",
   description:
     "Automatically convert every Stripe invoice & credit note into EN 16931 compliant ZUGFeRD, Factur-X, and XRechnung files with VIES VAT verification, GoBD archive & DATEV/FEC export.",
+
+  alternates: { canonical: "/integrations/stripe" },
 };
 
 export default function StripeIntegrationPage() {

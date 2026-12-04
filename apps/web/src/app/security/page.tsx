@@ -8,6 +8,8 @@ export const metadata = {
   title: "Security & Trust | NormInvoice — Product of Trend&Brand",
   description:
     "How NormInvoice protects financial documents, tenant boundaries, credentials, and audit integrity — published with zero unverified certification claims.",
+
+  alternates: { canonical: "/security" },
 };
 
 const CARD_ICONS = [Lock, KeyRound, ShieldCheck, Info];

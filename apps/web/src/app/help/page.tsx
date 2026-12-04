@@ -8,6 +8,8 @@ export const metadata = {
   title: "Help Center | NormInvoice — Guides & Documentation",
   description:
     "Find step-by-step guidance for creating EN 16931 invoices, fixing validation errors, configuring webhooks, and managing subscriptions.",
+
+  alternates: { canonical: "/help" },
 };
 
 const TOPIC_META = [

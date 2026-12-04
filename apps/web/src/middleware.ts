@@ -168,6 +168,12 @@ export async function middleware(req: NextRequest) {
 
   const res = NextResponse.next();
 
+  // 2b. Protected pages must not be indexed or cached by search engines.
+  if (isProtectedPage) {
+    res.headers.set("X-Robots-Tag", "noindex, nofollow");
+    res.headers.set("Cache-Control", "private, no-store");
+  }
+
   // 3. OWASP Security Headers + Self-Hosted Font CSP
   const csp = [
     "default-src 'self'",

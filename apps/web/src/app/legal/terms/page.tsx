@@ -1,6 +1,8 @@
 export const metadata = {
   title: "Terms of Service & Compliance Disclaimer — NormInvoice",
   description: "B2B Terms of Service, technical EN 16931 compliance disclaimer, and Paddle Merchant of Record billing terms.",
+
+  alternates: { canonical: "/legal/terms" },
 };
 
 export default function TermsPage() {

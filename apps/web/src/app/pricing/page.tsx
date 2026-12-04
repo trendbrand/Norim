@@ -9,6 +9,8 @@ export const metadata = {
   title: "Pricing | NormInvoice — Free Plan, 15-Day Trial & Starter from €12/mo",
   description:
     "Clear SaaS pricing for NormInvoice: €0 Free plan, real 15-day Free Trial with no credit card required, Starter €12/month, Solo, Business, Agency, and Enterprise. All prices excl. VAT, B2B only.",
+
+  alternates: { canonical: "/pricing" },
 };
 
 export default async function PricingPage() {
