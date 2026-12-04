@@ -5358,3 +5358,153 @@ function mapPartnerRow(r: Record<string, any>): PartnerIntegration {
     createdAt: r.created_at, updatedAt: r.updated_at,
   };
 }
+
+// ============================================================================
+// Platform Admin: Data subject requests / GDPR (A10)
+// ============================================================================
+
+export interface DataSubjectRequest {
+  id: string;
+  orgId: string;
+  orgName: string;
+  requestType: "ACCESS" | "ERASURE" | "PORTABILITY" | "RECTIFICATION" | "RESTRICTION";
+  dataSubjectEmail: string;
+  status: "PENDING" | "IN_PROGRESS" | "COMPLETED" | "REJECTED";
+  notes: string;
+  handledBy: string;
+  createdAt: string;
+  updatedAt: string;
+  completedAt: string | null;
+}
+
+function ensureDsrTable(db: ReturnType<typeof getDb>) {
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS data_subject_requests (
+      id TEXT PRIMARY KEY,
+      org_id TEXT NOT NULL,
+      org_name TEXT NOT NULL DEFAULT '',
+      request_type TEXT NOT NULL DEFAULT 'ACCESS',
+      data_subject_email TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'PENDING',
+      notes TEXT NOT NULL DEFAULT '',
+      handled_by TEXT NOT NULL DEFAULT '',
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL,
+      completed_at TEXT
+    )
+  `);
+}
+
+export function listDataSubjectRequests(status?: string): DataSubjectRequest[] {
+  const db = getDb();
+  ensureDsrTable(db);
+  const sql = status
+    ? "SELECT * FROM data_subject_requests WHERE status = ? ORDER BY created_at DESC"
+    : "SELECT * FROM data_subject_requests ORDER BY created_at DESC";
+  const rows = (status ? db.prepare(sql).all(status) : db.prepare(sql).all()) as Array<Record<string, any>>;
+  return rows.map(mapDsrRow);
+}
+
+export function createDataSubjectRequest(
+  orgId: string, requestType: DataSubjectRequest["requestType"], dataSubjectEmail: string, actorEmail: string
+): DataSubjectRequest {
+  const db = getDb();
+  ensureDsrTable(db);
+  const id = `dsr_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+  const now = new Date().toISOString();
+  const orgRow = db.prepare("SELECT name FROM organizations WHERE id = ?").get(orgId) as { name: string } | undefined;
+  const orgName = orgRow?.name || orgId;
+  db.prepare(
+    `INSERT INTO data_subject_requests (id, org_id, org_name, request_type, data_subject_email, status, handled_by, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, 'PENDING', ?, ?, ?)`
+  ).run(id, orgId, orgName, requestType, dataSubjectEmail, actorEmail, now, now);
+  recordPlatformAdminAudit(actorEmail, `DSR_CREATED_${requestType}`, orgId, `Subject: ${dataSubjectEmail}`);
+  return { id, orgId, orgName, requestType, dataSubjectEmail, status: "PENDING", notes: "", handledBy: actorEmail, createdAt: now, updatedAt: now, completedAt: null };
+}
+
+export function updateDataSubjectRequestStatus(id: string, status: DataSubjectRequest["status"], notes: string, actorEmail: string): boolean {
+  const db = getDb();
+  ensureDsrTable(db);
+  const now = new Date().toISOString();
+  const completedAt = status === "COMPLETED" || status === "REJECTED" ? now : null;
+  const result = db.prepare(
+    `UPDATE data_subject_requests SET status = ?, notes = CASE WHEN ? != '' THEN ? ELSE notes END, handled_by = ?, updated_at = ?, completed_at = COALESCE(?, completed_at) WHERE id = ?`
+  ).run(status, notes, notes, actorEmail, now, completedAt, id);
+  if (result.changes > 0) recordPlatformAdminAudit(actorEmail, `DSR_${status}`, null, `Request ${id}`);
+  return result.changes > 0;
+}
+
+function mapDsrRow(r: Record<string, any>): DataSubjectRequest {
+  return {
+    id: r.id, orgId: r.org_id, orgName: r.org_name, requestType: r.request_type,
+    dataSubjectEmail: r.data_subject_email, status: r.status, notes: r.notes,
+    handledBy: r.handled_by, createdAt: r.created_at, updatedAt: r.updated_at, completedAt: r.completed_at,
+  };
+}
+
+// ============================================================================
+// Platform Admin: Developer ecosystem stats (A18)
+// ============================================================================
+
+export interface DeveloperEcosystemOverview {
+  totalApiKeys: number;
+  activeApiKeys: number;
+  revokedApiKeys: number;
+  totalWebhookEvents: number;
+  webhookSuccessRate: number;
+  recentApiKeys: { id: string; orgId: string; orgName: string; name: string; keyPrefix: string; createdAt: string; lastUsedAt: string | null; revoked: boolean }[];
+  topWebhookOrgs: { orgId: string; orgName: string; eventCount: number; failCount: number }[];
+  integrationsByOrg: { orgId: string; orgName: string; apiKeyCount: number; webhookCount: number }[];
+}
+
+export function getDeveloperEcosystemOverview(): DeveloperEcosystemOverview {
+  const db = getDb();
+
+  const apiKeys = db.prepare(
+    `SELECT k.id, k.org_id, k.name, k.key_prefix, k.created_at, k.last_used_at, k.revoked_at, o.name as org_name
+     FROM api_keys k LEFT JOIN organizations o ON o.id = k.org_id
+     ORDER BY k.created_at DESC`
+  ).all() as Array<Record<string, any>>;
+
+  const totalApiKeys = apiKeys.length;
+  const activeApiKeys = apiKeys.filter((k) => !k.revoked_at).length;
+  const revokedApiKeys = apiKeys.filter((k) => k.revoked_at).length;
+
+  const webhookStats = db.prepare(
+    `SELECT COUNT(*) as total, SUM(CASE WHEN status_code >= 200 AND status_code < 300 THEN 1 ELSE 0 END) as success FROM webhook_logs`
+  ).get() as { total: number; success: number };
+  const totalWebhookEvents = Number(webhookStats.total);
+  const webhookSuccessRate = totalWebhookEvents > 0 ? (Number(webhookStats.success) / totalWebhookEvents) * 100 : 100;
+
+  const topWebhookOrgs = db.prepare(
+    `SELECT w.org_id, o.name as org_name, COUNT(*) as event_count,
+            SUM(CASE WHEN w.status_code < 200 OR w.status_code >= 300 THEN 1 ELSE 0 END) as fail_count
+     FROM webhook_logs w LEFT JOIN organizations o ON o.id = w.org_id
+     GROUP BY w.org_id ORDER BY event_count DESC LIMIT 10`
+  ).all() as Array<Record<string, any>>;
+
+  const integrationsByOrg = db.prepare(
+    `SELECT o.id as org_id, o.name as org_name,
+            (SELECT COUNT(*) FROM api_keys k WHERE k.org_id = o.id AND k.revoked_at IS NULL) as api_key_count,
+            (SELECT COUNT(*) FROM webhook_logs w WHERE w.org_id = o.id) as webhook_count
+     FROM organizations o
+     HAVING api_key_count > 0 OR webhook_count > 0
+     ORDER BY api_key_count DESC, webhook_count DESC
+     LIMIT 20`
+  ).all() as Array<Record<string, any>>;
+
+  return {
+    totalApiKeys, activeApiKeys, revokedApiKeys,
+    totalWebhookEvents, webhookSuccessRate,
+    recentApiKeys: apiKeys.slice(0, 15).map((k) => ({
+      id: k.id, orgId: k.org_id, orgName: k.org_name || "—", name: k.name,
+      keyPrefix: k.key_prefix, createdAt: k.created_at, lastUsedAt: k.last_used_at, revoked: Boolean(k.revoked_at),
+    })),
+    topWebhookOrgs: topWebhookOrgs.map((w) => ({
+      orgId: w.org_id, orgName: w.org_name || "—", eventCount: Number(w.event_count), failCount: Number(w.fail_count),
+    })),
+    integrationsByOrg: integrationsByOrg.map((r) => ({
+      orgId: r.org_id, orgName: r.org_name || "—", apiKeyCount: Number(r.api_key_count), webhookCount: Number(r.webhook_count),
+    })),
+  };
+}

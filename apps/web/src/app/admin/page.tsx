@@ -12,6 +12,7 @@ import {
   Bell,
   CheckCircle2,
   ChevronDown,
+  Code2,
   ChevronLeft,
   ChevronRight,
   Clock,
@@ -170,7 +171,7 @@ interface SystemHealth {
   counts: { suspendedOrgs: number; trialingOrgs: number; pastDueOrgs: number; unverifiedUsers: number; twoFaUsers: number };
 }
 
-type Section = "dashboard" | "tenants" | "inquiries" | "support" | "billing" | "rules" | "gateways" | "audit" | "system" | "security" | "incidents" | "content" | "flags" | "processing" | "partners";
+type Section = "dashboard" | "tenants" | "inquiries" | "support" | "billing" | "rules" | "gateways" | "audit" | "system" | "security" | "incidents" | "content" | "flags" | "processing" | "partners" | "developer";
 
 type SortDir = "asc" | "desc";
 type OrgSortKey = "name" | "ownerEmail" | "planTier" | "invoiceCount" | "createdAt" | "orgStatus";
@@ -358,6 +359,7 @@ const NAV_ITEMS: { id: Section; label: string; icon: React.ElementType; badge?: 
   { id: "flags", label: "Feature Flags", icon: Flag },
   { id: "content", label: "Content & SEO", icon: FileEdit },
   { id: "partners", label: "Partners", icon: Link2 },
+  { id: "developer", label: "Developer", icon: Code2 },
   { id: "audit", label: "Audit Trail", icon: Shield },
   { id: "system", label: "System & Config", icon: Server },
 ];
@@ -2123,18 +2125,186 @@ function SecuritySection({ data, toast }: { data: AdminOverview | null; toast: (
         )}
       </div>
 
-      {/* Privacy requests placeholder */}
-      <div className="rounded-xl border border-slate-200 bg-white">
-        <div className="border-b border-slate-200 px-4 py-3">
-          <h3 className="text-sm font-bold text-navy-900">Privacy & Data Governance</h3>
-          <p className="text-[11px] text-slate-500">Data subject requests, retention policies, and legal holds</p>
+      {/* Data subject requests (GDPR/DSGVO) */}
+      <PrivacyRequestsPanel toast={toast} />
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Privacy Requests Panel (A10 — inside Security section)
+// ---------------------------------------------------------------------------
+
+interface DsrRow {
+  id: string;
+  orgId: string;
+  orgName: string;
+  requestType: "ACCESS" | "ERASURE" | "PORTABILITY" | "RECTIFICATION" | "RESTRICTION";
+  dataSubjectEmail: string;
+  status: "PENDING" | "IN_PROGRESS" | "COMPLETED" | "REJECTED";
+  notes: string;
+  handledBy: string;
+  createdAt: string;
+  updatedAt: string;
+  completedAt: string | null;
+}
+
+function PrivacyRequestsPanel({ toast }: { toast: (m: string) => void }) {
+  const [requests, setRequests] = useState<DsrRow[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [creating, setCreating] = useState(false);
+  const [form, setForm] = useState({ orgId: "", requestType: "ACCESS" as DsrRow["requestType"], dataSubjectEmail: "" });
+  const [busy, setBusy] = useState(false);
+  const [statusFilter, setStatusFilter] = useState("");
+
+  useEffect(() => {
+    if (!creating) return;
+    const h = (e: KeyboardEvent) => { if (e.key === "Escape") setCreating(false); };
+    window.addEventListener("keydown", h);
+    return () => window.removeEventListener("keydown", h);
+  }, [creating]);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    try {
+      const r = await apiJson<{ requests: DsrRow[] }>(`/api/v1/admin/privacy${statusFilter ? `?status=${statusFilter}` : ""}`);
+      setRequests(r.requests);
+    } finally {
+      setLoading(false);
+    }
+  }, [statusFilter]);
+
+  useEffect(() => { void load(); }, [load]);
+
+  async function create(e: React.FormEvent) {
+    e.preventDefault();
+    if (!form.orgId || !form.dataSubjectEmail) return;
+    setBusy(true);
+    try {
+      await apiJson("/api/v1/admin/privacy", { method: "POST", body: JSON.stringify({ action: "CREATE", ...form }) });
+      toast("DSR created");
+      setCreating(false);
+      setForm({ orgId: "", requestType: "ACCESS", dataSubjectEmail: "" });
+      await load();
+    } catch (err) {
+      toast(err instanceof Error ? err.message : "Failed");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function updateStatus(id: string, status: DsrRow["status"]) {
+    try {
+      await apiJson("/api/v1/admin/privacy", { method: "POST", body: JSON.stringify({ action: "UPDATE_STATUS", id, status }) });
+      toast(`Request → ${status}`);
+      await load();
+    } catch (err) {
+      toast(err instanceof Error ? err.message : "Failed");
+    }
+  }
+
+  const typeLabel: Record<string, string> = { ACCESS: "Data Access", ERASURE: "Erasure", PORTABILITY: "Data Export", RECTIFICATION: "Correction", RESTRICTION: "Restrict Processing" };
+  const statusColor: Record<string, string> = { PENDING: "bg-amber-100 text-amber-800", IN_PROGRESS: "bg-sky-100 text-sky-800", COMPLETED: "bg-emerald-100 text-emerald-800", REJECTED: "bg-red-100 text-red-800" };
+  const typeColor: Record<string, string> = { ACCESS: "bg-blue-100 text-blue-800", ERASURE: "bg-red-100 text-red-800", PORTABILITY: "bg-violet-100 text-violet-800", RECTIFICATION: "bg-amber-100 text-amber-800", RESTRICTION: "bg-slate-100 text-slate-700" };
+
+  return (
+    <div className="rounded-xl border border-slate-200 bg-white">
+      <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3">
+        <div>
+          <h3 className="text-sm font-bold text-navy-900">GDPR / DSGVO Data Subject Requests</h3>
+          <p className="text-[11px] text-slate-500">Art. 15–21 GDPR: access, erasure, portability, rectification, restriction</p>
         </div>
-        <div className="flex flex-col items-center gap-2 p-8 text-center">
-          <Shield className="h-8 w-8 text-slate-300" />
-          <p className="text-sm font-bold text-slate-700">Privacy request tracking</p>
-          <p className="text-xs text-slate-500">GDPR/DSGVO data subject requests, controller instructions, and erasure coordination will be managed here. No pending requests.</p>
+        <div className="flex items-center gap-2">
+          <select aria-label="Filter by DSR status" className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] font-semibold" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
+            <option value="">All</option>
+            <option value="PENDING">Pending</option>
+            <option value="IN_PROGRESS">In Progress</option>
+            <option value="COMPLETED">Completed</option>
+            <option value="REJECTED">Rejected</option>
+          </select>
+          <button type="button" onClick={() => setCreating(true)} className="rounded-lg bg-accent-600 px-3 py-1.5 text-[11px] font-bold text-white hover:bg-accent-700">+ New DSR</button>
         </div>
       </div>
+
+      {loading ? (
+        <div className="flex items-center gap-2 p-6 text-xs text-slate-400"><Loader2 className="h-3.5 w-3.5 animate-spin" /> Loading…</div>
+      ) : requests.length === 0 ? (
+        <div className="flex flex-col items-center gap-2 p-8 text-center">
+          <Shield className="h-8 w-8 text-slate-300" />
+          <p className="text-sm font-bold text-slate-700">No data subject requests</p>
+          <p className="text-xs text-slate-500">When a data subject exercises their GDPR rights, track the request here.</p>
+        </div>
+      ) : (
+        <div className="max-h-80 overflow-y-auto">
+          <table className="min-w-full divide-y divide-slate-200 text-xs">
+            <thead className="bg-slate-50 uppercase text-slate-500">
+              <tr>
+                <th scope="col" className="px-4 py-2 text-left font-semibold">Subject</th>
+                <th scope="col" className="px-4 py-2 text-left font-semibold">Type</th>
+                <th scope="col" className="px-4 py-2 text-left font-semibold">Org</th>
+                <th scope="col" className="px-4 py-2 text-left font-semibold">Status</th>
+                <th scope="col" className="px-4 py-2 text-left font-semibold">Created</th>
+                <th scope="col" className="px-4 py-2 text-right font-semibold">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {requests.map((r) => (
+                <tr key={r.id}>
+                  <td className="px-4 py-2 font-semibold text-navy-900">{r.dataSubjectEmail}</td>
+                  <td className="px-4 py-2"><span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${typeColor[r.requestType] || ""}`}>{typeLabel[r.requestType] || r.requestType}</span></td>
+                  <td className="px-4 py-2 text-slate-600">{r.orgName}</td>
+                  <td className="px-4 py-2"><span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${statusColor[r.status] || ""}`}>{r.status.replace("_", " ")}</span></td>
+                  <td className="px-4 py-2 font-mono text-slate-500">{fmtDate(r.createdAt)}</td>
+                  <td className="px-4 py-2 text-right">
+                    <div className="flex justify-end gap-1.5">
+                      {r.status === "PENDING" && <button type="button" onClick={() => void updateStatus(r.id, "IN_PROGRESS")} className="text-[11px] font-bold text-sky-700 hover:underline">Start</button>}
+                      {r.status === "IN_PROGRESS" && <button type="button" onClick={() => void updateStatus(r.id, "COMPLETED")} className="text-[11px] font-bold text-emerald-700 hover:underline">Complete</button>}
+                      {(r.status === "PENDING" || r.status === "IN_PROGRESS") && <button type="button" onClick={() => void updateStatus(r.id, "REJECTED")} className="text-[11px] font-bold text-red-600 hover:underline">Reject</button>}
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {creating && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label="New data subject request" onClick={() => setCreating(false)}>
+          <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-base font-extrabold text-navy-900">New Data Subject Request</h3>
+              <button type="button" onClick={() => setCreating(false)} className="rounded-lg p-1 text-slate-400 hover:bg-slate-100"><X className="h-4 w-4" /></button>
+            </div>
+            <form onSubmit={(e) => void create(e)} className="space-y-3">
+              <label className="block text-xs font-semibold text-slate-700">
+                Organization ID
+                <input aria-label="Organization ID" className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 font-mono text-xs focus:border-accent-500 focus:outline-none" placeholder="org_…" value={form.orgId} onChange={(e) => setForm((f) => ({ ...f, orgId: e.target.value }))} required />
+              </label>
+              <label className="block text-xs font-semibold text-slate-700">
+                Data Subject Email
+                <input aria-label="Data subject email" type="email" className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-xs focus:border-accent-500 focus:outline-none" value={form.dataSubjectEmail} onChange={(e) => setForm((f) => ({ ...f, dataSubjectEmail: e.target.value }))} required />
+              </label>
+              <label className="block text-xs font-semibold text-slate-700">
+                Request Type
+                <select aria-label="Request type" className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-xs" value={form.requestType} onChange={(e) => setForm((f) => ({ ...f, requestType: e.target.value as DsrRow["requestType"] }))}>
+                  <option value="ACCESS">Art. 15 — Data Access</option>
+                  <option value="ERASURE">Art. 17 — Erasure (Right to be Forgotten)</option>
+                  <option value="PORTABILITY">Art. 20 — Data Portability</option>
+                  <option value="RECTIFICATION">Art. 16 — Rectification</option>
+                  <option value="RESTRICTION">Art. 18 — Restrict Processing</option>
+                </select>
+              </label>
+              <div className="flex justify-end gap-2 pt-2">
+                <button type="button" onClick={() => setCreating(false)} className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50">Cancel</button>
+                <button type="submit" disabled={busy} className="inline-flex items-center gap-1.5 rounded-xl bg-accent-600 px-4 py-2 text-xs font-bold text-white hover:bg-accent-700 disabled:opacity-50">
+                  {busy && <Loader2 className="h-3.5 w-3.5 animate-spin" />} Create
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -2873,6 +3043,173 @@ function PartnerSection({ toast }: { toast: (m: string) => void }) {
 }
 
 // ---------------------------------------------------------------------------
+// Developer Ecosystem Section (A18)
+// ---------------------------------------------------------------------------
+
+interface DevEcosystem {
+  totalApiKeys: number;
+  activeApiKeys: number;
+  revokedApiKeys: number;
+  totalWebhookEvents: number;
+  webhookSuccessRate: number;
+  recentApiKeys: { id: string; orgId: string; orgName: string; name: string; keyPrefix: string; createdAt: string; lastUsedAt: string | null; revoked: boolean }[];
+  topWebhookOrgs: { orgId: string; orgName: string; eventCount: number; failCount: number }[];
+  integrationsByOrg: { orgId: string; orgName: string; apiKeyCount: number; webhookCount: number }[];
+}
+
+function DeveloperSection() {
+  const [data, setData] = useState<DevEcosystem | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    try {
+      const r = await apiJson<DevEcosystem>("/api/v1/admin/developer");
+      setData(r);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => { void load(); }, [load]);
+
+  if (loading || !data) {
+    return <div className="flex items-center gap-2 py-12 text-sm text-slate-400"><Loader2 className="h-4 w-4 animate-spin" /> Loading developer data…</div>;
+  }
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h2 className="text-lg font-extrabold text-navy-900">Developer Ecosystem</h2>
+        <p className="text-xs text-slate-500">API key usage, webhook health, and integration activity across tenants</p>
+      </div>
+
+      {/* KPI tiles */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">
+        <div className="rounded-xl border border-slate-200 bg-white p-4">
+          <p className="text-[10px] font-bold uppercase text-slate-500">API Keys (Active)</p>
+          <p className="mt-1 text-2xl font-black text-navy-900">{data.activeApiKeys}<span className="ml-1 text-sm font-semibold text-slate-400">/ {data.totalApiKeys}</span></p>
+        </div>
+        <div className="rounded-xl border border-slate-200 bg-white p-4">
+          <p className="text-[10px] font-bold uppercase text-slate-500">Revoked Keys</p>
+          <p className="mt-1 text-2xl font-black text-red-600">{data.revokedApiKeys}</p>
+        </div>
+        <div className="rounded-xl border border-slate-200 bg-white p-4">
+          <p className="text-[10px] font-bold uppercase text-slate-500">Webhook Events</p>
+          <p className="mt-1 text-2xl font-black text-navy-900">{data.totalWebhookEvents}</p>
+        </div>
+        <div className="rounded-xl border border-slate-200 bg-white p-4">
+          <p className="text-[10px] font-bold uppercase text-slate-500">Webhook Success Rate</p>
+          <p className={`mt-1 text-2xl font-black ${data.webhookSuccessRate >= 95 ? "text-emerald-600" : data.webhookSuccessRate >= 80 ? "text-amber-600" : "text-red-600"}`}>{data.webhookSuccessRate.toFixed(1)}%</p>
+        </div>
+      </div>
+
+      {/* Recent API keys */}
+      <div className="rounded-xl border border-slate-200 bg-white">
+        <div className="border-b border-slate-200 px-4 py-3">
+          <h3 className="text-sm font-bold text-navy-900">Recent API Keys</h3>
+          <p className="text-[11px] text-slate-500">Newest keys across all tenants</p>
+        </div>
+        {data.recentApiKeys.length === 0 ? (
+          <p className="p-4 text-xs text-slate-400">No API keys issued yet</p>
+        ) : (
+          <div className="max-h-72 overflow-y-auto">
+            <table className="min-w-full divide-y divide-slate-200 text-xs">
+              <thead className="bg-slate-50 uppercase text-slate-500">
+                <tr>
+                  <th scope="col" className="px-4 py-2 text-left font-semibold">Name</th>
+                  <th scope="col" className="px-4 py-2 text-left font-semibold">Prefix</th>
+                  <th scope="col" className="px-4 py-2 text-left font-semibold">Organization</th>
+                  <th scope="col" className="px-4 py-2 text-left font-semibold">Status</th>
+                  <th scope="col" className="px-4 py-2 text-left font-semibold">Created</th>
+                  <th scope="col" className="px-4 py-2 text-left font-semibold">Last Used</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {data.recentApiKeys.map((k) => (
+                  <tr key={k.id}>
+                    <td className="px-4 py-2 font-semibold text-navy-900">{k.name}</td>
+                    <td className="px-4 py-2 font-mono text-slate-500">{k.keyPrefix}…</td>
+                    <td className="px-4 py-2 text-slate-600">{k.orgName}</td>
+                    <td className="px-4 py-2">
+                      <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${k.revoked ? "bg-red-100 text-red-800" : "bg-emerald-100 text-emerald-800"}`}>
+                        {k.revoked ? "REVOKED" : "ACTIVE"}
+                      </span>
+                    </td>
+                    <td className="px-4 py-2 font-mono text-slate-500">{fmtDate(k.createdAt)}</td>
+                    <td className="px-4 py-2 font-mono text-slate-500">{k.lastUsedAt ? fmtDate(k.lastUsedAt) : "Never"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
+      {/* Top webhook consumers */}
+      <div className="rounded-xl border border-slate-200 bg-white">
+        <div className="border-b border-slate-200 px-4 py-3">
+          <h3 className="text-sm font-bold text-navy-900">Top Webhook Consumers</h3>
+          <p className="text-[11px] text-slate-500">Organizations with the most webhook events</p>
+        </div>
+        {data.topWebhookOrgs.length === 0 ? (
+          <p className="p-4 text-xs text-slate-400">No webhook activity</p>
+        ) : (
+          <div className="divide-y divide-slate-100">
+            {data.topWebhookOrgs.map((w) => (
+              <div key={w.orgId} className="flex items-center justify-between px-4 py-3">
+                <span className="text-xs font-semibold text-navy-900">{w.orgName}</span>
+                <div className="flex items-center gap-4 text-xs">
+                  <span className="text-slate-600">{w.eventCount} events</span>
+                  {w.failCount > 0 && <span className="font-bold text-red-600">{w.failCount} failed</span>}
+                  {w.failCount === 0 && <span className="font-bold text-emerald-600">100% success</span>}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Integration activity by org */}
+      <div className="rounded-xl border border-slate-200 bg-white">
+        <div className="border-b border-slate-200 px-4 py-3">
+          <h3 className="text-sm font-bold text-navy-900">Integration Activity by Organization</h3>
+          <p className="text-[11px] text-slate-500">Tenants using API keys or receiving webhooks</p>
+        </div>
+        {data.integrationsByOrg.length === 0 ? (
+          <div className="flex flex-col items-center gap-2 p-8 text-center">
+            <Code2 className="h-8 w-8 text-slate-300" />
+            <p className="text-sm font-bold text-slate-700">No integration activity</p>
+            <p className="text-xs text-slate-500">When tenants create API keys or receive webhooks, their activity appears here</p>
+          </div>
+        ) : (
+          <div className="max-h-72 overflow-y-auto">
+            <table className="min-w-full divide-y divide-slate-200 text-xs">
+              <thead className="bg-slate-50 uppercase text-slate-500">
+                <tr>
+                  <th scope="col" className="px-4 py-2 text-left font-semibold">Organization</th>
+                  <th scope="col" className="px-4 py-2 text-right font-semibold">API Keys</th>
+                  <th scope="col" className="px-4 py-2 text-right font-semibold">Webhook Events</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {data.integrationsByOrg.map((r) => (
+                  <tr key={r.orgId}>
+                    <td className="px-4 py-2 font-semibold text-navy-900">{r.orgName}</td>
+                    <td className="px-4 py-2 text-right font-mono">{r.apiKeyCount}</td>
+                    <td className="px-4 py-2 text-right font-mono">{r.webhookCount}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
 // Main Admin Page
 // ---------------------------------------------------------------------------
 
@@ -2948,6 +3285,7 @@ export default function SuperAdminPage() {
     flags: "Feature Flags & Pilots",
     content: "Content & Localization",
     partners: "Partner Integrations",
+    developer: "Developer Ecosystem",
     audit: "Staff Audit Trail",
     system: "System & Configuration",
   };
@@ -3033,6 +3371,7 @@ export default function SuperAdminPage() {
           {section === "flags" && <FeatureFlagSection toast={(m) => setToast(m)} />}
           {section === "content" && <ContentSection toast={(m) => setToast(m)} />}
           {section === "partners" && <PartnerSection toast={(m) => setToast(m)} />}
+          {section === "developer" && <DeveloperSection />}
           {section === "audit" && <AuditSection data={data} />}
           {section === "system" && <SystemSection system={system} loading={systemLoading} onRefresh={() => void loadSystem()} onTestEmail={() => void sendTestEmail()} emailTesting={emailTesting} />}
         </div>
