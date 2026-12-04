@@ -1,4 +1,4 @@
-import { computeCanonicalTotals, formatDecimal2, formatQuantity } from "../calculator.js";
+import { computeCanonicalTotals, formatDecimal2, formatPriceAmount, formatQuantity } from "../calculator.js";
 import { CanonicalInvoice, FORMAT_GUIDELINE_URNS } from "../types.js";
 
 function escXml(value: string | undefined | null): string {
@@ -56,7 +56,7 @@ export function serializeToCiiXml(invoice: CanonicalInvoice): string {
       </ram:SpecifiedTradeProduct>
       <ram:SpecifiedLineTradeAgreement>
         <ram:NetPriceProductTradePrice>
-          <ram:ChargeAmount>${formatDecimal2(line.unitPrice)}</ram:ChargeAmount>
+          <ram:ChargeAmount>${formatPriceAmount(line.unitPrice)}</ram:ChargeAmount>
         </ram:NetPriceProductTradePrice>
       </ram:SpecifiedLineTradeAgreement>
       <ram:SpecifiedLineTradeDelivery>

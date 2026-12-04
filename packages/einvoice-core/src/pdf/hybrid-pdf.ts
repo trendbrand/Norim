@@ -13,6 +13,7 @@ import {
   rgb,
 } from "pdf-lib";
 import { computeCanonicalTotals, formatDecimal2 } from "../calculator.js";
+import { SRGB_ICC_PROFILE_BASE64 } from "./srgb-icc.js";
 import { serializeToCiiXml } from "../serializers/cii.js";
 import { CanonicalInvoice } from "../types.js";
 
@@ -53,16 +54,61 @@ function buildFacturXXmpMetadata(invoice: CanonicalInvoice, xmlFilename: string)
       <pdfaid:part>3</pdfaid:part>
       <pdfaid:conformance>B</pdfaid:conformance>
     </rdf:Description>
+    <rdf:Description rdf:about=""
+      xmlns:pdfaExtension="http://www.aiim.org/pdfa/ns/extension/"
+      xmlns:pdfaSchema="http://www.aiim.org/pdfa/ns/schema#"
+      xmlns:pdfaProperty="http://www.aiim.org/pdfa/ns/property#">
+      <pdfaExtension:schemas>
+        <rdf:Bag>
+          <rdf:li rdf:parseType="Resource">
+            <pdfaSchema:schema>Factur-X PDFA Extension Schema</pdfaSchema:schema>
+            <pdfaSchema:namespaceURI>urn:factur-x:pdfa:CrossIndustryDocument:invoice:1p0#</pdfaSchema:namespaceURI>
+            <pdfaSchema:prefix>fx</pdfaSchema:prefix>
+            <pdfaSchema:property>
+              <rdf:Seq>
+                <rdf:li rdf:parseType="Resource">
+                  <pdfaProperty:name>DocumentFileName</pdfaProperty:name>
+                  <pdfaProperty:valueType>Text</pdfaProperty:valueType>
+                  <pdfaProperty:category>external</pdfaProperty:category>
+                  <pdfaProperty:description>Name of the embedded XML invoice file</pdfaProperty:description>
+                </rdf:li>
+                <rdf:li rdf:parseType="Resource">
+                  <pdfaProperty:name>DocumentType</pdfaProperty:name>
+                  <pdfaProperty:valueType>Text</pdfaProperty:valueType>
+                  <pdfaProperty:category>external</pdfaProperty:category>
+                  <pdfaProperty:description>INVOICE or CREDITNOTE</pdfaProperty:description>
+                </rdf:li>
+                <rdf:li rdf:parseType="Resource">
+                  <pdfaProperty:name>Version</pdfaProperty:name>
+                  <pdfaProperty:valueType>Text</pdfaProperty:valueType>
+                  <pdfaProperty:category>external</pdfaProperty:category>
+                  <pdfaProperty:description>The Factur-X version</pdfaProperty:description>
+                </rdf:li>
+                <rdf:li rdf:parseType="Resource">
+                  <pdfaProperty:name>ConformanceLevel</pdfaProperty:name>
+                  <pdfaProperty:valueType>Text</pdfaProperty:valueType>
+                  <pdfaProperty:category>external</pdfaProperty:category>
+                  <pdfaProperty:description>The Factur-X conformance level</pdfaProperty:description>
+                </rdf:li>
+              </rdf:Seq>
+            </pdfaSchema:property>
+          </rdf:li>
+        </rdf:Bag>
+      </pdfaExtension:schemas>
+    </rdf:Description>
     <rdf:Description rdf:about="" xmlns:dc="http://purl.org/dc/elements/1.1/">
       <dc:title><rdf:Alt><rdf:li xml:lang="x-default">Invoice ${invoice.invoiceNumber}</rdf:li></rdf:Alt></dc:title>
       <dc:creator><rdf:Seq><rdf:li>${invoice.seller.name}</rdf:li></rdf:Seq></dc:creator>
+      <dc:description><rdf:Alt><rdf:li xml:lang="x-default">Invoice ${invoice.invoiceNumber}</rdf:li></rdf:Alt></dc:description>
     </rdf:Description>
     <rdf:Description rdf:about="" xmlns:xmp="http://ns.adobe.com/xap/1.0/">
       <xmp:CreatorTool>NormInvoice EN 16931 Engine</xmp:CreatorTool>
       <xmp:CreateDate>${nowIso}</xmp:CreateDate>
       <xmp:ModifyDate>${nowIso}</xmp:ModifyDate>
     </rdf:Description>
-    <rdf:Description rdf:about="" xmlns:fx="urn:factur-x:pdfa:CrossIndustryDocument:invoice:1p0#">
+    <rdf:Description rdf:about=""
+      xmlns:pdfaConformance="http://www.aiim.org/pdfa/ns/id/"
+      xmlns:fx="urn:factur-x:pdfa:CrossIndustryDocument:invoice:1p0#">
       <fx:DocumentType>INVOICE</fx:DocumentType>
       <fx:DocumentFileName>${xmlFilename}</fx:DocumentFileName>
       <fx:Version>1.0</fx:Version>
@@ -428,6 +474,25 @@ export async function generateHybridEInvoicePdf(
   });
   const xmpRef = pdfDoc.context.register(xmpStream);
   pdfDoc.catalog.set(PDFName.of("Metadata"), xmpRef);
+
+  // PDF/A-3b: embed sRGB ICC color profile as OutputIntent
+  const iccBytes = Uint8Array.from(Buffer.from(SRGB_ICC_PROFILE_BASE64, "base64"));
+  const iccStream = pdfDoc.context.stream(iccBytes, { N: 3 });
+  const iccStreamRef = pdfDoc.context.register(iccStream);
+  const outputIntentDict = pdfDoc.context.obj({
+    Type: "OutputIntent",
+    S: "GTS_PDFA1",
+    RegistryName: "http://www.color.org",
+    OutputConditionIdentifier: "sRGB IEC61966-2.1",
+    Info: "sRGB IEC61966-2.1",
+    DestOutputProfile: iccStreamRef,
+  });
+  const outputIntentRef = pdfDoc.context.register(outputIntentDict);
+  pdfDoc.catalog.set(PDFName.of("OutputIntents"), pdfDoc.context.obj([outputIntentRef]));
+
+  // PDF/A-3b: MarkInfo for tagged PDF requirement
+  const markInfoDict = pdfDoc.context.obj({ Marked: true });
+  pdfDoc.catalog.set(PDFName.of("MarkInfo"), markInfoDict);
 
   const pdfBytes = await pdfDoc.save({ useObjectStreams: false });
   return { pdfBytes, xml, xmlFilename };

@@ -1,4 +1,4 @@
-import { computeCanonicalTotals, formatDecimal2, formatQuantity } from "../calculator.js";
+import { computeCanonicalTotals, formatDecimal2, formatPriceAmount, formatQuantity } from "../calculator.js";
 import { CanonicalInvoice, FORMAT_GUIDELINE_URNS } from "../types.js";
 
 function escXml(value: string | undefined | null): string {
@@ -77,7 +77,7 @@ export function serializeToUblXml(invoice: CanonicalInvoice): string {
       </cac:ClassifiedTaxCategory>
     </cac:Item>
     <cac:Price>
-      <cbc:PriceAmount currencyID="${cur}">${formatDecimal2(line.unitPrice)}</cbc:PriceAmount>
+      <cbc:PriceAmount currencyID="${cur}">${formatPriceAmount(line.unitPrice)}</cbc:PriceAmount>
     </cac:Price>
   </${lineTag}>`;
     })

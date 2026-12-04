@@ -19,6 +19,15 @@ export function formatDecimal2(amount: number): string {
   return fromCents(toCents(amount)).toFixed(2);
 }
 
+export function formatPriceAmount(price: number): string {
+  if (Number.isInteger(price)) return price.toFixed(2);
+  const s = Number(price.toFixed(8)).toString();
+  const [int, dec] = s.split(".");
+  if (!dec) return `${int}.00`;
+  if (dec.length < 2) return `${int}.${dec.padEnd(2, "0")}`;
+  return s;
+}
+
 export function formatQuantity(qty: number): string {
   if (Number.isInteger(qty)) return qty.toFixed(2);
   return Number(qty.toFixed(4)).toString();
