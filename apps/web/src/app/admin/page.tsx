@@ -218,7 +218,7 @@ function Modal({ open, onClose, title, children, wide }: { open: boolean; onClos
       >
         <div className="sticky top-0 z-10 flex items-center justify-between border-b border-slate-100 bg-white px-6 py-4">
           <h3 className="text-sm font-bold text-navy-900">{title}</h3>
-          <button onClick={onClose} className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700">
+          <button type="button" onClick={onClose} className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700">
             <X className="h-4 w-4" />
           </button>
         </div>
@@ -290,7 +290,7 @@ function HealthIndicator({ ok, label, warn }: { ok: boolean; label: string; warn
 
 function SortButton({ active, dir, onClick }: { active: boolean; dir: SortDir; onClick: () => void }) {
   return (
-    <button onClick={onClick} className="ml-1 inline-flex text-slate-400 hover:text-navy-900">
+    <button type="button" onClick={onClick} className="ml-1 inline-flex text-slate-400 hover:text-navy-900">
       {!active ? <ArrowUpDown className="h-3 w-3" /> : dir === "asc" ? <ArrowUp className="h-3 w-3 text-accent-600" /> : <ArrowDown className="h-3 w-3 text-accent-600" />}
     </button>
   );
@@ -313,7 +313,7 @@ function Toast({ message, onDismiss }: { message: string; onDismiss: () => void 
     <div className="fixed bottom-6 right-6 z-50 flex items-center gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-semibold text-emerald-900 shadow-lg animate-in slide-in-from-bottom-4">
       <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
       <span>{message}</span>
-      <button onClick={onDismiss} className="ml-2 rounded p-0.5 hover:bg-emerald-100"><X className="h-3 w-3" /></button>
+      <button type="button" onClick={onDismiss} className="ml-2 rounded p-0.5 hover:bg-emerald-100"><X className="h-3 w-3" /></button>
     </div>
   );
 }
@@ -323,7 +323,7 @@ function ErrorBanner({ message, onDismiss }: { message: string; onDismiss: () =>
     <div className="fixed bottom-6 right-6 z-50 flex items-center gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-semibold text-red-800 shadow-lg animate-in slide-in-from-bottom-4">
       <XCircle className="h-4 w-4 shrink-0 text-red-600" />
       <span className="max-w-sm">{message}</span>
-      <button onClick={onDismiss} className="ml-2 rounded p-0.5 hover:bg-red-100"><X className="h-3 w-3" /></button>
+      <button type="button" onClick={onDismiss} className="ml-2 rounded p-0.5 hover:bg-red-100"><X className="h-3 w-3" /></button>
     </div>
   );
 }
@@ -466,7 +466,7 @@ function DashboardSection({ data, system, onNavigate }: { data: AdminOverview; s
                 <HealthIndicator ok={system.emailProvider !== "sandbox-log"} label={`Email: ${system.emailProvider}`} warn={system.emailProvider === "sandbox-log"} />
               </div>
               <div className="flex gap-2 pt-2">
-                <button onClick={() => onNavigate("system")} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 text-[11px] font-semibold text-navy-900 hover:bg-slate-50">
+                <button type="button" onClick={() => onNavigate("system")} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 text-[11px] font-semibold text-navy-900 hover:bg-slate-50">
                   <Settings className="h-3 w-3" /> Full System Health
                 </button>
               </div>
@@ -478,7 +478,7 @@ function DashboardSection({ data, system, onNavigate }: { data: AdminOverview; s
         <div className="rounded-2xl border border-slate-200 bg-white p-6">
           <div className="mb-4 flex items-center justify-between">
             <h3 className="text-sm font-bold text-navy-900">Recent Staff Activity</h3>
-            <button onClick={() => onNavigate("audit")} className="text-[11px] font-semibold text-accent-600 hover:text-accent-700">View all</button>
+            <button type="button" onClick={() => onNavigate("audit")} className="text-[11px] font-semibold text-accent-600 hover:text-accent-700">View all</button>
           </div>
           {data.adminAudit.length === 0 ? (
             <p className="py-6 text-center text-xs text-slate-500">No staff actions logged yet.</p>
@@ -505,7 +505,7 @@ function DashboardSection({ data, system, onNavigate }: { data: AdminOverview; s
       <div className="rounded-2xl border border-slate-200 bg-white p-6">
         <div className="mb-4 flex items-center justify-between">
           <h3 className="text-sm font-bold text-navy-900">Recent Gateway Events</h3>
-          <button onClick={() => onNavigate("gateways")} className="text-[11px] font-semibold text-accent-600 hover:text-accent-700">View all</button>
+          <button type="button" onClick={() => onNavigate("gateways")} className="text-[11px] font-semibold text-accent-600 hover:text-accent-700">View all</button>
         </div>
         {data.recentWebhooks.length === 0 ? (
           <p className="py-6 text-center text-xs text-slate-500">No webhook events recorded yet.</p>
@@ -718,11 +718,11 @@ function TenantSection({ data, toast: showToast, setError, reload }: {
             </>
           )}
           <div className="flex justify-end gap-2 pt-2">
-            <button onClick={() => { setModalAction(null); setModalInput(""); }}
+            <button type="button" onClick={() => { setModalAction(null); setModalInput(""); }}
               className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-bold text-navy-900 hover:bg-slate-50">
               Cancel
             </button>
-            <button onClick={() => void executeModalAction()} disabled={savingOrg !== null}
+            <button type="button" onClick={() => void executeModalAction()} disabled={savingOrg !== null}
               className={`rounded-xl px-4 py-2 text-xs font-bold text-white ${
                 modalAction?.type === "SUSPEND" ? "bg-red-600 hover:bg-red-700" : "bg-accent-500 hover:bg-accent-600"
               } disabled:opacity-50`}>
@@ -753,7 +753,7 @@ function TenantSection({ data, toast: showToast, setError, reload }: {
             <option value="all">All Plans</option>
             {plans.map((p) => <option key={p} value={p}>{p.toUpperCase()}</option>)}
           </select>
-          <button onClick={exportCSV} className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-xs font-semibold text-navy-900 hover:bg-slate-50">
+          <button type="button" onClick={exportCSV} className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-xs font-semibold text-navy-900 hover:bg-slate-50">
             <Download className="h-3.5 w-3.5" /> Export CSV
           </button>
         </div>
@@ -805,7 +805,7 @@ function TenantSection({ data, toast: showToast, setError, reload }: {
                           {open ? <ChevronDown className="h-3.5 w-3.5 shrink-0 text-slate-400" /> : <ChevronRight className="h-3.5 w-3.5 shrink-0 text-slate-400" />}
                           <div>
                             <p className="font-bold text-navy-900">{org.name}</p>
-                            <button onClick={(e) => { e.stopPropagation(); copyToClipboard(org.id); }} className="group inline-flex items-center gap-1 font-mono text-[10px] text-slate-400 hover:text-accent-600">
+                            <button type="button" onClick={(e) => { e.stopPropagation(); copyToClipboard(org.id); }} className="group inline-flex items-center gap-1 font-mono text-[10px] text-slate-400 hover:text-accent-600">
                               {org.id.slice(0, 12)}… <Copy className="h-2.5 w-2.5 opacity-0 group-hover:opacity-100" />
                             </button>
                           </div>
@@ -883,11 +883,11 @@ function TenantSection({ data, toast: showToast, setError, reload }: {
                                     </div>
                                   ) : <p className="text-[11px] text-slate-500">No billing record.</p>}
                                   <div className="mt-4 flex flex-wrap gap-2">
-                                    <button disabled={savingOrg === org.id} onClick={() => { setModalAction({ type: "EXTEND_TRIAL", orgId: org.id, orgName: org.name }); setModalInput("15"); }}
+                                    <button type="button" disabled={savingOrg === org.id} onClick={() => { setModalAction({ type: "EXTEND_TRIAL", orgId: org.id, orgName: org.name }); setModalInput("15"); }}
                                       className="inline-flex items-center gap-1 rounded-lg border border-accent-200 bg-accent-50 px-2.5 py-1.5 text-[11px] font-bold text-accent-700 hover:bg-accent-100">
                                       <Clock className="h-3 w-3" /> Extend Trial
                                     </button>
-                                    <button disabled={savingOrg === org.id} onClick={() => { setModalAction({ type: "GRANT_GRACE", orgId: org.id, orgName: org.name }); setModalInput("5"); }}
+                                    <button type="button" disabled={savingOrg === org.id} onClick={() => { setModalAction({ type: "GRANT_GRACE", orgId: org.id, orgName: org.name }); setModalInput("5"); }}
                                       className="inline-flex items-center gap-1 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-[11px] font-bold text-amber-800 hover:bg-amber-100">
                                       <Hourglass className="h-3 w-3" /> Grant Grace
                                     </button>
@@ -909,13 +909,13 @@ function TenantSection({ data, toast: showToast, setError, reload }: {
                                           <Badge color={mbr.totpEnabled ? "blue" : "slate"}>{mbr.totpEnabled ? "2FA" : "No 2FA"}</Badge>
                                           <div className="flex gap-1">
                                             {mbr.totpEnabled && (
-                                              <button disabled={savingOrg === mbr.userId} onClick={() => void userAction(org.id, mbr.userId, "RESET_2FA", mbr.email)}
+                                              <button type="button" disabled={savingOrg === mbr.userId} onClick={() => void userAction(org.id, mbr.userId, "RESET_2FA", mbr.email)}
                                                 className="rounded-lg border border-red-200 bg-red-50 p-1 text-red-600 hover:bg-red-100" title="Reset 2FA">
                                                 <KeyRound className="h-3 w-3" />
                                               </button>
                                             )}
                                             {!mbr.emailVerified && (
-                                              <button disabled={savingOrg === mbr.userId} onClick={() => void userAction(org.id, mbr.userId, "FORCE_VERIFY", mbr.email)}
+                                              <button type="button" disabled={savingOrg === mbr.userId} onClick={() => void userAction(org.id, mbr.userId, "FORCE_VERIFY", mbr.email)}
                                                 className="rounded-lg border border-emerald-200 bg-emerald-50 p-1 text-emerald-600 hover:bg-emerald-100" title="Force verify email">
                                                 <MailCheck className="h-3 w-3" />
                                               </button>
@@ -959,7 +959,7 @@ function TenantSection({ data, toast: showToast, setError, reload }: {
         {/* Pagination */}
         {totalPages > 1 && (
           <div className="flex items-center justify-between">
-            <button disabled={page === 0} onClick={() => setPage(page - 1)}
+            <button type="button" disabled={page === 0} onClick={() => setPage(page - 1)}
               className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-navy-900 hover:bg-slate-50 disabled:opacity-50">
               <ChevronLeft className="h-3 w-3" /> Previous
             </button>
@@ -967,14 +967,14 @@ function TenantSection({ data, toast: showToast, setError, reload }: {
               {Array.from({ length: Math.min(totalPages, 7) }, (_, i) => {
                 const p = totalPages <= 7 ? i : i < 3 ? i : i < 5 ? Math.max(page - 1 + (i - 3), 3) : totalPages - (7 - i);
                 return (
-                  <button key={p} onClick={() => setPage(p)}
+                  <button type="button" key={p} onClick={() => setPage(p)}
                     className={`h-8 w-8 rounded-lg text-xs font-bold ${page === p ? "bg-navy-900 text-white" : "text-slate-600 hover:bg-slate-100"}`}>
                     {p + 1}
                   </button>
                 );
               })}
             </div>
-            <button disabled={page >= totalPages - 1} onClick={() => setPage(page + 1)}
+            <button type="button" disabled={page >= totalPages - 1} onClick={() => setPage(page + 1)}
               className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-navy-900 hover:bg-slate-50 disabled:opacity-50">
               Next <ChevronRight className="h-3 w-3" />
             </button>
@@ -1015,7 +1015,7 @@ function InquirySection({ data, toast: showToast, setError, reload }: {
     <div className="space-y-4">
       <div className="flex flex-wrap gap-2">
         {(["all", "OPEN", "IN_REVIEW", "RESOLVED"] as const).map((f) => (
-          <button key={f} onClick={() => setFilter(f)}
+          <button type="button" key={f} onClick={() => setFilter(f)}
             className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold transition ${filter === f ? "bg-navy-900 text-white" : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"}`}>
             {f === "all" ? "All" : f.replace("_", " ")}
             <span className={`rounded-full px-1.5 py-0.5 text-[9px] ${filter === f ? "bg-white/20" : "bg-slate-100"}`}>{counts[f]}</span>
@@ -1060,7 +1060,7 @@ function InquirySection({ data, toast: showToast, setError, reload }: {
                     </div>
                     <div className="flex gap-2">
                       {(["OPEN", "IN_REVIEW", "RESOLVED"] as const).filter((s) => s !== inq.status).map((s) => (
-                        <button key={s} disabled={saving === inq.id} onClick={() => void updateStatus(inq.id, s)}
+                        <button type="button" key={s} disabled={saving === inq.id} onClick={() => void updateStatus(inq.id, s)}
                           className={`rounded-lg px-3 py-1.5 text-[11px] font-bold ${
                             s === "RESOLVED" ? "border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100" :
                             s === "IN_REVIEW" ? "border border-amber-200 bg-amber-50 text-amber-700 hover:bg-amber-100" :
@@ -1289,7 +1289,7 @@ function SystemSection({ system, loading, onRefresh, onTestEmail, emailTesting }
   return (
     <div className="space-y-6">
       <div className="flex justify-end">
-        <button onClick={onRefresh} className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-bold text-navy-900 hover:bg-slate-50">
+        <button type="button" onClick={onRefresh} className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-bold text-navy-900 hover:bg-slate-50">
           <RefreshCw className="h-3.5 w-3.5" /> Refresh
         </button>
       </div>
@@ -1312,7 +1312,7 @@ function SystemSection({ system, loading, onRefresh, onTestEmail, emailTesting }
             <HealthIndicator ok={system.engine.reachable} label={`E-invoice engine${system.engine.url ? ` (${system.engine.url})` : ""}`} warn={!system.engine.reachable} />
           </div>
           <div className="mt-4 border-t border-slate-100 pt-4">
-            <button disabled={emailTesting} onClick={onTestEmail}
+            <button type="button" disabled={emailTesting} onClick={onTestEmail}
               className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-[11px] font-bold text-navy-900 hover:bg-slate-50 disabled:opacity-50">
               {emailTesting ? <Loader2 className="h-3 w-3 animate-spin" /> : <Mail className="h-3 w-3" />}
               Send test email to me
@@ -1525,7 +1525,7 @@ export default function SuperAdminPage() {
         {/* Top bar */}
         <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-slate-200 bg-white/95 px-6 backdrop-blur-sm">
           <div className="flex items-center gap-4">
-            <button onClick={() => setMobileSidebarOpen(true)} className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 lg:hidden">
+            <button type="button" onClick={() => setMobileSidebarOpen(true)} className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 lg:hidden">
               <Menu className="h-5 w-5" />
             </button>
             <div>
@@ -1533,7 +1533,7 @@ export default function SuperAdminPage() {
             </div>
           </div>
           <div className="flex items-center gap-3">
-            <button onClick={() => void load()} className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-navy-900 hover:bg-slate-50">
+            <button type="button" onClick={() => void load()} className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-navy-900 hover:bg-slate-50">
               <RefreshCw className="h-3.5 w-3.5" /> Refresh
             </button>
             <button

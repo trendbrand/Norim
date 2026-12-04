@@ -445,6 +445,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   <button
                     type="button"
                     aria-label="Notifications"
+                    aria-expanded={notifOpen}
                     onClick={() => {
                       setNotifOpen((v) => !v);
                       setUserMenuOpen(false);
@@ -499,6 +500,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <div className="relative">
                   <button
                     type="button"
+                    aria-label="Account menu"
+                    aria-expanded={userMenuOpen}
                     onClick={() => {
                       setUserMenuOpen((v) => !v);
                       setNotifOpen(false);

@@ -56,7 +56,7 @@ export function CopilotPanel({ open, onClose }: { open: boolean; onClose: () => 
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end bg-slate-900/40 backdrop-blur-xs" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex justify-end bg-slate-900/40 backdrop-blur-xs" role="dialog" aria-modal="true" aria-label="Compliance Copilot" onClick={onClose}>
       <div
         className="flex h-full w-full max-w-md flex-col border-l border-slate-200 bg-white shadow-2xl"
         onClick={(e) => e.stopPropagation()}
@@ -149,11 +149,13 @@ export function CopilotPanel({ open, onClose }: { open: boolean; onClose: () => 
             value={input}
             onChange={(e) => setInput(e.target.value)}
             placeholder="Ask about BR-DE-15, Belgium, unpaid invoices…"
+            aria-label="Ask the compliance copilot"
             className="flex-1 rounded-xl border border-slate-300 px-3.5 py-2 text-xs focus:border-brand-500 focus:outline-none"
           />
           <button
             type="submit"
             disabled={loading || !input.trim()}
+            aria-label="Send question"
             className="inline-flex items-center justify-center rounded-xl bg-brand-600 px-3.5 py-2 text-white hover:bg-brand-700 disabled:opacity-50"
           >
             <Send className="h-4 w-4" />
