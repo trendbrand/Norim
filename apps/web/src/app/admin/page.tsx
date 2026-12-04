@@ -211,7 +211,7 @@ function copyToClipboard(text: string) {
 function Modal({ open, onClose, title, children, wide }: { open: boolean; onClose: () => void; title: string; children: React.ReactNode; wide?: boolean }) {
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label={title} onClick={onClose}>
       <div
         className={`relative mx-4 max-h-[85vh] overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-2xl ${wide ? "w-full max-w-3xl" : "w-full max-w-md"}`}
         onClick={(e) => e.stopPropagation()}
@@ -738,18 +738,18 @@ function TenantSection({ data, toast: showToast, setError, reload }: {
           <div className="relative flex-1">
             <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
             <input value={search} onChange={(e) => { setSearch(e.target.value); setPage(0); }}
-              placeholder="Search by name, email, ID or plan…"
+              placeholder="Search by name, email, ID or plan…" aria-label="Search organizations"
               className="w-full rounded-xl border border-slate-300 bg-white py-2.5 pl-9 pr-3 text-xs text-navy-900 placeholder:text-slate-400 focus:border-accent-500 focus:outline-none focus:ring-2 focus:ring-accent-100"
             />
           </div>
           <select value={statusFilter} onChange={(e) => { setStatusFilter(e.target.value as any); setPage(0); }}
-            className="rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-xs font-semibold text-navy-900">
+            aria-label="Filter by status" className="rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-xs font-semibold text-navy-900">
             <option value="all">All Status</option>
             <option value="ACTIVE">Active</option>
             <option value="SUSPENDED">Suspended</option>
           </select>
           <select value={planFilter} onChange={(e) => { setPlanFilter(e.target.value); setPage(0); }}
-            className="rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-xs font-semibold text-navy-900">
+            aria-label="Filter by plan" className="rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-xs font-semibold text-navy-900">
             <option value="all">All Plans</option>
             {plans.map((p) => <option key={p} value={p}>{p.toUpperCase()}</option>)}
           </select>
@@ -840,7 +840,7 @@ function TenantSection({ data, toast: showToast, setError, reload }: {
                         <div className="inline-flex items-center gap-2">
                           <select disabled={savingOrg === org.id} value={org.planTier}
                             onChange={(e) => void updateOrgPlan(org.id, e.target.value)}
-                            className="rounded-lg border border-slate-300 bg-white px-2 py-1 text-[11px] font-bold uppercase">
+                            aria-label="Plan tier" className="rounded-lg border border-slate-300 bg-white px-2 py-1 text-[11px] font-bold uppercase">
                             <option value="free">FREE</option>
                             <option value="trial">TRIAL</option>
                             <option value="starter">STARTER</option>
@@ -848,7 +848,7 @@ function TenantSection({ data, toast: showToast, setError, reload }: {
                             <option value="business">BUSINESS</option>
                             <option value="agency">AGENCY</option>
                           </select>
-                          <button disabled={savingOrg === org.id}
+                          <button type="button" disabled={savingOrg === org.id}
                             onClick={() => setModalAction({ type: org.orgStatus === "SUSPENDED" ? "REACTIVATE" : "SUSPEND", orgId: org.id, orgName: org.name, current: org.orgStatus })}
                             className={`inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[10px] font-bold ${
                               org.orgStatus === "SUSPENDED" ? "border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100" : "border border-red-200 bg-red-50 text-red-700 hover:bg-red-100"
@@ -1094,7 +1094,7 @@ function RulesSection() {
     <div className="space-y-4">
       <div className="relative max-w-sm">
         <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
-        <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Filter countries…"
+        <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Filter countries…" aria-label="Filter countries"
           className="w-full rounded-xl border border-slate-300 bg-white py-2.5 pl-9 pr-3 text-xs text-navy-900 placeholder:text-slate-400 focus:border-accent-500 focus:outline-none focus:ring-2 focus:ring-accent-100"
         />
       </div>
@@ -1157,12 +1157,12 @@ function GatewaySection({ data }: { data: AdminOverview }) {
 
       <div className="flex flex-wrap gap-3">
         <select value={providerFilter} onChange={(e) => setProviderFilter(e.target.value)}
-          className="rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-xs font-semibold text-navy-900">
+          aria-label="Filter by provider" className="rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-xs font-semibold text-navy-900">
           <option value="all">All Providers</option>
           {providers.map((p) => <option key={p} value={p}>{p.toUpperCase()}</option>)}
         </select>
         <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value as any)}
-          className="rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-xs font-semibold text-navy-900">
+          aria-label="Filter by webhook status" className="rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-xs font-semibold text-navy-900">
           <option value="all">All Status</option>
           <option value="success">Success (2xx)</option>
           <option value="error">Error (3xx+)</option>
@@ -1227,12 +1227,12 @@ function AuditSection({ data }: { data: AdminOverview }) {
       <div className="flex flex-wrap items-center gap-3">
         <div className="relative flex-1">
           <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
-          <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search audit log…"
+          <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search audit log…" aria-label="Search audit log"
             className="w-full rounded-xl border border-slate-300 bg-white py-2.5 pl-9 pr-3 text-xs text-navy-900 placeholder:text-slate-400 focus:border-accent-500 focus:outline-none focus:ring-2 focus:ring-accent-100"
           />
         </div>
         <select value={actionFilter} onChange={(e) => setActionFilter(e.target.value)}
-          className="rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-xs font-semibold text-navy-900">
+          aria-label="Filter by action" className="rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-xs font-semibold text-navy-900">
           <option value="all">All Actions</option>
           {actions.map((a) => <option key={a} value={a}>{a}</option>)}
         </select>
