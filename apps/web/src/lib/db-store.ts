@@ -3786,7 +3786,7 @@ export function getOrgAnalyticsReport(orgId: string) {
   const vatMap = new Map<string, { category: string; rate: number; netTotal: number; taxTotal: number }>();
   const countryMap = new Map<string, { country: string; count: number; grossTotal: number }>();
 
-  for (const inv of validFinalized) {
+  for (const inv of finalized) {
     const sign = inv.typeCode === 381 ? -1 : 1;
     const gross = sign * Math.abs(inv.grossAmount);
     totalInvoiced += gross;
@@ -4458,6 +4458,7 @@ export function getOrgDashboardSnapshot(orgId: string, days = 30) {
       displayStatus = "DRAFT";
     } else if (inv.status === "ACTION_REQUIRED") {
       actionRequiredCount++;
+      sentCount++;
       displayStatus = "ACTION_REQUIRED";
     } else if (inv.paymentStatus === "PAID") {
       paidCount++;
@@ -4472,7 +4473,7 @@ export function getOrgDashboardSnapshot(orgId: string, days = 30) {
       displayStatus = inv.status === "DELIVERED" ? "SENT" : "VALIDATED";
     }
 
-    if (inv.status !== "DRAFT" && inv.status !== "ACTION_REQUIRED" && inv.issueDate.startsWith(ym)) {
+    if (inv.status !== "DRAFT" && inv.issueDate.startsWith(ym)) {
       invoicedThisMonth += inv.typeCode === 381 ? -Math.abs(inv.grossAmount) : inv.grossAmount;
     }
 
@@ -4513,7 +4514,7 @@ export function getOrgDashboardSnapshot(orgId: string, days = 30) {
       const invDay = (inv.createdAt || inv.issueDate).slice(0, 10);
       if (invDay <= iso) {
         created++;
-        if (inv.status === "DELIVERED" || inv.status === "VALIDATED") sent++;
+        if (inv.status !== "DRAFT") sent++;
         if (inv.paymentStatus === "PAID") paid++;
       }
     }
@@ -4521,13 +4522,14 @@ export function getOrgDashboardSnapshot(orgId: string, days = 30) {
   });
 
   const total = invoices.length;
-  const sentOnlyCount = Math.max(0, sentCount - paidCount - overdueCount);
+  const sentOnlyCount = Math.max(0, sentCount - paidCount - overdueCount - actionRequiredCount);
   const statusBreakdown = {
     total,
     paid: paidCount,
     sent: sentOnlyCount,
-    draft: draftCount + actionRequiredCount,
+    draft: draftCount,
     overdue: overdueCount,
+    actionRequired: actionRequiredCount,
   };
 
   const getStarted = [

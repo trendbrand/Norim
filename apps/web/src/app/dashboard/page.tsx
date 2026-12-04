@@ -53,7 +53,7 @@ interface DashboardPayload {
     invoicedThisMonth: number;
   };
   trendSeries: Array<{ date: string; label: string; created: number; sent: number; paid: number }>;
-  statusBreakdown: { total: number; paid: number; sent: number; draft: number; overdue: number };
+  statusBreakdown: { total: number; paid: number; sent: number; draft: number; overdue: number; actionRequired: number };
   recentInvoices: Array<{
     id: string;
     invoiceNumber: string;
@@ -186,6 +186,7 @@ function StatusDonutChart({ breakdown, t }: { breakdown: DashboardPayload["statu
     { label: t.statusSent, count: breakdown.sent, color: "#2563EB" },
     { label: t.statusDraft, count: breakdown.draft, color: "#FD7C05" },
     { label: t.statusOverdue, count: breakdown.overdue, color: "#DC2626" },
+    { label: t.statusActionRequired, count: breakdown.actionRequired, color: "#D97706" },
   ];
 
   const r = 46;

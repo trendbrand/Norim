@@ -1224,6 +1224,7 @@ export interface DashboardStrings {
   statusSent: string;
   statusDraft: string;
   statusOverdue: string;
+  statusActionRequired: string;
   invoicesWord: string;
   yourPlan: string;
   freeTrial: string;
@@ -1293,6 +1294,7 @@ export const DASHBOARD_STRINGS: Record<AppLocale, DashboardStrings> = {
     statusSent: "Sent",
     statusDraft: "Draft / Review",
     statusOverdue: "Overdue",
+    statusActionRequired: "Action Required",
     invoicesWord: "Invoices",
     yourPlan: "Your Plan",
     freeTrial: "Free Trial",
@@ -1360,6 +1362,7 @@ export const DASHBOARD_STRINGS: Record<AppLocale, DashboardStrings> = {
     statusSent: "Versendet",
     statusDraft: "Entwurf / Prüfung",
     statusOverdue: "Überfällig",
+    statusActionRequired: "Aktion erforderlich",
     invoicesWord: "Rechnungen",
     yourPlan: "Ihr Tarif",
     freeTrial: "Kostenlose Testphase",
@@ -1427,6 +1430,7 @@ export const DASHBOARD_STRINGS: Record<AppLocale, DashboardStrings> = {
     statusSent: "Envoyées",
     statusDraft: "Brouillon / revue",
     statusOverdue: "En retard",
+    statusActionRequired: "Action requise",
     invoicesWord: "Factures",
     yourPlan: "Votre offre",
     freeTrial: "Essai gratuit",
