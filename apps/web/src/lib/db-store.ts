@@ -5182,3 +5182,179 @@ export function updateHelpArticle(
   if (result.changes > 0) recordPlatformAdminAudit(actorEmail, "ARTICLE_UPDATED", null, `Article ${id}`);
   return result.changes > 0;
 }
+
+// ============================================================================
+// Platform Admin: Billing overview (A05-A07)
+// ============================================================================
+
+export interface PlatformBillingOverview {
+  mrrByPlan: { planTier: string; count: number; mrr: number }[];
+  byStatus: { status: string; count: number }[];
+  recentChanges: { orgId: string; orgName: string; planTier: string; status: string; updatedAt: string }[];
+  totalMrr: number;
+  totalSubscriptions: number;
+}
+
+const BILLING_TIER_PRICE: Record<string, number> = { free: 0, trial: 0, solo: 19, business: 49, agency: 149 };
+
+export function getPlatformBillingOverview(): PlatformBillingOverview {
+  const db = getDb();
+  const rows = db.prepare(
+    `SELECT s.plan_tier, s.status, s.updated_at, s.org_id, o.name
+     FROM subscriptions s JOIN organizations o ON o.id = s.org_id
+     ORDER BY s.updated_at DESC`
+  ).all() as Array<Record<string, any>>;
+
+  const planMap = new Map<string, { count: number; mrr: number }>();
+  const statusMap = new Map<string, number>();
+  for (const r of rows) {
+    const tier = r.plan_tier || "free";
+    const stat = r.status || "active";
+    const e = planMap.get(tier) ?? { count: 0, mrr: 0 };
+    e.count++; e.mrr += (BILLING_TIER_PRICE[tier] ?? 0);
+    planMap.set(tier, e);
+    statusMap.set(stat, (statusMap.get(stat) ?? 0) + 1);
+  }
+
+  return {
+    mrrByPlan: [...planMap.entries()].map(([planTier, v]) => ({ planTier, ...v })),
+    byStatus: [...statusMap.entries()].map(([status, count]) => ({ status, count })),
+    recentChanges: rows.slice(0, 20).map((r) => ({ orgId: r.org_id, orgName: r.name, planTier: r.plan_tier || "free", status: r.status || "active", updatedAt: r.updated_at })),
+    totalMrr: [...planMap.values()].reduce((s, v) => s + v.mrr, 0),
+    totalSubscriptions: rows.length,
+  };
+}
+
+export function adminChangePlan(orgId: string, planTier: string, actorEmail: string): boolean {
+  const db = getDb();
+  const now = new Date().toISOString();
+  const quota: Record<string, number> = { free: 3, trial: 10, solo: 50, business: 200, agency: 1000 };
+  const result = db.prepare("UPDATE subscriptions SET plan_tier = ?, monthly_quota = ?, updated_at = ? WHERE org_id = ?").run(planTier, quota[planTier] ?? 50, now, orgId);
+  if (result.changes > 0) recordPlatformAdminAudit(actorEmail, "PLAN_CHANGED", orgId, `Plan → ${planTier}`);
+  return result.changes > 0;
+}
+
+// ============================================================================
+// Platform Admin: Document processing health (A08)
+// ============================================================================
+
+export interface ProcessingHealthOverview {
+  totalJobs: number;
+  byStatus: { status: string; count: number }[];
+  byChannel: { channel: string; count: number; failed: number }[];
+  recentFailures: { id: string; orgId: string; invoiceNumber: string; channel: string; lastError: string; attempts: number; createdAt: string }[];
+  queueDepth: number;
+  avgAttempts: number;
+}
+
+export function getProcessingHealthOverview(): ProcessingHealthOverview {
+  const db = getDb();
+  const byStatus = db.prepare("SELECT status, COUNT(*) as count FROM transmission_jobs GROUP BY status").all() as Array<{ status: string; count: number }>;
+  const byChannel = db.prepare(
+    `SELECT channel, COUNT(*) as count, SUM(CASE WHEN status = 'FAILED' THEN 1 ELSE 0 END) as failed FROM transmission_jobs GROUP BY channel`
+  ).all() as Array<{ channel: string; count: number; failed: number }>;
+  const totalJobs = byStatus.reduce((s, r) => s + Number(r.count), 0);
+  const queueDepth = Number((db.prepare("SELECT COUNT(*) as c FROM transmission_jobs WHERE status IN ('QUEUED','RETRYING')").get() as { c: number }).c);
+  const avgRow = db.prepare("SELECT AVG(attempts) as avg FROM transmission_jobs WHERE status IN ('DELIVERED','FAILED')").get() as { avg: number | null };
+  const recentFailures = db.prepare(
+    `SELECT id, org_id, invoice_number, channel, last_error, attempts, created_at
+     FROM transmission_jobs WHERE status = 'FAILED'
+     ORDER BY created_at DESC LIMIT 20`
+  ).all() as Array<Record<string, any>>;
+
+  return {
+    totalJobs,
+    byStatus: byStatus.map((r) => ({ status: r.status, count: Number(r.count) })),
+    byChannel: byChannel.map((r) => ({ channel: r.channel, count: Number(r.count), failed: Number(r.failed) })),
+    recentFailures: recentFailures.map((r) => ({ id: r.id, orgId: r.org_id, invoiceNumber: r.invoice_number, channel: r.channel, lastError: r.last_error || "", attempts: Number(r.attempts), createdAt: r.created_at })),
+    queueDepth,
+    avgAttempts: avgRow.avg ?? 0,
+  };
+}
+
+export function retryFailedJob(jobId: string, actorEmail: string): boolean {
+  const db = getDb();
+  const now = new Date().toISOString();
+  const result = db.prepare("UPDATE transmission_jobs SET status = 'QUEUED', next_attempt_at = ?, updated_at = ? WHERE id = ? AND status = 'FAILED'").run(now, now, jobId);
+  if (result.changes > 0) recordPlatformAdminAudit(actorEmail, "JOB_RETRIED", null, `Job ${jobId}`);
+  return result.changes > 0;
+}
+
+// ============================================================================
+// Platform Admin: Partner directory (A15)
+// ============================================================================
+
+export interface PartnerIntegration {
+  id: string;
+  name: string;
+  type: "ACCOUNTING" | "ERP" | "TAX" | "MARKETPLACE" | "BANKING" | "LOGISTICS";
+  status: "ACTIVE" | "BETA" | "PLANNED" | "DEPRECATED";
+  apiEndpoint: string;
+  logoUrl: string;
+  description: string;
+  contactEmail: string;
+  tenantCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export function listPartnerIntegrations(status?: string): PartnerIntegration[] {
+  const db = getDb();
+  ensurePartnerIntegrationsTable(db);
+  const sql = status
+    ? "SELECT * FROM partner_integrations WHERE status = ? ORDER BY name ASC"
+    : "SELECT * FROM partner_integrations ORDER BY name ASC";
+  const rows = (status ? db.prepare(sql).all(status) : db.prepare(sql).all()) as Array<Record<string, any>>;
+  return rows.map(mapPartnerRow);
+}
+
+export function createPartnerIntegration(
+  name: string, type: PartnerIntegration["type"], description: string, apiEndpoint: string, contactEmail: string, actorEmail: string
+): PartnerIntegration {
+  const db = getDb();
+  ensurePartnerIntegrationsTable(db);
+  const id = `partner_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+  const now = new Date().toISOString();
+  db.prepare(
+    `INSERT INTO partner_integrations (id, name, type, status, api_endpoint, logo_url, description, contact_email, tenant_count, created_at, updated_at)
+     VALUES (?, ?, ?, 'PLANNED', ?, '', ?, ?, 0, ?, ?)`
+  ).run(id, name, type, apiEndpoint, description, contactEmail, now, now);
+  recordPlatformAdminAudit(actorEmail, "PARTNER_CREATED", null, `Partner: ${name}`);
+  return { id, name, type, status: "PLANNED", apiEndpoint, logoUrl: "", description, contactEmail, tenantCount: 0, createdAt: now, updatedAt: now };
+}
+
+export function updatePartnerStatus(id: string, status: PartnerIntegration["status"], actorEmail: string): boolean {
+  const db = getDb();
+  ensurePartnerIntegrationsTable(db);
+  const now = new Date().toISOString();
+  const result = db.prepare("UPDATE partner_integrations SET status = ?, updated_at = ? WHERE id = ?").run(status, now, id);
+  if (result.changes > 0) recordPlatformAdminAudit(actorEmail, `PARTNER_${status}`, null, `Partner ${id}`);
+  return result.changes > 0;
+}
+
+function ensurePartnerIntegrationsTable(db: ReturnType<typeof getDb>) {
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS partner_integrations (
+      id TEXT PRIMARY KEY,
+      name TEXT NOT NULL,
+      type TEXT NOT NULL DEFAULT 'ERP',
+      status TEXT NOT NULL DEFAULT 'PLANNED',
+      api_endpoint TEXT NOT NULL DEFAULT '',
+      logo_url TEXT NOT NULL DEFAULT '',
+      description TEXT NOT NULL DEFAULT '',
+      contact_email TEXT NOT NULL DEFAULT '',
+      tenant_count INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    )
+  `);
+}
+
+function mapPartnerRow(r: Record<string, any>): PartnerIntegration {
+  return {
+    id: r.id, name: r.name, type: r.type, status: r.status,
+    apiEndpoint: r.api_endpoint, logoUrl: r.logo_url, description: r.description,
+    contactEmail: r.contact_email, tenantCount: Number(r.tenant_count),
+    createdAt: r.created_at, updatedAt: r.updated_at,
+  };
+}

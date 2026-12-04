@@ -24,11 +24,13 @@ import {
   FileEdit,
   Flag,
   Globe2,
+  HandCoins,
   Headphones,
   Hash,
   Hourglass,
   KeyRound,
   LayoutDashboard,
+  Link2,
   Loader2,
   LogOut,
   Mail,
@@ -39,6 +41,7 @@ import {
   PanelLeftOpen,
   RefreshCw,
   Search,
+  Send,
   Server,
   Settings,
   Shield,
@@ -167,7 +170,7 @@ interface SystemHealth {
   counts: { suspendedOrgs: number; trialingOrgs: number; pastDueOrgs: number; unverifiedUsers: number; twoFaUsers: number };
 }
 
-type Section = "dashboard" | "tenants" | "inquiries" | "support" | "rules" | "gateways" | "audit" | "system" | "security" | "incidents" | "content" | "flags";
+type Section = "dashboard" | "tenants" | "inquiries" | "support" | "billing" | "rules" | "gateways" | "audit" | "system" | "security" | "incidents" | "content" | "flags" | "processing" | "partners";
 
 type SortDir = "asc" | "desc";
 type OrgSortKey = "name" | "ownerEmail" | "planTier" | "invoiceCount" | "createdAt" | "orgStatus";
@@ -346,12 +349,15 @@ const NAV_ITEMS: { id: Section; label: string; icon: React.ElementType; badge?: 
   { id: "tenants", label: "Organizations", icon: Users },
   { id: "inquiries", label: "Inquiries", icon: Mail, badge: true },
   { id: "support", label: "Support Cases", icon: Headphones },
+  { id: "billing", label: "Billing & Plans", icon: HandCoins },
   { id: "rules", label: "Compliance Rules", icon: Globe2 },
   { id: "gateways", label: "Gateway Logs", icon: Webhook },
+  { id: "processing", label: "Doc Processing", icon: Send },
   { id: "security", label: "Security & Privacy", icon: ShieldCheck },
   { id: "incidents", label: "Incidents", icon: AlertTriangle },
   { id: "flags", label: "Feature Flags", icon: Flag },
   { id: "content", label: "Content & SEO", icon: FileEdit },
+  { id: "partners", label: "Partners", icon: Link2 },
   { id: "audit", label: "Audit Trail", icon: Shield },
   { id: "system", label: "System & Config", icon: Server },
 ];
@@ -1759,6 +1765,299 @@ function SupportSection({ toast }: { toast: (m: string) => void }) {
 }
 
 // ---------------------------------------------------------------------------
+// Billing & Revenue Section (A05–A07)
+// ---------------------------------------------------------------------------
+
+interface BillingOverview {
+  mrrByPlan: { planTier: string; count: number; mrr: number }[];
+  byStatus: { status: string; count: number }[];
+  recentChanges: { orgId: string; orgName: string; planTier: string; status: string; updatedAt: string }[];
+  totalMrr: number;
+  totalSubscriptions: number;
+}
+
+function BillingSection({ toast }: { toast: (m: string) => void }) {
+  const [billing, setBilling] = useState<BillingOverview | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    try {
+      const r = await apiJson<BillingOverview>("/api/v1/admin/billing");
+      setBilling(r);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => { void load(); }, [load]);
+
+  const tierColor: Record<string, string> = {
+    free: "bg-slate-100 text-slate-700", trial: "bg-violet-100 text-violet-800",
+    solo: "bg-sky-100 text-sky-800", business: "bg-accent-100 text-accent-800", agency: "bg-amber-100 text-amber-800",
+  };
+
+  if (loading || !billing) {
+    return <div className="flex items-center gap-2 py-12 text-sm text-slate-400"><Loader2 className="h-4 w-4 animate-spin" /> Loading billing data…</div>;
+  }
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h2 className="text-lg font-extrabold text-navy-900">Billing & Revenue</h2>
+        <p className="text-xs text-slate-500">Platform-wide subscription metrics, MRR breakdown, and plan changes</p>
+      </div>
+
+      {/* KPI tiles */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <div className="rounded-xl border border-slate-200 bg-white p-4">
+          <p className="text-[10px] font-bold uppercase text-slate-500">Monthly Recurring Revenue</p>
+          <p className="mt-1 text-2xl font-black text-navy-900">{formatMoney(billing.totalMrr, "EUR")}</p>
+        </div>
+        <div className="rounded-xl border border-slate-200 bg-white p-4">
+          <p className="text-[10px] font-bold uppercase text-slate-500">Total Subscriptions</p>
+          <p className="mt-1 text-2xl font-black text-navy-900">{billing.totalSubscriptions}</p>
+        </div>
+        <div className="rounded-xl border border-slate-200 bg-white p-4">
+          <p className="text-[10px] font-bold uppercase text-slate-500">Paid Plans</p>
+          <p className="mt-1 text-2xl font-black text-navy-900">{billing.mrrByPlan.filter((p) => p.mrr > 0).reduce((s, p) => s + p.count, 0)}</p>
+        </div>
+      </div>
+
+      {/* MRR by plan */}
+      <div className="rounded-xl border border-slate-200 bg-white">
+        <div className="border-b border-slate-200 px-4 py-3">
+          <h3 className="text-sm font-bold text-navy-900">MRR by Plan Tier</h3>
+        </div>
+        <div className="divide-y divide-slate-100">
+          {billing.mrrByPlan.map((p) => (
+            <div key={p.planTier} className="flex items-center justify-between px-4 py-3">
+              <div className="flex items-center gap-2">
+                <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold capitalize ${tierColor[p.planTier] || "bg-slate-100 text-slate-700"}`}>{p.planTier}</span>
+                <span className="text-xs text-slate-600">{p.count} {p.count === 1 ? "tenant" : "tenants"}</span>
+              </div>
+              <span className="font-mono text-sm font-bold text-navy-900">{formatMoney(p.mrr, "EUR")}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Subscription status breakdown */}
+      <div className="rounded-xl border border-slate-200 bg-white">
+        <div className="border-b border-slate-200 px-4 py-3">
+          <h3 className="text-sm font-bold text-navy-900">Subscription Status</h3>
+        </div>
+        <div className="flex flex-wrap gap-3 p-4">
+          {billing.byStatus.map((s) => (
+            <div key={s.status} className="rounded-lg border border-slate-200 px-3 py-2">
+              <span className="text-xs font-semibold capitalize text-slate-700">{s.status}</span>
+              <span className="ml-2 font-mono text-sm font-bold text-navy-900">{s.count}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Recent plan changes */}
+      <div className="rounded-xl border border-slate-200 bg-white">
+        <div className="border-b border-slate-200 px-4 py-3">
+          <h3 className="text-sm font-bold text-navy-900">Recent Plan Changes</h3>
+        </div>
+        {billing.recentChanges.length === 0 ? (
+          <p className="p-4 text-xs text-slate-400">No recent changes</p>
+        ) : (
+          <div className="max-h-72 overflow-y-auto">
+            <table className="min-w-full divide-y divide-slate-200 text-xs">
+              <thead className="bg-slate-50 uppercase text-slate-500">
+                <tr>
+                  <th scope="col" className="px-4 py-2 text-left font-semibold">Organization</th>
+                  <th scope="col" className="px-4 py-2 text-left font-semibold">Plan</th>
+                  <th scope="col" className="px-4 py-2 text-left font-semibold">Status</th>
+                  <th scope="col" className="px-4 py-2 text-left font-semibold">Updated</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {billing.recentChanges.map((c) => (
+                  <tr key={c.orgId}>
+                    <td className="px-4 py-2 font-semibold text-navy-900">{c.orgName}</td>
+                    <td className="px-4 py-2"><span className={`rounded-full px-2 py-0.5 text-[10px] font-bold capitalize ${tierColor[c.planTier] || ""}`}>{c.planTier}</span></td>
+                    <td className="px-4 py-2 capitalize text-slate-600">{c.status}</td>
+                    <td className="px-4 py-2 font-mono text-slate-500">{fmtDate(c.updatedAt)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Document Processing Health Section (A08)
+// ---------------------------------------------------------------------------
+
+interface ProcessingOverview {
+  totalJobs: number;
+  byStatus: { status: string; count: number }[];
+  byChannel: { channel: string; count: number; failed: number }[];
+  recentFailures: { id: string; orgId: string; invoiceNumber: string; channel: string; lastError: string; attempts: number; createdAt: string }[];
+  queueDepth: number;
+  avgAttempts: number;
+}
+
+function ProcessingSection({ toast }: { toast: (m: string) => void }) {
+  const [data, setData] = useState<ProcessingOverview | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    try {
+      const r = await apiJson<ProcessingOverview>("/api/v1/admin/processing");
+      setData(r);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => { void load(); }, [load]);
+
+  async function retry(jobId: string) {
+    setBusy(true);
+    try {
+      await apiJson("/api/v1/admin/processing", { method: "POST", body: JSON.stringify({ action: "RETRY", jobId }) });
+      toast("Job re-queued");
+      await load();
+    } catch (err) {
+      toast(err instanceof Error ? err.message : "Failed");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const statColor: Record<string, string> = {
+    QUEUED: "bg-sky-100 text-sky-800", RETRYING: "bg-amber-100 text-amber-800",
+    DELIVERED: "bg-emerald-100 text-emerald-800", FAILED: "bg-red-100 text-red-800",
+    CANCELLED: "bg-slate-200 text-slate-500",
+  };
+
+  if (loading || !data) {
+    return <div className="flex items-center gap-2 py-12 text-sm text-slate-400"><Loader2 className="h-4 w-4 animate-spin" /> Loading processing data…</div>;
+  }
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h2 className="text-lg font-extrabold text-navy-900">Document Processing Health</h2>
+        <p className="text-xs text-slate-500">Transmission queue depth, channel throughput, and failure tracking</p>
+      </div>
+
+      {/* KPI tiles */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">
+        <div className="rounded-xl border border-slate-200 bg-white p-4">
+          <p className="text-[10px] font-bold uppercase text-slate-500">Total Jobs</p>
+          <p className="mt-1 text-2xl font-black text-navy-900">{data.totalJobs}</p>
+        </div>
+        <div className="rounded-xl border border-slate-200 bg-white p-4">
+          <p className="text-[10px] font-bold uppercase text-slate-500">Queue Depth</p>
+          <p className={`mt-1 text-2xl font-black ${data.queueDepth > 10 ? "text-red-600" : "text-navy-900"}`}>{data.queueDepth}</p>
+        </div>
+        <div className="rounded-xl border border-slate-200 bg-white p-4">
+          <p className="text-[10px] font-bold uppercase text-slate-500">Avg Attempts</p>
+          <p className="mt-1 text-2xl font-black text-navy-900">{data.avgAttempts.toFixed(1)}</p>
+        </div>
+        <div className="rounded-xl border border-slate-200 bg-white p-4">
+          <p className="text-[10px] font-bold uppercase text-slate-500">Failed Jobs</p>
+          <p className="mt-1 text-2xl font-black text-red-600">{data.byStatus.find((s) => s.status === "FAILED")?.count ?? 0}</p>
+        </div>
+      </div>
+
+      {/* Status breakdown */}
+      <div className="rounded-xl border border-slate-200 bg-white">
+        <div className="border-b border-slate-200 px-4 py-3">
+          <h3 className="text-sm font-bold text-navy-900">Jobs by Status</h3>
+        </div>
+        <div className="flex flex-wrap gap-3 p-4">
+          {data.byStatus.map((s) => (
+            <div key={s.status} className="flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2">
+              <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${statColor[s.status] || "bg-slate-100 text-slate-700"}`}>{s.status}</span>
+              <span className="font-mono text-sm font-bold text-navy-900">{s.count}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Channel breakdown */}
+      <div className="rounded-xl border border-slate-200 bg-white">
+        <div className="border-b border-slate-200 px-4 py-3">
+          <h3 className="text-sm font-bold text-navy-900">Throughput by Channel</h3>
+        </div>
+        {data.byChannel.length === 0 ? (
+          <p className="p-4 text-xs text-slate-400">No transmission data</p>
+        ) : (
+          <div className="divide-y divide-slate-100">
+            {data.byChannel.map((ch) => (
+              <div key={ch.channel} className="flex items-center justify-between px-4 py-3">
+                <div className="flex items-center gap-2">
+                  <Send className="h-3.5 w-3.5 text-slate-400" />
+                  <span className="text-xs font-semibold text-navy-900">{ch.channel}</span>
+                </div>
+                <div className="flex items-center gap-4 text-xs">
+                  <span className="text-slate-600">{ch.count} total</span>
+                  {ch.failed > 0 && <span className="font-bold text-red-600">{ch.failed} failed ({((ch.failed / ch.count) * 100).toFixed(1)}%)</span>}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Recent failures */}
+      <div className="rounded-xl border border-slate-200 bg-white">
+        <div className="border-b border-slate-200 px-4 py-3">
+          <h3 className="text-sm font-bold text-navy-900">Recent Failures</h3>
+          <p className="text-[11px] text-slate-500">Failed transmission jobs with retry option</p>
+        </div>
+        {data.recentFailures.length === 0 ? (
+          <div className="flex flex-col items-center gap-2 p-8 text-center">
+            <CheckCircle2 className="h-8 w-8 text-emerald-500" />
+            <p className="text-sm font-bold text-emerald-800">No failed jobs</p>
+          </div>
+        ) : (
+          <div className="max-h-80 overflow-y-auto">
+            <table className="min-w-full divide-y divide-slate-200 text-xs">
+              <thead className="bg-slate-50 uppercase text-slate-500">
+                <tr>
+                  <th scope="col" className="px-4 py-2 text-left font-semibold">Invoice</th>
+                  <th scope="col" className="px-4 py-2 text-left font-semibold">Channel</th>
+                  <th scope="col" className="px-4 py-2 text-left font-semibold">Error</th>
+                  <th scope="col" className="px-4 py-2 text-left font-semibold">Attempts</th>
+                  <th scope="col" className="px-4 py-2 text-right font-semibold">Action</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {data.recentFailures.map((f) => (
+                  <tr key={f.id}>
+                    <td className="px-4 py-2 font-semibold text-navy-900">{f.invoiceNumber}</td>
+                    <td className="px-4 py-2 text-slate-600">{f.channel}</td>
+                    <td className="max-w-[200px] truncate px-4 py-2 text-red-600" title={f.lastError}>{f.lastError || "—"}</td>
+                    <td className="px-4 py-2 font-mono">{f.attempts}</td>
+                    <td className="px-4 py-2 text-right">
+                      <button type="button" disabled={busy} onClick={() => void retry(f.id)} className="text-[11px] font-bold text-accent-700 hover:underline disabled:opacity-50">Retry</button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
 // Security & Privacy Section (A09–A10)
 // ---------------------------------------------------------------------------
 
@@ -2392,6 +2691,188 @@ function ContentSection({ toast }: { toast: (m: string) => void }) {
 }
 
 // ---------------------------------------------------------------------------
+// Partner Integrations Section (A15)
+// ---------------------------------------------------------------------------
+
+interface PartnerRow {
+  id: string;
+  name: string;
+  type: "ACCOUNTING" | "ERP" | "TAX" | "MARKETPLACE" | "BANKING" | "LOGISTICS";
+  status: "ACTIVE" | "BETA" | "PLANNED" | "DEPRECATED";
+  apiEndpoint: string;
+  logoUrl: string;
+  description: string;
+  contactEmail: string;
+  tenantCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+function PartnerSection({ toast }: { toast: (m: string) => void }) {
+  const [partners, setPartners] = useState<PartnerRow[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [creating, setCreating] = useState(false);
+  const [form, setForm] = useState({ name: "", type: "ERP" as PartnerRow["type"], description: "", apiEndpoint: "", contactEmail: "" });
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (!creating) return;
+    const h = (e: KeyboardEvent) => { if (e.key === "Escape") setCreating(false); };
+    window.addEventListener("keydown", h);
+    return () => window.removeEventListener("keydown", h);
+  }, [creating]);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    try {
+      const r = await apiJson<{ partners: PartnerRow[] }>("/api/v1/admin/partners");
+      setPartners(r.partners);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => { void load(); }, [load]);
+
+  async function create(e: React.FormEvent) {
+    e.preventDefault();
+    if (!form.name) return;
+    setBusy(true);
+    try {
+      await apiJson("/api/v1/admin/partners", { method: "POST", body: JSON.stringify({ action: "CREATE", ...form }) });
+      toast("Partner added");
+      setCreating(false);
+      setForm({ name: "", type: "ERP", description: "", apiEndpoint: "", contactEmail: "" });
+      await load();
+    } catch (err) {
+      toast(err instanceof Error ? err.message : "Failed");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function updateStatus(id: string, status: PartnerRow["status"]) {
+    try {
+      await apiJson("/api/v1/admin/partners", { method: "POST", body: JSON.stringify({ action: "UPDATE_STATUS", id, status }) });
+      toast(`Partner → ${status}`);
+      await load();
+    } catch (err) {
+      toast(err instanceof Error ? err.message : "Failed");
+    }
+  }
+
+  const statusColor: Record<string, string> = {
+    ACTIVE: "bg-emerald-100 text-emerald-800", BETA: "bg-violet-100 text-violet-800",
+    PLANNED: "bg-sky-100 text-sky-800", DEPRECATED: "bg-slate-200 text-slate-500",
+  };
+  const typeColor: Record<string, string> = {
+    ACCOUNTING: "bg-blue-100 text-blue-800", ERP: "bg-indigo-100 text-indigo-800",
+    TAX: "bg-amber-100 text-amber-800", MARKETPLACE: "bg-pink-100 text-pink-800",
+    BANKING: "bg-emerald-100 text-emerald-800", LOGISTICS: "bg-orange-100 text-orange-800",
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between">
+        <div>
+          <h2 className="text-lg font-extrabold text-navy-900">Partner Directory</h2>
+          <p className="text-xs text-slate-500">Track accounting, ERP, tax, marketplace and banking integrations</p>
+        </div>
+        <button type="button" onClick={() => setCreating(true)} className="inline-flex items-center gap-1.5 rounded-xl bg-accent-600 px-4 py-2 text-xs font-bold text-white hover:bg-accent-700">
+          + Add Partner
+        </button>
+      </div>
+
+      {loading ? (
+        <div className="flex items-center gap-2 py-12 text-sm text-slate-400"><Loader2 className="h-4 w-4 animate-spin" /> Loading…</div>
+      ) : partners.length === 0 ? (
+        <div className="rounded-xl border border-slate-200 bg-white p-8 text-center">
+          <Link2 className="mx-auto h-8 w-8 text-slate-300" />
+          <p className="mt-2 text-sm font-bold text-slate-700">No partner integrations yet</p>
+          <p className="text-xs text-slate-500">Add accounting, ERP, or marketplace partners to track integration health</p>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          {partners.map((p) => (
+            <div key={p.id} className="rounded-xl border border-slate-200 bg-white p-4">
+              <div className="flex items-start justify-between">
+                <div>
+                  <div className="flex items-center gap-2">
+                    <h3 className="text-sm font-bold text-navy-900">{p.name}</h3>
+                    <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${statusColor[p.status] || ""}`}>{p.status}</span>
+                  </div>
+                  <div className="mt-1 flex items-center gap-2">
+                    <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${typeColor[p.type] || ""}`}>{p.type}</span>
+                    {p.tenantCount > 0 && <span className="text-[10px] text-slate-500">{p.tenantCount} tenants</span>}
+                  </div>
+                  {p.description && <p className="mt-1 text-xs text-slate-600">{p.description}</p>}
+                  {p.apiEndpoint && <p className="mt-0.5 font-mono text-[10px] text-slate-400">{p.apiEndpoint}</p>}
+                  {p.contactEmail && <p className="mt-0.5 text-[10px] text-slate-500">Contact: {p.contactEmail}</p>}
+                </div>
+                <div className="flex flex-col gap-1">
+                  {p.status === "PLANNED" && <button type="button" onClick={() => void updateStatus(p.id, "BETA")} className="text-[10px] font-bold text-violet-700 hover:underline">→ Beta</button>}
+                  {p.status === "BETA" && <button type="button" onClick={() => void updateStatus(p.id, "ACTIVE")} className="text-[10px] font-bold text-emerald-700 hover:underline">→ Active</button>}
+                  {(p.status === "ACTIVE" || p.status === "BETA") && <button type="button" onClick={() => void updateStatus(p.id, "DEPRECATED")} className="text-[10px] font-bold text-slate-500 hover:underline">Deprecate</button>}
+                  {p.status === "DEPRECATED" && <button type="button" onClick={() => void updateStatus(p.id, "PLANNED")} className="text-[10px] font-bold text-sky-700 hover:underline">Restore</button>}
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {creating && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label="Add partner" onClick={() => setCreating(false)}>
+          <div className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-base font-extrabold text-navy-900">Add Partner Integration</h3>
+              <button type="button" onClick={() => setCreating(false)} className="rounded-lg p-1 text-slate-400 hover:bg-slate-100"><X className="h-4 w-4" /></button>
+            </div>
+            <form onSubmit={(e) => void create(e)} className="space-y-3">
+              <label className="block text-xs font-semibold text-slate-700">
+                Partner Name
+                <input aria-label="Partner name" className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-xs focus:border-accent-500 focus:outline-none" value={form.name} onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))} required />
+              </label>
+              <div className="grid grid-cols-2 gap-3">
+                <label className="block text-xs font-semibold text-slate-700">
+                  Type
+                  <select aria-label="Partner type" className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-xs" value={form.type} onChange={(e) => setForm((f) => ({ ...f, type: e.target.value as PartnerRow["type"] }))}>
+                    <option value="ACCOUNTING">Accounting</option>
+                    <option value="ERP">ERP</option>
+                    <option value="TAX">Tax</option>
+                    <option value="MARKETPLACE">Marketplace</option>
+                    <option value="BANKING">Banking</option>
+                    <option value="LOGISTICS">Logistics</option>
+                  </select>
+                </label>
+                <label className="block text-xs font-semibold text-slate-700">
+                  Contact Email
+                  <input aria-label="Contact email" type="email" className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-xs focus:border-accent-500 focus:outline-none" value={form.contactEmail} onChange={(e) => setForm((f) => ({ ...f, contactEmail: e.target.value }))} />
+                </label>
+              </div>
+              <label className="block text-xs font-semibold text-slate-700">
+                API Endpoint
+                <input aria-label="API endpoint" className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 font-mono text-xs focus:border-accent-500 focus:outline-none" placeholder="https://api.partner.com/v1" value={form.apiEndpoint} onChange={(e) => setForm((f) => ({ ...f, apiEndpoint: e.target.value }))} />
+              </label>
+              <label className="block text-xs font-semibold text-slate-700">
+                Description
+                <textarea aria-label="Description" className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-xs focus:border-accent-500 focus:outline-none" rows={3} value={form.description} onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))} />
+              </label>
+              <div className="flex justify-end gap-2 pt-2">
+                <button type="button" onClick={() => setCreating(false)} className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50">Cancel</button>
+                <button type="submit" disabled={busy} className="inline-flex items-center gap-1.5 rounded-xl bg-accent-600 px-4 py-2 text-xs font-bold text-white hover:bg-accent-700 disabled:opacity-50">
+                  {busy && <Loader2 className="h-3.5 w-3.5 animate-spin" />} Add Partner
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
 // Main Admin Page
 // ---------------------------------------------------------------------------
 
@@ -2458,12 +2939,15 @@ export default function SuperAdminPage() {
     tenants: "Organizations & Plans",
     inquiries: "Contact Inquiries",
     support: "Support Cases",
+    billing: "Billing & Revenue",
     rules: "13-Country Compliance Rules",
     gateways: "Gateway Telemetry",
+    processing: "Document Processing Health",
     security: "Security & Privacy",
     incidents: "Incidents & Maintenance",
     flags: "Feature Flags & Pilots",
     content: "Content & Localization",
+    partners: "Partner Integrations",
     audit: "Staff Audit Trail",
     system: "System & Configuration",
   };
@@ -2540,12 +3024,15 @@ export default function SuperAdminPage() {
           {section === "tenants" && <TenantSection data={data} toast={(m) => setToast(m)} setError={(m) => setError(m)} reload={load} />}
           {section === "inquiries" && <InquirySection data={data} toast={(m) => setToast(m)} setError={(m) => setError(m)} reload={load} />}
           {section === "support" && <SupportSection toast={(m) => setToast(m)} />}
+          {section === "billing" && <BillingSection toast={(m) => setToast(m)} />}
           {section === "rules" && <RulesSection />}
           {section === "gateways" && <GatewaySection data={data} />}
+          {section === "processing" && <ProcessingSection toast={(m) => setToast(m)} />}
           {section === "security" && <SecuritySection data={data} toast={(m) => setToast(m)} />}
           {section === "incidents" && <IncidentSection toast={(m) => setToast(m)} />}
           {section === "flags" && <FeatureFlagSection toast={(m) => setToast(m)} />}
           {section === "content" && <ContentSection toast={(m) => setToast(m)} />}
+          {section === "partners" && <PartnerSection toast={(m) => setToast(m)} />}
           {section === "audit" && <AuditSection data={data} />}
           {section === "system" && <SystemSection system={system} loading={systemLoading} onRefresh={() => void loadSystem()} onTestEmail={() => void sendTestEmail()} emailTesting={emailTesting} />}
         </div>
