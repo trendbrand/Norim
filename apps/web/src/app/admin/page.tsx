@@ -22,6 +22,7 @@ import {
   FileText,
   Filter,
   Globe2,
+  Headphones,
   Hash,
   Hourglass,
   KeyRound,
@@ -164,7 +165,7 @@ interface SystemHealth {
   counts: { suspendedOrgs: number; trialingOrgs: number; pastDueOrgs: number; unverifiedUsers: number; twoFaUsers: number };
 }
 
-type Section = "dashboard" | "tenants" | "inquiries" | "rules" | "gateways" | "audit" | "system";
+type Section = "dashboard" | "tenants" | "inquiries" | "support" | "rules" | "gateways" | "audit" | "system";
 
 type SortDir = "asc" | "desc";
 type OrgSortKey = "name" | "ownerEmail" | "planTier" | "invoiceCount" | "createdAt" | "orgStatus";
@@ -342,6 +343,7 @@ const NAV_ITEMS: { id: Section; label: string; icon: React.ElementType; badge?: 
   { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
   { id: "tenants", label: "Organizations", icon: Users },
   { id: "inquiries", label: "Inquiries", icon: Mail, badge: true },
+  { id: "support", label: "Support Cases", icon: Headphones },
   { id: "rules", label: "Compliance Rules", icon: Globe2 },
   { id: "gateways", label: "Gateway Logs", icon: Webhook },
   { id: "audit", label: "Audit Trail", icon: Shield },
@@ -1414,6 +1416,343 @@ function SystemSection({ system, loading, onRefresh, onTestEmail, emailTesting }
 }
 
 // ---------------------------------------------------------------------------
+// Support Cases Section
+// ---------------------------------------------------------------------------
+
+interface SupportCaseRow {
+  id: string;
+  orgId: string;
+  staffEmail: string;
+  severity: "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
+  status: "OPEN" | "IN_PROGRESS" | "WAITING_ON_TENANT" | "RESOLVED" | "CLOSED";
+  subject: string;
+  notes: string;
+  createdAt: string;
+  updatedAt: string;
+  closedAt: string | null;
+  orgName?: string;
+}
+
+interface SupportGrantRow {
+  id: string;
+  caseId: string;
+  orgId: string;
+  staffEmail: string;
+  scope: string;
+  purpose: string;
+  grantedBy: string;
+  grantedAt: string;
+  expiresAt: string;
+  revokedAt: string | null;
+  revokedBy: string | null;
+}
+
+function SupportSection({ toast }: { toast: (m: string) => void }) {
+  const [cases, setCases] = useState<SupportCaseRow[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [selected, setSelected] = useState<{ case: SupportCaseRow; grants: SupportGrantRow[] } | null>(null);
+  const [creating, setCreating] = useState(false);
+  const [form, setForm] = useState({ orgId: "", subject: "", severity: "LOW" as SupportCaseRow["severity"], notes: "" });
+  const [busy, setBusy] = useState(false);
+  const [grantForm, setGrantForm] = useState({ purpose: "", scope: "READ_ONLY" as "READ_ONLY" | "READ_EXPORT", durationMinutes: 60 });
+  const [statusFilter, setStatusFilter] = useState("");
+
+  useEffect(() => {
+    if (!selected) return;
+    const h = (e: KeyboardEvent) => { if (e.key === "Escape") setSelected(null); };
+    window.addEventListener("keydown", h);
+    return () => window.removeEventListener("keydown", h);
+  }, [selected]);
+
+  const loadCases = useCallback(async () => {
+    setLoading(true);
+    try {
+      const r = await apiJson<{ cases: SupportCaseRow[] }>(`/api/v1/admin/support${statusFilter ? `?status=${statusFilter}` : ""}`);
+      setCases(r.cases);
+    } finally {
+      setLoading(false);
+    }
+  }, [statusFilter]);
+
+  useEffect(() => { void loadCases(); }, [loadCases]);
+
+  async function openCase(caseId: string) {
+    const r = await apiJson<{ case: SupportCaseRow; grants: SupportGrantRow[] }>(`/api/v1/admin/support?caseId=${caseId}`);
+    setSelected(r);
+  }
+
+  async function createCase(e: React.FormEvent) {
+    e.preventDefault();
+    if (!form.orgId || !form.subject) return;
+    setBusy(true);
+    try {
+      await apiJson("/api/v1/admin/support", {
+        method: "POST",
+        body: JSON.stringify({ action: "CREATE_CASE", orgId: form.orgId, subject: form.subject, severity: form.severity, notes: form.notes }),
+      });
+      toast("Support case created");
+      setCreating(false);
+      setForm({ orgId: "", subject: "", severity: "LOW", notes: "" });
+      await loadCases();
+    } catch (err) {
+      toast(err instanceof Error ? err.message : "Failed to create case");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function updateStatus(caseId: string, status: string) {
+    setBusy(true);
+    try {
+      await apiJson("/api/v1/admin/support", {
+        method: "POST",
+        body: JSON.stringify({ action: "UPDATE_STATUS", caseId, status }),
+      });
+      toast(`Case updated to ${status}`);
+      await openCase(caseId);
+      await loadCases();
+    } catch (err) {
+      toast(err instanceof Error ? err.message : "Failed to update");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function requestGrant(caseId: string) {
+    if (!grantForm.purpose) return;
+    setBusy(true);
+    try {
+      await apiJson("/api/v1/admin/support", {
+        method: "POST",
+        body: JSON.stringify({ action: "REQUEST_GRANT", caseId, purpose: grantForm.purpose, scope: grantForm.scope, durationMinutes: grantForm.durationMinutes }),
+      });
+      toast("Access grant requested — waiting for tenant approval");
+      setGrantForm({ purpose: "", scope: "READ_ONLY", durationMinutes: 60 });
+      await openCase(caseId);
+    } catch (err) {
+      toast(err instanceof Error ? err.message : "Failed to request grant");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function revokeGrant(grantId: string) {
+    setBusy(true);
+    try {
+      await apiJson("/api/v1/admin/support", {
+        method: "POST",
+        body: JSON.stringify({ action: "REVOKE_GRANT", grantId }),
+      });
+      toast("Grant revoked");
+      if (selected) await openCase(selected.case.id);
+    } catch (err) {
+      toast(err instanceof Error ? err.message : "Failed to revoke");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const severityColor: Record<string, string> = {
+    LOW: "bg-slate-100 text-slate-700",
+    MEDIUM: "bg-amber-100 text-amber-800",
+    HIGH: "bg-orange-100 text-orange-800",
+    CRITICAL: "bg-red-100 text-red-800",
+  };
+
+  const statusColor: Record<string, string> = {
+    OPEN: "bg-sky-100 text-sky-800",
+    IN_PROGRESS: "bg-emerald-100 text-emerald-800",
+    WAITING_ON_TENANT: "bg-amber-100 text-amber-800",
+    RESOLVED: "bg-slate-100 text-slate-700",
+    CLOSED: "bg-slate-200 text-slate-500",
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between">
+        <div>
+          <h2 className="text-lg font-extrabold text-navy-900">Support Cases</h2>
+          <p className="text-xs text-slate-500">Manage tenant support cases and workspace access grants</p>
+        </div>
+        <div className="flex items-center gap-2">
+          <select aria-label="Filter by status" className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
+            <option value="">All statuses</option>
+            <option value="OPEN">Open</option>
+            <option value="IN_PROGRESS">In Progress</option>
+            <option value="WAITING_ON_TENANT">Waiting on Tenant</option>
+            <option value="RESOLVED">Resolved</option>
+            <option value="CLOSED">Closed</option>
+          </select>
+          <button type="button" onClick={() => setCreating(true)} className="inline-flex items-center gap-1.5 rounded-xl bg-accent-600 px-4 py-2 text-xs font-bold text-white hover:bg-accent-700">
+            + New Case
+          </button>
+        </div>
+      </div>
+
+      {loading ? (
+        <div className="flex items-center gap-2 py-12 text-sm text-slate-400"><Loader2 className="h-4 w-4 animate-spin" /> Loading cases…</div>
+      ) : cases.length === 0 ? (
+        <div className="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-400">No support cases found</div>
+      ) : (
+        <div className="overflow-x-auto rounded-xl border border-slate-200">
+          <table className="min-w-full divide-y divide-slate-200 text-xs">
+            <thead className="bg-slate-50 uppercase text-slate-500">
+              <tr>
+                <th scope="col" className="px-4 py-2.5 text-left font-semibold">Subject</th>
+                <th scope="col" className="px-4 py-2.5 text-left font-semibold">Organization</th>
+                <th scope="col" className="px-4 py-2.5 text-left font-semibold">Severity</th>
+                <th scope="col" className="px-4 py-2.5 text-left font-semibold">Status</th>
+                <th scope="col" className="px-4 py-2.5 text-left font-semibold">Created</th>
+                <th scope="col" className="px-4 py-2.5 text-right font-semibold">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100 bg-white">
+              {cases.map((c) => (
+                <tr key={c.id} className="hover:bg-slate-50/60 cursor-pointer" onClick={() => void openCase(c.id)}>
+                  <td className="px-4 py-3 font-semibold text-navy-900">{c.subject}</td>
+                  <td className="px-4 py-3 text-slate-600">{c.orgName || c.orgId.slice(0, 8)}</td>
+                  <td className="px-4 py-3"><span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${severityColor[c.severity] || ""}`}>{c.severity}</span></td>
+                  <td className="px-4 py-3"><span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${statusColor[c.status] || ""}`}>{c.status.replace(/_/g, " ")}</span></td>
+                  <td className="px-4 py-3 font-mono text-slate-500">{fmtDate(c.createdAt)}</td>
+                  <td className="px-4 py-3 text-right">
+                    <button type="button" onClick={(e) => { e.stopPropagation(); void openCase(c.id); }} className="text-accent-600 hover:underline font-semibold">View</button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {/* Create case dialog */}
+      {creating && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label="Create support case" onClick={() => setCreating(false)}>
+          <div className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-base font-extrabold text-navy-900">New Support Case</h3>
+              <button type="button" onClick={() => setCreating(false)} className="rounded-lg p-1 text-slate-400 hover:bg-slate-100"><X className="h-4 w-4" /></button>
+            </div>
+            <form onSubmit={(e) => void createCase(e)} className="space-y-3">
+              <label className="block text-xs font-semibold text-slate-700">
+                Organization ID
+                <input aria-label="Organization ID" className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-xs focus:border-accent-500 focus:outline-none" value={form.orgId} onChange={(e) => setForm((f) => ({ ...f, orgId: e.target.value }))} required />
+              </label>
+              <label className="block text-xs font-semibold text-slate-700">
+                Subject
+                <input aria-label="Case subject" className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-xs focus:border-accent-500 focus:outline-none" value={form.subject} onChange={(e) => setForm((f) => ({ ...f, subject: e.target.value }))} required />
+              </label>
+              <label className="block text-xs font-semibold text-slate-700">
+                Severity
+                <select aria-label="Case severity" className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-xs" value={form.severity} onChange={(e) => setForm((f) => ({ ...f, severity: e.target.value as SupportCaseRow["severity"] }))}>
+                  <option value="LOW">Low</option>
+                  <option value="MEDIUM">Medium</option>
+                  <option value="HIGH">High</option>
+                  <option value="CRITICAL">Critical</option>
+                </select>
+              </label>
+              <label className="block text-xs font-semibold text-slate-700">
+                Notes
+                <textarea aria-label="Case notes" className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-xs focus:border-accent-500 focus:outline-none" rows={3} value={form.notes} onChange={(e) => setForm((f) => ({ ...f, notes: e.target.value }))} />
+              </label>
+              <div className="flex justify-end gap-2 pt-2">
+                <button type="button" onClick={() => setCreating(false)} className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50">Cancel</button>
+                <button type="submit" disabled={busy} className="inline-flex items-center gap-1.5 rounded-xl bg-accent-600 px-4 py-2 text-xs font-bold text-white hover:bg-accent-700 disabled:opacity-50">
+                  {busy && <Loader2 className="h-3.5 w-3.5 animate-spin" />} Create Case
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Case detail dialog */}
+      {selected && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label="Support case detail" onClick={() => setSelected(null)}>
+          <div className="max-h-[85vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-start justify-between">
+              <div>
+                <h3 className="text-base font-extrabold text-navy-900">{selected.case.subject}</h3>
+                <p className="text-xs text-slate-500">
+                  {selected.case.orgName || selected.case.orgId} ·{" "}
+                  <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${severityColor[selected.case.severity] || ""}`}>{selected.case.severity}</span>{" "}
+                  <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${statusColor[selected.case.status] || ""}`}>{selected.case.status.replace(/_/g, " ")}</span>
+                </p>
+              </div>
+              <button type="button" onClick={() => setSelected(null)} className="rounded-lg p-1 text-slate-400 hover:bg-slate-100"><X className="h-4 w-4" /></button>
+            </div>
+
+            {selected.case.notes && (
+              <p className="mt-3 rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-700">{selected.case.notes}</p>
+            )}
+
+            <div className="mt-4 flex flex-wrap gap-2">
+              {selected.case.status !== "CLOSED" && selected.case.status !== "RESOLVED" && (
+                <>
+                  <button type="button" disabled={busy} onClick={() => void updateStatus(selected.case.id, "IN_PROGRESS")} className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-[11px] font-bold text-emerald-800 hover:bg-emerald-100 disabled:opacity-50">Mark In Progress</button>
+                  <button type="button" disabled={busy} onClick={() => void updateStatus(selected.case.id, "RESOLVED")} className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-50">Resolve</button>
+                </>
+              )}
+              {selected.case.status !== "CLOSED" && (
+                <button type="button" disabled={busy} onClick={() => void updateStatus(selected.case.id, "CLOSED")} className="rounded-lg border border-red-200 bg-red-50 px-3 py-1.5 text-[11px] font-bold text-red-700 hover:bg-red-100 disabled:opacity-50">Close</button>
+              )}
+            </div>
+
+            {/* Access grants */}
+            <div className="mt-5 border-t border-slate-200 pt-4">
+              <h4 className="text-xs font-bold uppercase text-slate-500">Tenant Access Grants</h4>
+              {selected.grants.length === 0 ? (
+                <p className="mt-2 text-xs text-slate-400">No access grants for this case</p>
+              ) : (
+                <div className="mt-2 space-y-2">
+                  {selected.grants.map((g) => (
+                    <div key={g.id} className="flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs">
+                      <div>
+                        <span className="font-semibold text-navy-900">{g.scope}</span>
+                        <span className="text-slate-500"> · {g.purpose}</span>
+                        <p className="text-[10px] text-slate-400">
+                          {g.grantedBy ? `Approved by ${g.grantedBy}` : "Pending tenant approval"} · Expires {fmtDate(g.expiresAt)}
+                          {g.revokedAt && ` · Revoked ${fmtDate(g.revokedAt)}${g.revokedBy ? ` by ${g.revokedBy}` : ""}`}
+                        </p>
+                      </div>
+                      {!g.revokedAt && g.grantedBy && (
+                        <button type="button" disabled={busy} onClick={() => void revokeGrant(g.id)} className="text-[11px] font-bold text-red-600 hover:underline disabled:opacity-50">Revoke</button>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {/* Request new grant */}
+              {selected.case.status !== "CLOSED" && selected.case.status !== "RESOLVED" && (
+                <div className="mt-3 rounded-lg border border-sky-200 bg-sky-50/60 p-3">
+                  <p className="text-[11px] font-bold text-sky-800 mb-2">Request Tenant Access</p>
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                    <input aria-label="Access purpose" placeholder="Purpose (e.g. investigate invoice issue)" className="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs focus:border-accent-500 focus:outline-none" value={grantForm.purpose} onChange={(e) => setGrantForm((f) => ({ ...f, purpose: e.target.value }))} />
+                    <select aria-label="Access scope" className="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs" value={grantForm.scope} onChange={(e) => setGrantForm((f) => ({ ...f, scope: e.target.value as "READ_ONLY" | "READ_EXPORT" }))}>
+                      <option value="READ_ONLY">Read Only</option>
+                      <option value="READ_EXPORT">Read + Export</option>
+                    </select>
+                    <div className="flex gap-2">
+                      <input type="number" min={15} max={480} aria-label="Duration in minutes" className="w-20 rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-mono focus:border-accent-500 focus:outline-none" value={grantForm.durationMinutes} onChange={(e) => setGrantForm((f) => ({ ...f, durationMinutes: Number(e.target.value) || 60 }))} />
+                      <button type="button" disabled={busy || !grantForm.purpose} onClick={() => void requestGrant(selected.case.id)} className="rounded-lg bg-sky-600 px-3 py-1.5 text-[11px] font-bold text-white hover:bg-sky-700 disabled:opacity-50">Request</button>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <p className="mt-4 text-[10px] text-slate-400">
+              Case {selected.case.id} · Created {fmtDate(selected.case.createdAt)} · Updated {fmtDate(selected.case.updatedAt)}
+              {selected.case.closedAt && ` · Closed ${fmtDate(selected.case.closedAt)}`}
+            </p>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
 // Main Admin Page
 // ---------------------------------------------------------------------------
 
@@ -1479,6 +1818,7 @@ export default function SuperAdminPage() {
     dashboard: "Dashboard",
     tenants: "Organizations & Plans",
     inquiries: "Contact Inquiries",
+    support: "Support Cases",
     rules: "13-Country Compliance Rules",
     gateways: "Gateway Telemetry",
     audit: "Staff Audit Trail",
@@ -1556,6 +1896,7 @@ export default function SuperAdminPage() {
           {section === "dashboard" && <DashboardSection data={data} system={system} onNavigate={setSection} />}
           {section === "tenants" && <TenantSection data={data} toast={(m) => setToast(m)} setError={(m) => setError(m)} reload={load} />}
           {section === "inquiries" && <InquirySection data={data} toast={(m) => setToast(m)} setError={(m) => setError(m)} reload={load} />}
+          {section === "support" && <SupportSection toast={(m) => setToast(m)} />}
           {section === "rules" && <RulesSection />}
           {section === "gateways" && <GatewaySection data={data} />}
           {section === "audit" && <AuditSection data={data} />}

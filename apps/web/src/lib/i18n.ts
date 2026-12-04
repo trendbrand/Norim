@@ -1025,6 +1025,7 @@ export interface AppStrings {
   navCompliance: string;
   navAutomations: string;
   navAccountant: string;
+  navSupportAccess: string;
   navSettings: string;
   navSuperAdmin: string;
   upgradeTo: string;
@@ -1074,6 +1075,7 @@ export const APP_STRINGS: Record<AppLocale, AppStrings> = {
     navCompliance: "Compliance (13 EU)",
     navAutomations: "Automations",
     navAccountant: "Accountant Portal",
+    navSupportAccess: "Support Access",
     navSettings: "Settings",
     navSuperAdmin: "Super Admin",
     upgradeTo: "Upgrade to",
@@ -1121,6 +1123,7 @@ export const APP_STRINGS: Record<AppLocale, AppStrings> = {
     navCompliance: "Compliance (13 EU)",
     navAutomations: "Automatisierungen",
     navAccountant: "Steuerberater-Portal",
+    navSupportAccess: "Support-Zugang",
     navSettings: "Einstellungen",
     navSuperAdmin: "Super-Admin",
     upgradeTo: "Upgrade auf",
@@ -1168,6 +1171,7 @@ export const APP_STRINGS: Record<AppLocale, AppStrings> = {
     navCompliance: "Conformité (13 UE)",
     navAutomations: "Automatisations",
     navAccountant: "Portail comptable",
+    navSupportAccess: "Accès support",
     navSettings: "Paramètres",
     navSuperAdmin: "Super Admin",
     upgradeTo: "Passer à",

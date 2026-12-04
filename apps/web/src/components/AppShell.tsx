@@ -27,6 +27,7 @@ import {
   Settings,
   ShieldAlert,
   ShieldCheck,
+  Headphones,
   Sparkles,
   UploadCloud,
   Users,
@@ -329,6 +330,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
         <Link href="/accountant" {...navItemProps(pathname.startsWith("/accountant"))}>
           <Briefcase className="h-4 w-4 shrink-0" /> {t.navAccountant}
+        </Link>
+
+        <Link href="/support-access" {...navItemProps(pathname.startsWith("/support-access"))}>
+          <Headphones className="h-4 w-4 shrink-0" /> {t.navSupportAccess}
         </Link>
 
         <Link href="/settings" {...navItemProps(pathname.startsWith("/settings"))}>

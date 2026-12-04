@@ -808,6 +808,37 @@ function getDb(): DatabaseSync {
       created_at TEXT NOT NULL
     );
     CREATE INDEX IF NOT EXISTS idx_contact_created ON contact_inquiries(created_at DESC);
+
+    CREATE TABLE IF NOT EXISTS support_cases (
+      id TEXT PRIMARY KEY,
+      org_id TEXT NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+      staff_email TEXT NOT NULL,
+      severity TEXT NOT NULL DEFAULT 'LOW',
+      status TEXT NOT NULL DEFAULT 'OPEN',
+      subject TEXT NOT NULL,
+      notes TEXT NOT NULL DEFAULT '',
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL,
+      closed_at TEXT
+    );
+    CREATE INDEX IF NOT EXISTS idx_support_case_org ON support_cases(org_id, created_at DESC);
+    CREATE INDEX IF NOT EXISTS idx_support_case_staff ON support_cases(staff_email, status);
+
+    CREATE TABLE IF NOT EXISTS support_grants (
+      id TEXT PRIMARY KEY,
+      case_id TEXT NOT NULL REFERENCES support_cases(id) ON DELETE CASCADE,
+      org_id TEXT NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+      staff_email TEXT NOT NULL,
+      scope TEXT NOT NULL DEFAULT 'READ_ONLY',
+      purpose TEXT NOT NULL,
+      granted_by TEXT NOT NULL,
+      granted_at TEXT NOT NULL,
+      expires_at TEXT NOT NULL,
+      revoked_at TEXT,
+      revoked_by TEXT
+    );
+    CREATE INDEX IF NOT EXISTS idx_support_grant_case ON support_grants(case_id);
+    CREATE INDEX IF NOT EXISTS idx_support_grant_org ON support_grants(org_id, revoked_at);
   `);
 
   // Safe idempotent column migrations for existing SQLite databases
@@ -4628,4 +4659,225 @@ export function getOrgDashboardSnapshot(orgId: string, days = 30) {
     getStarted,
     notifications: notifications.slice(0, 8),
   };
+}
+
+// ============================================================================
+// Support Cases & Tenant Authorization Grants
+// ============================================================================
+
+export interface SupportCase {
+  id: string;
+  orgId: string;
+  staffEmail: string;
+  severity: "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
+  status: "OPEN" | "IN_PROGRESS" | "WAITING_ON_TENANT" | "RESOLVED" | "CLOSED";
+  subject: string;
+  notes: string;
+  createdAt: string;
+  updatedAt: string;
+  closedAt: string | null;
+  orgName?: string;
+}
+
+export interface SupportGrant {
+  id: string;
+  caseId: string;
+  orgId: string;
+  staffEmail: string;
+  scope: "READ_ONLY" | "READ_EXPORT";
+  purpose: string;
+  grantedBy: string;
+  grantedAt: string;
+  expiresAt: string;
+  revokedAt: string | null;
+  revokedBy: string | null;
+}
+
+export function createSupportCase(
+  orgId: string,
+  staffEmail: string,
+  subject: string,
+  severity: SupportCase["severity"] = "LOW",
+  notes = ""
+): SupportCase {
+  const db = getDb();
+  const id = `sc_${crypto.randomUUID()}`;
+  const now = new Date().toISOString();
+  db.prepare(
+    `INSERT INTO support_cases (id, org_id, staff_email, severity, status, subject, notes, created_at, updated_at)
+     VALUES (?, ?, ?, ?, 'OPEN', ?, ?, ?, ?)`
+  ).run(id, orgId, staffEmail, severity, subject, notes, now, now);
+  recordPlatformAdminAudit(staffEmail, "SUPPORT_CASE_OPENED", orgId, `Case ${id}: ${subject}`);
+  return { id, orgId, staffEmail, severity, status: "OPEN", subject, notes, createdAt: now, updatedAt: now, closedAt: null };
+}
+
+export function listSupportCases(filters?: { staffEmail?: string; orgId?: string; status?: string }): SupportCase[] {
+  const db = getDb();
+  let sql = `SELECT sc.*, o.name as org_name FROM support_cases sc LEFT JOIN organizations o ON o.id = sc.org_id WHERE 1=1`;
+  const params: string[] = [];
+  if (filters?.staffEmail) { sql += " AND sc.staff_email = ?"; params.push(filters.staffEmail); }
+  if (filters?.orgId) { sql += " AND sc.org_id = ?"; params.push(filters.orgId); }
+  if (filters?.status) { sql += " AND sc.status = ?"; params.push(filters.status); }
+  sql += " ORDER BY sc.created_at DESC LIMIT 200";
+  const rows = db.prepare(sql).all(...params) as Array<Record<string, unknown>>;
+  return rows.map((r) => ({
+    id: r.id as string,
+    orgId: r.org_id as string,
+    staffEmail: r.staff_email as string,
+    severity: r.severity as SupportCase["severity"],
+    status: r.status as SupportCase["status"],
+    subject: r.subject as string,
+    notes: r.notes as string,
+    createdAt: r.created_at as string,
+    updatedAt: r.updated_at as string,
+    closedAt: (r.closed_at as string) || null,
+    orgName: (r.org_name as string) || undefined,
+  }));
+}
+
+export function getSupportCase(caseId: string): SupportCase | null {
+  const db = getDb();
+  const r = db.prepare(
+    `SELECT sc.*, o.name as org_name FROM support_cases sc LEFT JOIN organizations o ON o.id = sc.org_id WHERE sc.id = ?`
+  ).get(caseId) as Record<string, unknown> | undefined;
+  if (!r) return null;
+  return {
+    id: r.id as string,
+    orgId: r.org_id as string,
+    staffEmail: r.staff_email as string,
+    severity: r.severity as SupportCase["severity"],
+    status: r.status as SupportCase["status"],
+    subject: r.subject as string,
+    notes: r.notes as string,
+    createdAt: r.created_at as string,
+    updatedAt: r.updated_at as string,
+    closedAt: (r.closed_at as string) || null,
+    orgName: (r.org_name as string) || undefined,
+  };
+}
+
+export function updateSupportCaseStatus(
+  caseId: string,
+  status: SupportCase["status"],
+  staffEmail: string
+): boolean {
+  const db = getDb();
+  const now = new Date().toISOString();
+  const closedAt = status === "RESOLVED" || status === "CLOSED" ? now : null;
+  const result = db.prepare(
+    `UPDATE support_cases SET status = ?, updated_at = ?, closed_at = COALESCE(?, closed_at) WHERE id = ?`
+  ).run(status, now, closedAt, caseId);
+  if (result.changes > 0) {
+    const sc = getSupportCase(caseId);
+    recordPlatformAdminAudit(staffEmail, `SUPPORT_CASE_${status}`, sc?.orgId || null, `Case ${caseId}`);
+  }
+  return result.changes > 0;
+}
+
+export function requestSupportGrant(
+  caseId: string,
+  orgId: string,
+  staffEmail: string,
+  purpose: string,
+  scope: SupportGrant["scope"] = "READ_ONLY",
+  durationMinutes = 60
+): SupportGrant {
+  const db = getDb();
+  const id = `sg_${crypto.randomUUID()}`;
+  const now = new Date().toISOString();
+  const expiresAt = new Date(Date.now() + durationMinutes * 60_000).toISOString();
+  db.prepare(
+    `INSERT INTO support_grants (id, case_id, org_id, staff_email, scope, purpose, granted_by, granted_at, expires_at)
+     VALUES (?, ?, ?, ?, ?, ?, '', ?, ?)`
+  ).run(id, caseId, orgId, staffEmail, scope, purpose, now, expiresAt);
+  updateSupportCaseStatus(caseId, "WAITING_ON_TENANT", staffEmail);
+  recordPlatformAdminAudit(staffEmail, "SUPPORT_GRANT_REQUESTED", orgId, `Grant ${id} for case ${caseId}: ${purpose}`);
+  return { id, caseId, orgId, staffEmail, scope, purpose, grantedBy: "", grantedAt: now, expiresAt, revokedAt: null, revokedBy: null };
+}
+
+export function approveSupportGrant(grantId: string, approverEmail: string): boolean {
+  const db = getDb();
+  const now = new Date().toISOString();
+  const result = db.prepare(
+    `UPDATE support_grants SET granted_by = ? WHERE id = ? AND granted_by = ''`
+  ).run(approverEmail, grantId);
+  if (result.changes > 0) {
+    const g = db.prepare("SELECT * FROM support_grants WHERE id = ?").get(grantId) as Record<string, unknown> | undefined;
+    if (g) {
+      updateSupportCaseStatus(g.case_id as string, "IN_PROGRESS", approverEmail);
+      recordPlatformAdminAudit(approverEmail, "SUPPORT_GRANT_APPROVED", g.org_id as string, `Grant ${grantId} approved by tenant`);
+    }
+  }
+  return result.changes > 0;
+}
+
+export function revokeSupportGrant(grantId: string, revokerEmail: string): boolean {
+  const db = getDb();
+  const now = new Date().toISOString();
+  const result = db.prepare(
+    `UPDATE support_grants SET revoked_at = ?, revoked_by = ? WHERE id = ? AND revoked_at IS NULL`
+  ).run(now, revokerEmail, grantId);
+  if (result.changes > 0) {
+    const g = db.prepare("SELECT * FROM support_grants WHERE id = ?").get(grantId) as Record<string, unknown> | undefined;
+    if (g) {
+      recordPlatformAdminAudit(revokerEmail, "SUPPORT_GRANT_REVOKED", g.org_id as string, `Grant ${grantId} revoked`);
+    }
+  }
+  return result.changes > 0;
+}
+
+export function listSupportGrants(filters?: { caseId?: string; orgId?: string; activeOnly?: boolean }): SupportGrant[] {
+  const db = getDb();
+  let sql = "SELECT * FROM support_grants WHERE 1=1";
+  const params: string[] = [];
+  if (filters?.caseId) { sql += " AND case_id = ?"; params.push(filters.caseId); }
+  if (filters?.orgId) { sql += " AND org_id = ?"; params.push(filters.orgId); }
+  if (filters?.activeOnly) { sql += " AND revoked_at IS NULL AND granted_by != '' AND expires_at > datetime('now')"; }
+  sql += " ORDER BY granted_at DESC LIMIT 100";
+  const rows = db.prepare(sql).all(...params) as Array<Record<string, unknown>>;
+  return rows.map((r) => ({
+    id: r.id as string,
+    caseId: r.case_id as string,
+    orgId: r.org_id as string,
+    staffEmail: r.staff_email as string,
+    scope: r.scope as SupportGrant["scope"],
+    purpose: r.purpose as string,
+    grantedBy: r.granted_by as string,
+    grantedAt: r.granted_at as string,
+    expiresAt: r.expires_at as string,
+    revokedAt: (r.revoked_at as string) || null,
+    revokedBy: (r.revoked_by as string) || null,
+  }));
+}
+
+export function isGrantActive(grantId: string): boolean {
+  const db = getDb();
+  const g = db.prepare(
+    "SELECT id FROM support_grants WHERE id = ? AND granted_by != '' AND revoked_at IS NULL AND expires_at > datetime('now')"
+  ).get(grantId) as { id: string } | undefined;
+  return !!g;
+}
+
+export function getActiveGrantsForOrg(orgId: string): SupportGrant[] {
+  return listSupportGrants({ orgId, activeOnly: true });
+}
+
+export function getPendingGrantsForOrg(orgId: string): SupportGrant[] {
+  const db = getDb();
+  const rows = db.prepare(
+    "SELECT * FROM support_grants WHERE org_id = ? AND granted_by = '' AND revoked_at IS NULL AND expires_at > datetime('now') ORDER BY granted_at DESC"
+  ).all(orgId) as Array<Record<string, unknown>>;
+  return rows.map((r) => ({
+    id: r.id as string,
+    caseId: r.case_id as string,
+    orgId: r.org_id as string,
+    staffEmail: r.staff_email as string,
+    scope: r.scope as SupportGrant["scope"],
+    purpose: r.purpose as string,
+    grantedBy: r.granted_by as string,
+    grantedAt: r.granted_at as string,
+    expiresAt: r.expires_at as string,
+    revokedAt: null,
+    revokedBy: null,
+  }));
 }
