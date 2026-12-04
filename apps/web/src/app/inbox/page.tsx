@@ -308,14 +308,14 @@ export default function IncomingInboxPage() {
               <a href={`/api/v1/inbox/${previewItem.id}/download?artifact=json`} className={btnSecondary}>
                 <Download className="h-4 w-4" /> {t.downloadJson}
               </a>
-              <span className="ml-auto text-[11px] text-slate-400">
+              <span className="ml-auto text-[11px] text-slate-500">
                 {previewItem.hasOriginalXml ? t.origBytes : t.reSerialized}
               </span>
             </div>
 
             {rawXml !== null && (
               <div>
-                <p className="mb-1.5 mt-3 text-[11px] font-bold uppercase text-slate-400">
+                <p className="mb-1.5 mt-3 text-[11px] font-bold uppercase text-slate-500">
                   {t.origReceivedXml}
                 </p>
                 <pre className="max-h-72 overflow-auto rounded-xl bg-slate-900 p-4 font-mono text-[11px] text-emerald-300">
@@ -324,7 +324,7 @@ export default function IncomingInboxPage() {
               </div>
             )}
 
-            <p className="mb-1.5 mt-4 text-[11px] font-bold uppercase text-slate-400">{t.parsedLines}</p>
+            <p className="mb-1.5 mt-4 text-[11px] font-bold uppercase text-slate-500">{t.parsedLines}</p>
             <div className="overflow-x-auto rounded-xl border border-slate-200">
               <table className="min-w-full divide-y divide-slate-200 text-xs">
                 <thead className="bg-slate-50 text-[11px] uppercase text-slate-500">

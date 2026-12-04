@@ -188,15 +188,15 @@ export default function AccountantWorkspacePage() {
                 </div>
                 <div className="mt-3 grid grid-cols-3 gap-2 rounded-lg bg-white p-2.5 text-center">
                   <div>
-                    <p className="text-[10px] text-slate-400">{t.statInvoiced}</p>
+                    <p className="text-[10px] text-slate-500">{t.statInvoiced}</p>
                     <p className="font-mono font-bold text-slate-900">{formatMoney(c.totalInvoiced)}</p>
                   </div>
                   <div>
-                    <p className="text-[10px] text-slate-400">{t.statOpen}</p>
+                    <p className="text-[10px] text-slate-500">{t.statOpen}</p>
                     <p className="font-mono font-bold text-amber-700">{formatMoney(c.totalOutstanding)}</p>
                   </div>
                   <div>
-                    <p className="text-[10px] text-slate-400">{t.statFirstPass}</p>
+                    <p className="text-[10px] text-slate-500">{t.statFirstPass}</p>
                     <p className="font-mono font-bold text-emerald-700">{c.firstPassRate}%</p>
                   </div>
                 </div>

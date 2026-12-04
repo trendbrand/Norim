@@ -211,7 +211,7 @@ export default function PaymentsPage() {
             { label: t.age90plus, value: ageing.d90plus, tone: "text-red-700" },
           ].map((b) => (
             <div key={b.label} className="rounded-xl border border-slate-200 bg-slate-50/60 p-3 text-center">
-              <p className="text-[10px] font-semibold uppercase text-slate-400">{b.label}</p>
+              <p className="text-[10px] font-semibold uppercase text-slate-500">{b.label}</p>
               <p className={`mt-1 font-mono text-sm font-extrabold ${b.tone}`}>{formatMoney(b.value)}</p>
             </div>
           ))}
@@ -353,7 +353,7 @@ export default function PaymentsPage() {
                       <Link href={`/invoices/${i.id}`} className="font-mono font-bold text-brand-700 hover:underline">
                         {i.invoiceNumber}
                       </Link>
-                      <p className="text-[11px] text-slate-400">{t.dueLabel} {i.dueDate || i.issueDate}</p>
+                      <p className="text-[11px] text-slate-500">{t.dueLabel} {i.dueDate || i.issueDate}</p>
                     </td>
                     <td className="px-5 py-3 font-semibold text-slate-800">{i.buyerName}</td>
                     <td className="px-5 py-3 text-right font-mono">{formatMoney(i.grossAmount, i.currency)}</td>

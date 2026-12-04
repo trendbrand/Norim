@@ -141,7 +141,7 @@ export default function AutomationsPage() {
                         </span>
                       </div>
                       <p className="mt-1 text-xs text-slate-600">{r.actionSummary}</p>
-                      <p className="mt-1 text-[11px] text-slate-400">
+                      <p className="mt-1 text-[11px] text-slate-500">
                         {t.executions} {r.executionsCount}
                         {r.lastRunAt ? ` · ${t.lastPrefix} ${r.lastRunAt.slice(0, 16).replace("T", " ")}` : ""}
                       </p>
@@ -187,7 +187,7 @@ export default function AutomationsPage() {
                       <span className="ml-2 font-mono text-slate-500">{run.ruleKey}</span>
                       <p className="mt-0.5 truncate text-slate-600">{run.detail}</p>
                     </div>
-                    <span className="shrink-0 text-[10px] text-slate-400">{run.createdAt.slice(0, 16).replace("T", " ")}</span>
+                    <span className="shrink-0 text-[10px] text-slate-500">{run.createdAt.slice(0, 16).replace("T", " ")}</span>
                   </li>
                 ))}
               </ol>
@@ -213,7 +213,7 @@ export default function AutomationsPage() {
             <p className="mt-3 rounded-lg bg-slate-50 px-3 py-2 text-sm font-semibold text-slate-800">{plan.willDo}</p>
             {plan.matches.length > 0 && (
               <div className="mt-4 space-y-2">
-                <p className="text-[11px] font-bold uppercase text-slate-400">{t.wouldAffect(plan.matches.length)}</p>
+                <p className="text-[11px] font-bold uppercase text-slate-500">{t.wouldAffect(plan.matches.length)}</p>
                 {plan.matches.map((m) => (
                   <div key={m.invoiceId} className="flex items-center justify-between rounded-lg border border-amber-200 bg-amber-50/60 px-3 py-2 text-xs">
                     <div>

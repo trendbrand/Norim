@@ -419,7 +419,7 @@ function LoginInner() {
               <Sparkles className="h-4 w-4 text-accent-500" />
               {t.demoBtn}
             </button>
-            <p className="mt-1.5 text-center text-[11px] text-slate-400">
+            <p className="mt-1.5 text-center text-[11px] text-slate-500">
               {t.demoNote}
             </p>
           </div>

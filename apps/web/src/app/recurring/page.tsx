@@ -232,7 +232,7 @@ export default function RecurringInvoicesPage() {
                     </td>
                     <td className="px-5 py-3">
                       <p className="font-mono font-semibold text-slate-800">{freqLabel[s.frequency] ?? s.frequency} · {t.nextLabel} {s.nextRunDate}</p>
-                      <p className="text-[11px] text-slate-400">{t.issuedTimes(s.runsCount)}</p>
+                      <p className="text-[11px] text-slate-500">{t.issuedTimes(s.runsCount)}</p>
                     </td>
                     <td className="px-5 py-3 text-right font-mono font-bold tabular-money">
                       {formatMoney(s.quantity * s.unitPrice, s.currency)}

@@ -96,6 +96,9 @@ export function ValidatorStudio() {
     <div className="space-y-5">
       {/* Dropzone Card */}
       <div
+        role="button"
+        tabIndex={0}
+        aria-label="Upload an invoice file for validation"
         onDragOver={(e) => {
           e.preventDefault();
           setDragging(true);
@@ -108,7 +111,13 @@ export function ValidatorStudio() {
           if (f) void inspectFile(f);
         }}
         onClick={() => fileInputRef.current?.click()}
-        className={`cursor-pointer rounded-2xl border-2 border-dashed p-8 text-center transition-all sm:p-11 ${
+        onKeyDown={(e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            fileInputRef.current?.click();
+          }
+        }}
+        className={`cursor-pointer rounded-2xl border-2 border-dashed p-8 text-center transition-all sm:p-11 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2 ${
           dragging
             ? "border-brand-500 bg-brand-50/70"
             : "border-slate-300 bg-white hover:border-brand-400 hover:bg-slate-50/50"

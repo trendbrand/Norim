@@ -31,6 +31,8 @@ export function CookieConsent() {
     updatedAt: "",
   });
 
+  const modalRef = React.useRef<HTMLDivElement>(null);
+
   useEffect(() => {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
@@ -57,6 +59,17 @@ export function CookieConsent() {
     window.addEventListener("norminvoice:open-cookie-settings", onOpen);
     return () => window.removeEventListener("norminvoice:open-cookie-settings", onOpen);
   }, []);
+
+  useEffect(() => {
+    if (!modalOpen) return;
+    const el = modalRef.current;
+    if (el) el.focus();
+    function onKey(e: KeyboardEvent) {
+      if (e.key === "Escape") setModalOpen(false);
+    }
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [modalOpen]);
 
   function saveChoice(next: Omit<CookiePreferences, "necessary" | "updatedAt">) {
     const record: CookiePreferences = {
@@ -132,10 +145,12 @@ export function CookieConsent() {
 
       {modalOpen && (
         <div
+          ref={modalRef}
           role="dialog"
           aria-modal="true"
           aria-label="Manage Cookie Settings"
-          className="print:hidden fixed inset-0 z-50 flex items-center justify-center bg-navy-950/60 p-4 backdrop-blur-sm"
+          tabIndex={-1}
+          className="print:hidden fixed inset-0 z-50 flex items-center justify-center bg-navy-950/60 p-4 backdrop-blur-sm outline-none"
         >
           <div className="animate-scale-in w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl">
             <div className="flex items-start justify-between gap-3">

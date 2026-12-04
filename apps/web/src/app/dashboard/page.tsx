@@ -375,7 +375,7 @@ export default function DashboardPage() {
               <p className={`mt-0.5 text-2xl font-extrabold tabular-money ${card.danger ? "text-red-700" : "text-navy-900"}`}>
                 {card.value}
               </p>
-              <p className="truncate text-[11px] text-slate-400">{card.hint}</p>
+              <p className="truncate text-[11px] text-slate-500">{card.hint}</p>
             </div>
           </div>
         ))}

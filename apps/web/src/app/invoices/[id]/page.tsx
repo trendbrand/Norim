@@ -475,13 +475,13 @@ export default function InvoiceDetailPage() {
       {/* Multi-Dimensional Status Strip (Master Plan Section 3.3) */}
       <div className="grid grid-cols-2 gap-3 rounded-2xl border border-slate-200 bg-white p-4 text-xs shadow-sm sm:grid-cols-5">
         <div>
-          <p className="text-[10px] font-bold uppercase text-slate-400">{t.stripValidation}</p>
+          <p className="text-[10px] font-bold uppercase text-slate-500">{t.stripValidation}</p>
           <p className={`mt-0.5 font-bold ${inv.validationPassed ? "text-emerald-700" : "text-amber-700"}`}>
             {inv.validationPassed ? t.en16931Passed : t.blockedIssues}
           </p>
         </div>
         <div>
-          <p className="text-[10px] font-bold uppercase text-slate-400">{t.stripApproval}</p>
+          <p className="text-[10px] font-bold uppercase text-slate-500">{t.stripApproval}</p>
           <div className="mt-0.5 flex items-center gap-1.5">
             <span className="font-bold text-slate-800">{t.approvalLabel(inv.approvalStatus)}</span>
             {inv.approvalStatus !== "APPROVED" && inv.status !== "DRAFT" && (
@@ -492,17 +492,17 @@ export default function InvoiceDetailPage() {
           </div>
         </div>
         <div>
-          <p className="text-[10px] font-bold uppercase text-slate-400">{t.stripDelivery}</p>
+          <p className="text-[10px] font-bold uppercase text-slate-500">{t.stripDelivery}</p>
           <p className="mt-0.5 font-bold text-slate-800">{inv.deliveredTo ? t.delivered : inv.status === "DRAFT" ? t.notSent : t.ready}</p>
         </div>
         <div>
-          <p className="text-[10px] font-bold uppercase text-slate-400">{t.stripPayment}</p>
+          <p className="text-[10px] font-bold uppercase text-slate-500">{t.stripPayment}</p>
           <p className={`mt-0.5 font-bold ${inv.paymentStatus === "PAID" ? "text-emerald-700" : inv.paymentStatus === "PARTIAL" ? "text-sky-700" : "text-amber-700"}`}>
             {t.paymentLabel(inv.paymentStatus)}{inv.paidAmount > 0 && inv.paymentStatus === "PARTIAL" ? ` (${formatMoney(inv.paidAmount, inv.currency)})` : ""}
           </p>
         </div>
         <div>
-          <p className="text-[10px] font-bold uppercase text-slate-400">{t.stripAccounting}</p>
+          <p className="text-[10px] font-bold uppercase text-slate-500">{t.stripAccounting}</p>
           <p className="mt-0.5 font-bold text-slate-800">{t.accountingLabel(inv.accountingStatus)}</p>
         </div>
       </div>
@@ -581,7 +581,7 @@ export default function InvoiceDetailPage() {
           <Card title={t.docSummary}>
             <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
               <div>
-                <p className="text-[11px] font-bold uppercase tracking-wide text-slate-400">{t.sellerBg4}</p>
+                <p className="text-[11px] font-bold uppercase tracking-wide text-slate-500">{t.sellerBg4}</p>
                 <p className="mt-1 text-sm font-bold text-slate-900">{inv.canonical.seller.name}</p>
                 <p className="text-xs text-slate-600">{inv.canonical.seller.address.street}</p>
                 <p className="text-xs text-slate-600">
@@ -592,7 +592,7 @@ export default function InvoiceDetailPage() {
                 )}
               </div>
               <div>
-                <p className="text-[11px] font-bold uppercase tracking-wide text-slate-400">{t.buyerBg7}</p>
+                <p className="text-[11px] font-bold uppercase tracking-wide text-slate-500">{t.buyerBg7}</p>
                 <p className="mt-1 text-sm font-bold text-slate-900">{inv.canonical.buyer.name}</p>
                 <p className="text-xs text-slate-600">{inv.canonical.buyer.address.street}</p>
                 <p className="text-xs text-slate-600">
