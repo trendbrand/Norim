@@ -168,14 +168,16 @@ export async function middleware(req: NextRequest) {
 
   const res = NextResponse.next();
 
-  // 2b. Protected pages must not be indexed or cached by search engines.
-  if (isProtectedPage) {
+  // 2b. Protected and auth pages must not be indexed or cached by search engines.
+  const NOINDEX_PREFIXES = ["/login", "/forgot-password", "/reset-password", "/verify-email", "/signup", "/admin"];
+  const shouldNoindex = isProtectedPage || NOINDEX_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`));
+  if (shouldNoindex) {
     res.headers.set("X-Robots-Tag", "noindex, nofollow");
     res.headers.set("Cache-Control", "private, no-store");
   }
 
   // 3. OWASP Security Headers + Self-Hosted Font CSP
-  const csp = [
+  const cspDirectives = [
     "default-src 'self'",
     "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.paddle.com",
     "style-src 'self' 'unsafe-inline'",
@@ -186,7 +188,11 @@ export async function middleware(req: NextRequest) {
     "frame-ancestors 'none'",
     "base-uri 'self'",
     "form-action 'self'",
-  ].join("; ");
+  ];
+  if (process.env.NODE_ENV === "production") {
+    cspDirectives.push("upgrade-insecure-requests");
+  }
+  const csp = cspDirectives.join("; ");
 
   res.headers.set("Content-Security-Policy", csp);
   res.headers.set("X-Frame-Options", "DENY");
